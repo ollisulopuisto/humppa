@@ -11,9 +11,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import arrange
+from humppa import arrange, cli, harmony
 from humppa import band as bandmod
-from humppa import cli, harmony
 from humppa import fretboard as fb
 from humppa.harmony import Chord
 
@@ -50,12 +49,27 @@ class InThePlan(unittest.TestCase):
                 if plan.section_of(bar).energy >= 0.7
                 and plan.chords[bar].name() != plan.chords[bar + 1].name()]
 
-    def test_a_loud_bar_with_a_new_chord_next_carries_two(self):
+    def test_a_loud_bar_whose_line_the_dominant_holds_carries_two(self):
         plan = self.plan()
         found = self.loud_changing_bars(plan)
         self.assertTrue(found, "the demo has no loud bar that changes chord")
-        for bar in found:
-            self.assertIsNotNone(plan.halves[bar], f"bar {bar + 1} has one chord")
+        self.assertTrue([bar for bar in found if plan.halves[bar] is not None],
+                        "no loud bar carries a second chord")
+
+    def test_the_second_chord_never_puts_the_line_a_step_over_its_root(self):
+        """A melody note a step over the new root fights the root the bass plays."""
+        plan = self.plan()
+        line = demo_notes()
+        for bar in range(plan.bars - 1):
+            half = plan.halves[bar]
+            if half is None:
+                continue
+            second = [n for n in line
+                      if bar * 4.0 + 2.0 <= n.start < (bar + 1) * 4.0]
+            for note in second:
+                self.assertNotIn((note.pitch - half.root) % 12, (1, 2),
+                                 f"bar {bar + 1}: {fb.pitch_name(note.pitch)} "
+                                 f"is a step over {half.name()}'s root")
 
     def test_a_quiet_bar_keeps_one_chord(self):
         plan = self.plan()

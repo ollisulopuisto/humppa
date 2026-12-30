@@ -72,7 +72,10 @@ class PlanReasonTest(unittest.TestCase):
             self.assertTrue(decision.why)
 
     def test_every_bar_has_its_chord_and_a_reason(self):
-        chords = self.kinds("chord")
+        # a busy bar can also carry a second chord, which is its own row and
+        # says so in its where: this is the row for the bar itself
+        chords = [d for d in self.kinds("chord")
+                  if d.where.startswith("bar ") and "second half" not in d.where]
         self.assertEqual(len(chords), self.plan.bars)
         for bar, decision in enumerate(chords):
             self.assertEqual(decision.where, f"bar {bar + 1}")
@@ -139,7 +142,8 @@ class BandPathReasonTest(unittest.TestCase):
         kinds = {d.kind for d in plan.decisions}
         for kind in ("key", "section", "chord"):
             self.assertIn(kind, kinds, f"{kind} is not recorded on the band path")
-        chords = [d for d in plan.decisions if d.kind == "chord"]
+        chords = [d for d in plan.decisions
+                  if d.kind == "chord" and "second half" not in d.where]
         self.assertEqual(len(chords), plan.bars)
         for decision in chords:
             self.assertTrue(decision.why)
@@ -156,7 +160,9 @@ class TieTest(unittest.TestCase):
 
     def test_a_bar_that_does_not_use_the_seventh_is_not_handed_one(self):
         plan = _plan()
-        for bar, decision in enumerate([d for d in plan.decisions if d.kind == "chord"]):
+        for bar, decision in enumerate([d for d in plan.decisions
+                                        if d.kind == "chord"
+                                        and "second half" not in d.where]):
             self.assertNotIn("7", decision.choice,
                              f"bar {bar + 1} was given an extension")
 
@@ -266,8 +272,10 @@ class PlanSheetTest(unittest.TestCase):
         self.assertIn("| where | what | why | decided by |", text)
         for bar in range(plan.bars):
             self.assertIn(f"| bar {bar + 1} |", text)
+        # the second half of a busy bar gets its own row, and it is not the bar's
         rows = [row for row in text.split("\n")
-                if row.startswith("| bar ") and not row.startswith("| bar |")]
+                if row.startswith("| bar ") and not row.startswith("| bar |")
+                and "second half" not in row]
         self.assertEqual(len(rows), plan.bars)
         for row in rows:
             cells = [c.strip() for c in row.strip("|").split("|")]

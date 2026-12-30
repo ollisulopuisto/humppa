@@ -49,6 +49,8 @@ class Plan:
     chords: list[Chord]
     bands: dict = field(default_factory=lambda: dict(BANDS))
     decisions: list[Decision] = field(default_factory=list)
+    # the chord for the second half of a bar that carries two, or None
+    halves: list = field(default_factory=list)
 
     def section_of(self, bar: int) -> Section:
         for s in self.sections:
@@ -82,6 +84,15 @@ class Plan:
                 return (0.0, 2.0)
             return (0.0, 2.0) if energy < 0.7 else (0.0, 1.0, 2.0, 3.0)
         return ()
+
+    def chord_at(self, t: float) -> Chord:
+        """The chord sounding at this beat: a busy bar can carry two."""
+        bar = int(t // self.bar_len)
+        bar = min(max(bar, 0), self.bars - 1)
+        if (bar < len(self.halves) and self.halves[bar] is not None
+                and t - bar * self.bar_len >= self.bar_len / 2 - 1e-9):
+            return self.halves[bar]
+        return self.chords[bar]
 
     def in_band(self, instrument: str, pitch: int) -> bool:
         lo, hi = self.bands[instrument]

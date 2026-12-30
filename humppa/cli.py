@@ -10,7 +10,7 @@ from . import counter as countermod
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
-from .arrange import _avoid
+from .arrange import _avoid, add_second_chords
 from .harmony import PC_NAMES, Chord
 from .instruments import INSTRUMENTS
 from .llm import Model
@@ -170,6 +170,8 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
             why = mine.describe(theirs)
         plan.chords[bar] = chosen
         plan.decide("chord", f"bar {bar + 1}", chosen.name(), why, source=source)
+
+    add_second_chords(plan, line)
 
     line_notes = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
                   for n in line]

@@ -30,6 +30,9 @@ def _line_signature(line: list[fb.Note]) -> tuple:
     return tuple((n.pitch, round(n.start, 4), round(n.dur, 4)) for n in line)
 
 
+LOUD = 0.7        # the energy a section has to reach to carry a second chord
+
+
 def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
               tonic: int | None = None, mode: str | None = None) -> Plan:
     signature = (bpm, bar_len, bars, tonic, mode, _line_signature(line))
@@ -47,7 +50,39 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
                 sections=build_sections(bars, line, bar_len), chords=list(chords))
     record_reasons(plan, line, chords, candidates, confidence, bar_len)
+    add_second_chords(plan, line)
     return plan
+
+
+def add_second_chords(plan: Plan, line) -> None:
+    """Give the second half of a loud bar its own chord, where the next bar moves.
+
+    One chord a bar is a grid. A busy bar that is going somewhere gets the
+    dominant of where it is going in its second half, so the next bar lands
+    rather than arrives. A quiet bar keeps its one chord: there is no room for a
+    second one when nothing else is moving.
+    """
+    plan.halves = [None] * plan.bars
+    raw = _raw(line)
+    for bar in range(plan.bars - 1):
+        if plan.section_of(bar).energy < LOUD:
+            continue
+        got = harmony.second_chord(plan.chords[bar], plan.chords[bar + 1])
+        if got is None:
+            continue
+        chord, why = got
+        # the chord has to serve the melody that is actually playing there: a
+        # preparation that fights the line is not an arrival, it is a mistake
+        start = bar * plan.bar_len + plan.bar_len / 2
+        half = [n for n in raw
+                if start - 1e-6 <= n.start < (bar + 1) * plan.bar_len - 1e-6]
+        if any((note.pitch - chord.root) % 12 in (1, 2) for note in half):
+            # a melody note a step over the new root sits in the same register
+            # as the root the bass is about to play: the ear hears a fight, not
+            # an arrival, and no voicing rescues it
+            continue
+        plan.halves[bar] = chord
+        plan.decide("chord", f"bar {bar + 1}, second half", chord.name(), why)
 
 
 def record_reasons(plan: Plan, line, chords: list[Chord], candidates, confidence,
