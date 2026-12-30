@@ -125,7 +125,7 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                                       instruments.INSTRUMENTS["electric-bass"],
                                       bass_space, plan, "bass", bpm)
         part = partsmod.drums_part(plan, chosen_style, drum_map or drummap.GM,
-                                   bass=bass_part.notes)
+                                   bass=bass_part.notes, line=line)
     elif instrument.model == "percussion":
         part = partsmod.perc_part(plan, space, chosen_style, rng)
     elif instrument.model == "fretboard":
@@ -176,6 +176,9 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     if instrument.model not in ("drums", "percussion"):
         part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
                                    seed=seed, bar_len=plan.bar_len)
+    # pocket: the offset is a style parameter, applied after the checks, the
+    # same way the band path and the file path apply it
+    part.notes = feel.offset(part.notes, chosen_style.microtiming)
     part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
     return plan, part, problems, findings, chosen_style
 

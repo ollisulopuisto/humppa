@@ -10,9 +10,33 @@ grid and then played like a person would.
 """
 from __future__ import annotations
 
+import math
 import random
 
 from .fretboard import Note
+
+MAX_OFFSET = 0.0625      # a sixteenth of a beat: a pocket is milliseconds
+
+
+def offset(notes: list[Note], beats: float) -> list[Note]:
+    """Move a whole part a little earlier or later, and change nothing else.
+
+    This is the pocket parameter: the kick a hair ahead of the beat, the bass a
+    hair behind it. It is applied after the checks, like everything else here,
+    so the part is verified where the grid says it is and then played where the
+    player would have put it.
+    """
+    if not beats:
+        return notes
+    if not math.isfinite(beats) or abs(beats) > MAX_OFFSET:
+        raise ValueError(f"an offset of {beats:g} beats is not a pocket: this moves a "
+                         f"whole part, and the most a pocket is worth is "
+                         f"{MAX_OFFSET:g} of a beat")
+    return [Note(pitch=note.pitch, start=max(0.0, note.start + beats), dur=note.dur,
+                 string=note.string, fret=note.fret, finger=note.finger,
+                 position=note.position, velocity=note.velocity,
+                 role=note.role, source=note.source)
+            for note in notes]
 
 
 def humanise(notes: list[Note], amount: float = 0.15, swing: float = 0.0,

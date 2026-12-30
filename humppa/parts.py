@@ -535,12 +535,28 @@ def _follow_the_bass(plan: Plan, bar: int, bar_start: float, bar_len: float,
     return out, ({answer} if answer is not None else set())
 
 
+# A line this high is already in the cymbal's register: a crash on top of it
+# masks the melody, and an open hat rings on into it.
+HIGH_LINE = 72
+
+
+def _line_is_high(line: list[Note] | None) -> bool:
+    if not line:
+        return False
+    pitches = sorted(note.pitch for note in line)
+    return pitches[int(0.8 * (len(pitches) - 1))] >= HIGH_LINE
+
+
 def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
-               bass: list[Note] | None = None) -> Part:
+               bass: list[Note] | None = None,
+               line: list[Note] | None = None) -> Part:
     part = Part("Drums", "drums", channel=9, program=None, drum=True)
     kick, snare = drum_map.note_for("kick"), drum_map.note_for("snare")
     hat, ohat = drum_map.note_for("hat"), drum_map.note_for("open_hat")
     crash = drum_map.note_for("crash")
+    ride = drum_map.note_for("ride")
+    high = _line_is_high(line)
+    cymbal = ride if high else crash
     fill_pitches = [drum_map.note_for(role) for role in
                     ("snare", "high_tom", "mid_tom", "floor_tom")]
     pattern = DRUM_PATTERNS.get(style.slug, DRUM_PATTERNS["rock"])
@@ -555,7 +571,8 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
 
         for i in range(int(plan.bar_len / step)):
             beat = i * step
-            pitch = ohat if (hot and abs(beat - 3.5) < 1e-6) else hat
+            open_here = hot and not high and abs(beat - 3.5) < 1e-6
+            pitch = ohat if open_here else hat
             part.notes.append(Note(pitch=pitch, start=bar_start + beat, dur=0.2,
                                    velocity=(70 if not hot else 86) - (6 if pitch == hat else 0)))
         beats_per_bar = round(plan.bar_len)
@@ -578,10 +595,17 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
             part.notes.append(Note(pitch=snare, start=bar_start + beat, dur=0.25,
                                    velocity=100 if hot else 88))
         if bar == section.start_bar and hot:
-            part.notes.append(Note(pitch=crash, start=bar_start, dur=1.0, velocity=96))
+            part.notes.append(Note(pitch=cymbal, start=bar_start, dur=1.0,
+                                   velocity=84 if high else 96))
         if last_bar:
             for i, beat in enumerate(fill_beats):
                 pitch = fill_pitches[i]
                 part.notes.append(Note(pitch=pitch, start=bar_start + beat,
                                        dur=0.2, velocity=96 - i * 4))
+    if line is not None and any(note.pitch == cymbal for note in part.notes):
+        plan.decide("cymbal", "the cymbals",
+                    "ride" if high else "crash",
+                    ("the line sits at or above the cymbal's register, so a crash "
+                     "would mask it" if high else
+                     "the line sits below the cymbals, so the crash has room"))
     return part

@@ -102,7 +102,12 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums_style = style_for(drums_inst.slug, None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
     drums = partsmod.drums_part(plan, drums_style, drum_map or drummap.GM,
-                                bass=bass.notes)
+                                bass=bass.notes, line=line)
+    # pocket: the offset is a style parameter, applied after the checks
+    bass.notes = feel.offset(bass.notes, bass_style.microtiming)
+    guitar.notes = feel.offset(guitar.notes, guitar_style.microtiming)
+    keys.notes = feel.offset(keys.notes, keys_style.microtiming)
+    drums.notes = feel.offset(drums.notes, drums_style.microtiming)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
     band.findings = collisions.check(plan, {
