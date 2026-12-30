@@ -139,16 +139,22 @@ def _sample(kind: str):
 
 
 def load(name_or_path: str) -> Profile:
-    """A profile by shipped name, by path, or by name in the user's own folder."""
+    """A profile by shipped name, by path, or by name in the user's own folder.
+
+    A name ending in .json is a path: the suffix is the user saying "this file",
+    not "this name", and that is the rule drum maps use too. A path that is not
+    a file, a directory that happens to be called mine.json, is a sentence about
+    the path rather than an error from open().
+    """
     if name_or_path in SHIPPED:
         return SHIPPED[name_or_path]
     if os.path.sep in name_or_path or name_or_path.endswith(".json"):
-        if not os.path.exists(name_or_path):
-            raise ValueError(f"no control profile at {name_or_path}")
+        if not os.path.isfile(name_or_path):
+            raise FileNotFoundError(f"no control profile at {name_or_path!r}")
         return _read(name_or_path)
     for folder in search_paths():
         path = os.path.join(folder, f"{name_or_path}.json")
-        if os.path.exists(path):
+        if os.path.isfile(path):
             return _read(path)
     raise ValueError(f"no control profile called {name_or_path!r}: the shipped ones "
                      f"are {', '.join(sorted(SHIPPED))}, and a profile of your own "

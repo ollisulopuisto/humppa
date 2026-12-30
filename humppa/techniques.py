@@ -18,6 +18,8 @@ from .fretboard import Note
 EPS = 1e-6
 ACCENT_VELOCITY = 100          # a note this hard is meant to be heard
 HAMMER_FRETS = 2               # a step this small needs no help from the other hand
+LEGATO_GAP = 0.1               # beats; a step this soon after the last note on that
+                               # string is one move, later than that is two notes
 
 
 @dataclass(frozen=True)
@@ -37,23 +39,26 @@ def _placed(note: Note) -> bool:
     return note.string >= 0 and note.fret >= 0
 
 
-def _between(previous: Note, note: Note) -> list[Technique]:
-    out: list[Technique] = []
-    if _placed(previous) and _placed(note) and previous.string == note.string:
-        move = note.fret - previous.fret
-        detail = f"string {note.string}, fret {previous.fret} to {note.fret}"
-        if move and note.start < previous.end - EPS:
-            # the first note is still sounding: one finger, one string, and the
-            # pitch changes under it
-            out.append(Technique(note.start, note.pitch, "slide", detail, note.dur))
-        elif move and abs(move) <= HAMMER_FRETS:
-            out.append(Technique(note.start, note.pitch,
-                                 "hammer" if move > 0 else "pull", detail, note.dur))
-    if (previous.position >= 0 and note.position >= 0
-            and previous.position != note.position):
-        out.append(Technique(note.start, note.pitch, "shift",
-                             f"hand {previous.position} to {note.position}", note.dur))
-    return out
+def _on_the_string(earlier: Note, note: Note) -> list[Technique]:
+    """What the fretting hand does between two notes on one string."""
+    if not (_placed(earlier) and _placed(note)) or earlier.string != note.string:
+        return []
+    if abs(note.start - earlier.start) < EPS:
+        return []                     # the same chord, not a move
+    move = note.fret - earlier.fret
+    if not move:
+        return []                     # the same fret hit again is not a move either
+    detail = f"string {note.string}, fret {earlier.fret} to {note.fret}"
+    if note.start < earlier.end - EPS:
+        # the first note is still sounding: one finger, one string, and the
+        # pitch changes under it
+        return [Technique(note.start, note.pitch, "slide", detail, note.dur)]
+    if note.start - earlier.end <= LEGATO_GAP + EPS and abs(move) <= HAMMER_FRETS:
+        # the finger only just left the string, so the step is played with it
+        # rather than picked again
+        return [Technique(note.start, note.pitch,
+                          "hammer" if move > 0 else "pull", detail, note.dur)]
+    return []
 
 
 def annotate(notes: list[Note], bpm: float) -> list[Technique]:
@@ -63,9 +68,23 @@ def annotate(notes: list[Note], bpm: float) -> list[Technique]:
     out = [Technique(note.start, note.pitch, "accent", f"velocity {note.velocity}",
                      note.dur)
            for note in ordered if note.velocity >= ACCENT_VELOCITY]
+    # The hand moves along the neck in global time order, so a shift is read
+    # from the note before it. A string move is read from the last note on that
+    # same string: a note on another string does not take the finger off this
+    # one, and treating the global neighbour as the pair made a slide vanish
+    # whenever the line crossed strings in the middle of it.
+    last_on_string: dict[int, Note] = {}
     for previous, note in pairwise(ordered):
-        if abs(note.start - previous.start) < EPS:
-            continue             # the same chord, not a move
-        out.extend(_between(previous, note))
+        if (abs(note.start - previous.start) >= EPS
+                and previous.position >= 0 and note.position >= 0
+                and previous.position != note.position):
+            out.append(Technique(note.start, note.pitch, "shift",
+                                 f"hand {previous.position} to {note.position}", note.dur))
+    for note in ordered:
+        if _placed(note):
+            earlier = last_on_string.get(note.string)
+            if earlier is not None:
+                out.extend(_on_the_string(earlier, note))
+            last_on_string[note.string] = note
     out.sort(key=lambda t: (round(t.start, 6), t.pitch, t.kind))
     return out
