@@ -74,4 +74,5 @@ def motion(previous: list[int] | None, following: list[int]) -> list[int]:
     if not previous:
         return []
     count = min(len(previous), len(following))
-    return [abs(a - b) for a, b in zip(sorted(previous)[:count], sorted(following)[:count], strict=False)]
+    return [abs(a - b) for a, b in zip(sorted(previous)[:count],
+                                      sorted(following)[:count], strict=False)]

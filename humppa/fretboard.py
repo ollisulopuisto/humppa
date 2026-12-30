@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 
 SHIFT_FRETS_PER_SEC = 16.0      # how fast the whole hand travels, frets/second
 MIN_SHIFT_GAP_S = 0.08          # a move needs this much daylight
@@ -96,8 +97,6 @@ class Fretboard:
                     gap_beats: float, bpm: float) -> list[Candidate] | None:
         """A stopped chord: same window for every note, barres allowed."""
         best_shape = None
-        for string, interval in zip(strings, intervals, strict=False):
-            pass
         for start_string in self.strings():
             shape = []
             for offset, interval in enumerate(intervals):
@@ -272,7 +271,7 @@ def validate(board: Fretboard, notes: list[Note], bpm: float) -> list[str]:
     # it from the whole part for every pair made this check quadratic.
     active: list[Note] = []
     cursor = 0
-    for prev, nxt in zip(ordered, ordered[1:], strict=False):
+    for prev, nxt in pairwise(ordered):
         while cursor < len(ordered) and ordered[cursor].start < nxt.start:
             active.append(ordered[cursor])
             cursor += 1

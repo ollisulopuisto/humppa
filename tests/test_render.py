@@ -7,6 +7,7 @@ against the background it is drawn on at the WCAG AA ratio for small text.
 import os
 import sys
 import unittest
+from itertools import pairwise
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -15,7 +16,8 @@ from humppa import render
 
 def _have_matplotlib():
     try:
-        import matplotlib  # noqa: F401
+        import matplotlib as mpl
+        assert mpl is not None
         return True
     except ImportError:
         return False
@@ -25,7 +27,7 @@ class TabTest(unittest.TestCase):
     def tab(self, bars=8):
         from humppa import cli, render
         from humppa import fretboard as fb
-        plan, bundle, parts, _ = cli.arrange(cli.demo_line(), _args())
+        plan, _bundle, parts, _ = cli.arrange(cli.demo_line(), _args())
         return render.ascii_tab(parts["bass"].notes, bars, plan.bar_len, fb.BASS)
 
     def test_every_system_is_ruled_with_its_bar_numbers(self):
@@ -99,11 +101,9 @@ class ContrastTest(unittest.TestCase):
         figure = render.piano_roll(plan, bundle, path)
         figure.canvas.draw()
         renderer = figure.canvas.get_renderer()
-        sections = []
-        for axes in figure.axes:
-            for text in axes.texts:
-                if text.get_gid() == "section":
-                    sections.append((text.get_text(), text.get_window_extent(renderer)))
+        sections = [(text.get_text(), text.get_window_extent(renderer))
+                    for axes in figure.axes for text in axes.texts
+                    if text.get_gid() == "section"]
         self.assertEqual(len(sections), len(plan.sections),
                          "every section needs its name in the strip")
         for axes in figure.axes:
@@ -153,7 +153,7 @@ class ContrastTest(unittest.TestCase):
                           f"pitch {note.pitch} has no row of its own")
         rows = list(drums.get_yticks())
         self.assertEqual(len(set(rows)), len(rows), "two drums share a row height")
-        self.assertGreaterEqual(min(b - a for a, b in zip(rows, rows[1:], strict=False)), 1.0,
+        self.assertGreaterEqual(min(b - a for a, b in pairwise(rows)), 1.0,
                                 "the drum labels are drawn closer than a line height")
         # a hit has to land on the row its name is beside
         for patch in drums.patches:

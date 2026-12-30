@@ -20,7 +20,8 @@ class FakeLive:
         self.tempo = tempo
         self.numerator = numerator
         self.denominator = denominator
-        self.tracks = []          # [{"name": str, "clips": {slot: {"notes": [(p,s,d,v)], "length": float}}}]
+        # [{"name": str, "clips": {slot: {"notes": [(p, s, d, v)], "length": float}}}]
+        self.tracks = []
         self.writes = []
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -49,7 +50,7 @@ class FakeLive:
                 break
             try:
                 message, args = osc.decode(data)
-            except Exception:
+            except Exception:      # noqa: S112  a packet that does not decode
                 continue
             reply = self._handle(message, list(args))
             if reply is not None:
@@ -80,7 +81,7 @@ class FakeLive:
             flat = []
             for pitch, start, dur, velocity in clip["notes"]:
                 flat.extend([pitch, start, dur, velocity, 0])
-            return [args[0], args[1]] + flat
+            return [args[0], args[1], *flat]
         if message == "/live/clip/get/length":
             track = self.tracks[args[0]]
             return [args[0], args[1], track["clips"].get(args[1], {}).get("length", 4.0)]

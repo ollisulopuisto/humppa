@@ -39,7 +39,7 @@ class DecisionTest(unittest.TestCase):
 
     def test_a_note_is_prose_and_not_a_decision(self):
         plan = _plan()
-        note = [d for d in plan.decisions if d.kind == "note"][0]
+        note = next(d for d in plan.decisions if d.kind == "note")
         self.assertEqual(note.render(), note.choice)
         self.assertNotIn(note, plan.whys())
 
@@ -257,7 +257,7 @@ class SpaceReasonTest(unittest.TestCase):
 
 class PlanSheetTest(unittest.TestCase):
     def test_the_sheet_prints_a_reason_for_every_bar(self):
-        plan, bundle, parts, line = cli.arrange(cli.demo_line(), _args())
+        plan, _bundle, _parts, _line = cli.arrange(cli.demo_line(), _args())
         path = os.path.join(tempfile.mkdtemp(), "plan.md")
         render.plan_sheet(plan, path, {"bass": []}, [], "rules only", "your line")
         with open(path) as handle:

@@ -23,7 +23,9 @@ def _candidates(board: Fretboard, pitch: int) -> list[Candidate]:
         if fret == 0:
             out.append(Candidate("", pitch, string, 0, 0, 1, 0, 0.0, ("open",)))
             continue
-        for position in range(max(1, fret - board.span), min(fret, board.max_fret - board.span) + 1):
+        first = max(1, fret - board.span)
+        last = min(fret, board.max_fret - board.span)
+        for position in range(first, last + 1):
             finger = board.finger_for(fret, position)
             if 1 <= finger <= 4:
                 out.append(Candidate("", pitch, string, fret, finger, position, 0, 0.0))
@@ -44,7 +46,7 @@ def plan(events: list[tuple[float, float, int]], board: Fretboard, bpm: float,
     states: dict[int, tuple[float, list[Candidate | None]]] = {start_position: (0.0, [])}
     previous_end = events[0][0]
 
-    for index, (start, dur, pitch) in enumerate(events):
+    for _index, (start, dur, pitch) in enumerate(events):
         gap = start - previous_end
         budget = _budget(board, gap, bpm)
         options = _candidates(board, pitch)
@@ -65,14 +67,14 @@ def plan(events: list[tuple[float, float, int]], board: Fretboard, bpm: float,
                 key = candidate.position if candidate.fret != 0 else position
                 stored = candidate if candidate.fret != 0 else replace(candidate, position=key)
                 if key not in best or total < best[key][0]:
-                    best[key] = (total, path + [stored])
+                    best[key] = (total, [*path, stored])
             # leaving the note out is always possible, and keeps the hand where it is
             if position not in best or cost + DROP_COST < best[position][0]:
-                best[position] = (cost + DROP_COST, path + [None])
+                best[position] = (cost + DROP_COST, [*path, None])
 
-        if not best:
-            best = {start_position: (cost + DROP_COST, path + [None])
-                    for position, (cost, path) in states.items()}
+        # the drop above always leaves one state per position, so `best` is
+        # never empty here; a fallback branch used to sit at this point keyed on
+        # a single position, which would have thrown the other states away
         states = best
         previous_end = start + dur
 
@@ -87,6 +89,6 @@ def to_notes(events: list[tuple[float, float, int, int, str]], placements: list[
     for index, placement in enumerate(placements):
         if placement is None:
             continue
-        start, dur, pitch, velocity, role = events[index]
+        start, dur, _pitch, velocity, role = events[index]
         notes.append(placement.note(start, dur, role=role, velocity=velocity))
     return notes

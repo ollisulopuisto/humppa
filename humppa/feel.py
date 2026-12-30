@@ -32,7 +32,7 @@ def humanise(notes: list[Note], amount: float = 0.15, swing: float = 0.0,
             start += (rng.random() - 0.5) * 0.02 * amount
         velocity = note.velocity
         if curve:
-            velocity = int(round(127 * (max(1, velocity) / 127.0) ** (1.0 + curve)))
+            velocity = round(127 * (max(1, velocity) / 127.0) ** (1.0 + curve))
         out.append(Note(pitch=note.pitch, start=start, dur=note.dur,
                         string=note.string, fret=note.fret, finger=note.finger,
                         position=note.position,

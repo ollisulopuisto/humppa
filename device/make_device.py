@@ -202,7 +202,8 @@ def device(patcher_bytes: bytes, name: str = NAME) -> bytes:
 
 def verify(blob: bytes) -> str:
     """Walk the container the way a reader would, and check the patcher comes back."""
-    assert blob[:4] == b"ampf", "no ampf magic"
+    if blob[:4] != b"ampf":
+        raise ValueError("no ampf magic")
     kind = blob[8:12]
     i = 12
     tags = []
@@ -212,10 +213,12 @@ def verify(blob: bytes) -> str:
         tags.append(tag.decode("latin-1"))
         if tag == b"ptch":
             bundle = blob[i + 8:i + 8 + length]
-            assert bundle[:4] == b"mx@c", "no mx@c bundle"
+            if bundle[:4] != b"mx@c":
+                raise ValueError("no mx@c bundle")
             _, _, directory = struct.unpack(">III", bundle[4:16])
             listing = bundle[directory:]
-            assert listing[:4] == b"dlst", "no dlst directory"
+            if listing[:4] != b"dlst":
+                raise ValueError("no dlst directory")
             end = struct.unpack(">I", listing[4:8])[0]
             j, files = 8, []
             while j < end:
@@ -231,11 +234,12 @@ def verify(blob: bytes) -> str:
                 files.append((fields[b"fnam"].rstrip(b"\0").decode(),
                               bundle[offset:offset + length_field]))
                 j += size
-            assert files and files[0][0].endswith(".amxd"), files
+            if not files or not files[0][0].endswith(".amxd"):
+                raise ValueError(f"no .amxd inside the container: {files}")
             payload = files[0][1].rstrip(b"\0")
             json.loads(payload)
-            return f"{kind.decode()} device, chunks {tags}, file {files[0][0]}, " \
-                   f"{len(payload)} bytes of patcher JSON"
+            return (f"{kind.decode()} device, chunks {tags}, "
+                    f"file {files[0][0]}, {len(payload)} bytes of patcher JSON")
         i += 8 + length
     raise AssertionError("no ptch chunk")
 

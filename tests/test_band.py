@@ -94,7 +94,7 @@ class LiveBandTest(unittest.TestCase):
     def run_live(self, argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = main(argv + ["--send-port", str(SEND), "--reply-port", str(REPLY)])
+            code = main([*argv, "--send-port", str(SEND), "--reply-port", str(REPLY)])
         return code, out.getvalue()
 
     def test_one_press_writes_four_tracks(self):

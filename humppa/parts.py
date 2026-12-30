@@ -236,11 +236,11 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
 
 
 def _pick_flourish(chooser, plan, bar, beat, chord, nxt, state, options, rng):
-    menu_lines = []
-    for cand in options:
-        menu_lines.append(f"{cand.cid}: {fb.pitch_name(cand.pitch)} on the "
-                          f"{BASS.names[cand.string]} string, fret {cand.fret}, "
-                          f"finger {cand.finger} ({chord.tone_name(cand.pitch)})")
+    menu_lines = [
+        f"{cand.cid}: {fb.pitch_name(cand.pitch)} on the "
+        f"{BASS.names[cand.string]} string, fret {cand.fret}, "
+        f"finger {cand.finger} ({chord.tone_name(cand.pitch)})"
+        for cand in options]
     context = {
         "section": plan.section_of(bar).name, "bar": bar + 1, "beat": beat,
         "chord": chord.name(), "next": nxt.name(), "position": state.position,
@@ -366,7 +366,8 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
         section = plan.section_of(bar)
         chord = plan.chords[bar]
         bar_start = bar * plan.bar_len
-        beats = style.pattern if section.energy >= 0.7 else style.pattern[:max(1, len(style.pattern) // 2)]
+        beats = (style.pattern if section.energy >= 0.7
+                 else style.pattern[:max(1, len(style.pattern) // 2)])
         for index, beat in enumerate(beats):
             t = bar_start + beat
             dur = style.dur if style.texture != "hold" else max(style.dur, plan.bar_len - 0.2)
@@ -448,7 +449,7 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
         bar_start = bar * plan.bar_len
         beats = style.pattern if section.energy >= 0.7 else style.pattern[:1]
 
-        for index, beat in enumerate(beats):
+        for _index, beat in enumerate(beats):
             t = bar_start + beat
             span = plan.bar_len if beat == 0.0 else plan.bar_len / 2
             dur = max(instrument.min_dur, min(style.dur, span - gap))
@@ -505,7 +506,7 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS) -> Part:
             pitch = ohat if (hot and abs(beat - 3.5) < 1e-6) else hat
             part.notes.append(Note(pitch=pitch, start=bar_start + beat, dur=0.2,
                                    velocity=(70 if not hot else 86) - (6 if pitch == hat else 0)))
-        beats_per_bar = int(round(plan.bar_len))
+        beats_per_bar = round(plan.bar_len)
         kicks = pattern["kick"] if beats_per_bar == 4 else tuple(
             float(b) for b in primary_beats(beats_per_bar))
         snares = pattern["snare"] if beats_per_bar == 4 else tuple(

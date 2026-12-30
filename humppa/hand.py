@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 
 TUNING = (28, 33, 38, 43)          # E1 A1 D2 G2
 STRING_NAMES = ("E", "A", "D", "G")
@@ -224,7 +225,7 @@ def validate(notes: list[Note], bpm: float) -> list[str]:
                 problems.append(f"beat {b.start:g}: finger {a.finger} is already "
                                 f"holding {pitch_name(a.pitch)}")
 
-    for prev, nxt in zip(ordered, ordered[1:], strict=False):
+    for prev, nxt in pairwise(ordered):
         if nxt.fret == 0:
             continue
         ringing = [n for n in ordered

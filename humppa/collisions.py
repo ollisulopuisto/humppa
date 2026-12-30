@@ -31,7 +31,7 @@ class Finding:
 
 
 def _slot(beat: float) -> int:
-    return int(round(beat / 0.25))
+    return round(beat / 0.25)
 
 
 def check(plan: Plan, parts: dict[str, list[fb.Note]]) -> list[Finding]:
@@ -61,7 +61,6 @@ def check(plan: Plan, parts: dict[str, list[fb.Note]]) -> list[Finding]:
         for b_name in [n for n in names[i + 1:] if not (a_name == "line" and n == "existing")]:
             b_notes = pitched[b_name]
             b_starts = starts[b_name]
-            earliest = b_starts[0] - longest[b_name] if b_starts else 0.0
             low = 0
             for a in pitched[a_name]:
                 while low < len(b_starts) and b_starts[low] < a.start - longest[b_name]:
@@ -102,12 +101,13 @@ def check(plan: Plan, parts: dict[str, list[fb.Note]]) -> list[Finding]:
     for n in line:
         slot = _slot(n.start)
         for name in names:
-            for other in attacks.get(slot, {}).get(name, []):
-                if other.pitch >= 55 and abs(other.pitch - n.pitch) <= 2:
-                    findings.append(Finding(
-                        "line", int(n.start // plan.bar_len), n.start % plan.bar_len,
-                        f"{name} plays {fb.pitch_name(other.pitch)} as the line sings "
-                        f"{fb.pitch_name(n.pitch)}"))
+            findings.extend(
+                Finding(
+                    "line", int(n.start // plan.bar_len), n.start % plan.bar_len,
+                    f"{name} plays {fb.pitch_name(other.pitch)} as the line sings "
+                    f"{fb.pitch_name(n.pitch)}")
+                for other in attacks.get(slot, {}).get(name, [])
+                if other.pitch >= 55 and abs(other.pitch - n.pitch) <= 2)
 
     for slot in sorted(attacks):
         guitar = [n for n in attacks[slot].get("guitar", []) if n.dur <= 1.0]

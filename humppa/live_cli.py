@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Read MIDI tracks out of the open Live set and write a new part back "
                     "through AbletonOSC. Rules only, no model.")
     parser.add_argument("--list", action="store_true", help="show what Live has")
-    parser.add_argument("--role", choices=list(ROLES) + ["band"], default="harmony",
+    parser.add_argument("--role", choices=[*list(ROLES), "band"], default="harmony",
                         help="one role, or band for the whole band at once")
     parser.add_argument("--instrument", default=None,
                         help="one of: " + ", ".join(ORDER))
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         line = arrange.melody_of(notes)
 
         song_scale = live.scale()
-        numerator, denominator = song["signature"]
+        numerator, _denominator = song["signature"]
         bar_len = float(numerator)
         bars = arrange.bars_for(length or max(n.start + n.dur for n in notes), bar_len)
         if args.role == "band":

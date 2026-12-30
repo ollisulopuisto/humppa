@@ -5,6 +5,7 @@ import math
 import os
 import struct
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 
 @dataclass
@@ -84,7 +85,7 @@ def read(path: str) -> MidiFile:
     if len(data) < 14 or data[:4] != b"MThd":
         raise ValueError("not a MIDI file (no MThd header)")
     hlen = struct.unpack(">I", data[4:8])[0]
-    fmt, ntrks, division = struct.unpack(">HHH", data[8:14])
+    _fmt, ntrks, division = struct.unpack(">HHH", data[8:14])
     if hlen < 6 or 8 + hlen > len(data):
         raise ValueError(f"not a MIDI file (header claims {hlen} bytes)")
     if division & 0x8000:
@@ -200,7 +201,7 @@ def write(path: str, midi: MidiFile) -> None:
             usec = int(60_000_000 / midi.tempo)
             events.append((0, 0, b"\xff\x51\x03" + usec.to_bytes(3, "big")))
             numerator, denominator = midi.signature
-            power = int(round(math.log2(denominator))) if denominator else 2
+            power = round(math.log2(denominator)) if denominator else 2
             events.append((0, 1, b"\xff\x58\x04" +
                            bytes([numerator & 0x7F, max(0, power) & 0x7F, 24, 8])))
         if track.name:
@@ -208,14 +209,14 @@ def write(path: str, midi: MidiFile) -> None:
             events.append((0, 2, b"\xff\x03" + _varint(len(raw)) + raw))
         for beat, text in track.markers:
             raw = text.encode("latin-1", "replace")
-            events.append((int(round(beat * ppq)), 3,
+            events.append((round(beat * ppq), 3,
                            b"\xff\x06" + _varint(len(raw)) + raw))
         channel = 9 if track.drum else track.channel
         if track.program is not None and not track.drum:
             events.append((0, 4, bytes([0xC0 | channel, track.program & 0x7F])))
         for n in track.notes:
-            start = int(round(n.start * ppq))
-            end = int(round((n.start + n.dur) * ppq))
+            start = round(n.start * ppq)
+            end = round((n.start + n.dur) * ppq)
             # At one tick the off is written before the on: a retriggered pitch
             # has to be released before it is struck again, or a player that
             # stops the pitch on any note-off cuts the note that just started.
@@ -253,7 +254,7 @@ def melody_line(midi: MidiFile) -> list[RawNote]:
         line.append(RawNote(pitch=n.pitch, start=n.start, dur=n.dur,
                             velocity=n.velocity, channel=n.channel))
     line.sort(key=lambda n: n.start)
-    for a, b in zip(line, line[1:], strict=False):
+    for a, b in pairwise(line):
         if a.start + a.dur > b.start:
             a.dur = max(0.05, b.start - a.start)
     return line

@@ -20,7 +20,7 @@ def events(path):
         data = handle.read()
     assert data[:4] == b"MThd"
     hlen = struct.unpack(">I", data[4:8])[0]
-    _, ntrks, division = struct.unpack(">HHH", data[8:14])
+    _, ntrks, _division = struct.unpack(">HHH", data[8:14])
     pos = 8 + hlen
     out = []
     for index in range(ntrks):

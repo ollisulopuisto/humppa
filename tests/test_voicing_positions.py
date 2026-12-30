@@ -34,7 +34,7 @@ class Voicing(unittest.TestCase):
                 self.assertTrue(kept, f"nothing held over into {chord.name()}")
 
     def test_voicings_stay_in_range_and_keep_their_voices(self):
-        for chord, previous, current in self.progression(52, 79, 4):
+        for chord, _previous, current in self.progression(52, 79, 4):
             self.assertTrue(all(52 <= p <= 79 for p in current), chord.name())
             self.assertGreaterEqual(len(current), 3, chord.name())
             self.assertEqual(len(current), len(set(current)), chord.name())

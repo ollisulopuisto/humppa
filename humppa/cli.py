@@ -52,8 +52,7 @@ def demo_line() -> smf.MidiFile:
             continue
         track.notes.append(smf.RawNote(midi_pitch(name), start + 32, dur, 92, 3))
     track.notes.sort(key=lambda n: n.start)
-    midi = smf.MidiFile(ppq=480, tempo=96.0, tracks=[track])
-    return midi
+    return smf.MidiFile(ppq=480, tempo=96.0, tracks=[track])
 
 
 class Chooser:
@@ -228,10 +227,8 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
 
 
 def check_keys(plan: Plan, notes: list[fb.Note]) -> list[str]:
-    problems = []
-    for n in notes:
-        if not plan.in_band("keys", n.pitch):
-            problems.append(f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the keys band")
+    problems = [f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the keys band"
+                for n in notes if not plan.in_band("keys", n.pitch)]
     moments = sorted({round(n.start, 3) for n in notes})
     for moment in moments:
         stack = [n for n in notes if n.start <= moment < n.end]
@@ -316,9 +313,11 @@ def main(argv: list[str] | None = None) -> int:
     plan, bundle, part_objects, line = arrange(midi, args)
 
     bass_problems = (fb.validate(fb.BASS, part_objects["bass"].notes, plan.bpm) +
-                     physics.check(part_objects["bass"].notes, INSTRUMENTS["electric-bass"], plan.bpm))
+                     physics.check(part_objects["bass"].notes,
+                                   INSTRUMENTS["electric-bass"], plan.bpm))
     guitar_problems = (fb.validate(fb.GUITAR, part_objects["guitar"].notes, plan.bpm) +
-                       physics.check(part_objects["guitar"].notes, INSTRUMENTS["electric-guitar"], plan.bpm))
+                       physics.check(part_objects["guitar"].notes,
+                                     INSTRUMENTS["electric-guitar"], plan.bpm))
     keys_problems = physics.check(part_objects["keys"].notes, INSTRUMENTS["piano"], plan.bpm)
     findings = collisions.check(plan, bundle)
 

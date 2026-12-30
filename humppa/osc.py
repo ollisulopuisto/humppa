@@ -1,6 +1,7 @@
 """A small OSC client, enough for AbletonOSC. Standard library only."""
 from __future__ import annotations
 
+import contextlib
 import queue
 import socket
 import struct
@@ -107,8 +108,10 @@ class Client:
         try:
             self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            self._socket.bind(("0.0.0.0" if host not in ("127.0.0.1", "localhost")
-                               else "127.0.0.1", reply_port))
+            # a remote AbletonOSC answers on the network interface, not loopback
+            anywhere = host not in ("127.0.0.1", "localhost")
+            self._socket.bind(("0.0.0.0" if anywhere else "127.0.0.1",  # noqa: S104
+                               reply_port))
             self._socket.settimeout(0.2)
         except OSError as exc:
             raise OscError(
@@ -129,9 +132,11 @@ class Client:
                 break
             if address[0] not in self._allowed:
                 continue
+            # a packet that does not decode is not worth stopping the listener
+            # for: whatever is on the port can send anything it likes
             try:
                 self._replies.put(decode(data))
-            except Exception:
+            except Exception:      # noqa: S112  one bad packet, not a dead listener
                 continue
 
     def send(self, address: str, *args) -> None:
@@ -143,7 +148,7 @@ class Client:
         while True:
             try:
                 self._replies.get_nowait()
-            except queue.Empty:
+            except queue.Empty:   # noqa: PERF203  the queue ends when it is empty
                 break
         self.send(address, *args)
         expected = list(args)
@@ -164,7 +169,5 @@ class Client:
 
     def close(self):
         self._running = False
-        try:
+        with contextlib.suppress(Exception):
             self._socket.close()
-        except Exception:
-            pass
