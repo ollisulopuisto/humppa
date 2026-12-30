@@ -255,9 +255,9 @@ over the demo line, median of five runs:
 
 | length | notes written | time |
 | --- | --- | --- |
-| 16 bars | 571 | 15 ms |
-| 64 bars | 2 278 | 66 ms |
-| 256 bars | 9 104 | 375 ms |
+| 16 bars | 567 | 13 ms |
+| 64 bars | 2 262 | 53 ms |
+| 256 bars | 9 040 | 249 ms |
 
 Reproduce with `python3 bench/bench.py`. `.jules/bolt.md` records what was
 measured, what changed and what was tried and reverted.

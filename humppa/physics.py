@@ -83,7 +83,8 @@ def apply(notes: list[Note], instrument: Instrument, bpm: float) -> list[Note]:
     # no note longer than the next one in the same voice
     for index, note in enumerate(kept):
         limit = note.start + max(instrument.min_dur, note.dur)
-        for other in kept[index + 1:]:
+        for after in range(index + 1, len(kept)):
+            other = kept[after]
             if other.start >= limit:
                 break
             if other.start > note.start and other.pitch == note.pitch:
@@ -104,9 +105,14 @@ def apply(notes: list[Note], instrument: Instrument, bpm: float) -> list[Note]:
     for index, note in enumerate(kept):
         if note.dur >= instrument.min_dur - EPS:
             continue
-        limit = min((other.start for other in kept[index + 1:]
-                     if other.pitch == note.pitch and other.start > note.start),
-                    default=note.start + instrument.min_dur)
+        # the notes are in start order, so the first later note on the same
+        # pitch is the nearest one; nothing after it can be nearer
+        limit = note.start + instrument.min_dur
+        for after in range(index + 1, len(kept)):
+            other = kept[after]
+            if other.pitch == note.pitch and other.start > note.start:
+                limit = other.start
+                break
         room = limit - note.start
         if room > note.dur:
             kept[index] = Note(pitch=note.pitch, start=note.start,
@@ -176,7 +182,8 @@ def check(notes: list[Note], instrument: Instrument, bpm: float) -> list[str]:
 
     if not instrument.retrigger:
         for index, note in enumerate(ordered):
-            for other in ordered[index + 1:]:
+            for after in range(index + 1, len(ordered)):
+                other = ordered[after]
                 if other.start >= note.end:
                     break
                 if other.pitch == note.pitch:

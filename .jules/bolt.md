@@ -94,6 +94,35 @@ ms, on 2000 notes 99.8 -> 3.6 ms. At demo sizes it is inside noise, so it is
 kept for the shape of the part, not for the demo. 400 randomized cases
 compared against the old code, 0 mismatches.
 
+## 2026-12-30 - physics.apply: no tail slices in the voice loops
+
+**Learning:** both loops in `apply` that look ahead in the part walked
+`kept[index + 1:]`, which copies the whole rest of the list before the first
+element is even looked at. The cost grows with the square of the part, so it is
+invisible on the 64-bar benchmark and obvious on a real session: the guitar
+part is 3 055 notes and the drums 3 424.
+
+The first loop was tried before and reverted as neutral, measured at 64 bars
+only. That was the wrong size to judge it at: at 64 bars the copies are cheap
+enough to vanish into noise, at 256 bars they were a seventh of the whole band.
+
+**Action:** walk the index instead of slicing the tail. The second loop, which
+looked for the next note on the same pitch, now stops at the first match,
+because the notes are in start order and the first later note on a pitch is the
+nearest one.
+
+| case | before | after |
+| --- | --- | --- |
+| whole band, 16 bars | 13.3 ms | 13.3 ms |
+| whole band, 64 bars | 55.2 ms | 53.4 ms |
+| whole band, 256 bars | 289.5 ms | 248.8 ms |
+
+`physics.apply` itself, whole band at 256 bars: 77.5 -> 42.3 ms. Checked with
+300 randomized parts (every instrument, 0 to 60 notes, pitches up to three
+semitones outside the range) compared note for note against the old code, and
+200 randomized `check` calls: 0 mismatches. The demo MIDI, tab, plan and piano
+roll are byte-identical.
+
 ## Tried, measured, reverted
 
 - **Nearest neighbour by bisect** in `Space.gaps`: sorting the sounding pitches
@@ -107,7 +136,8 @@ compared against the old code, 0 mismatches.
   window cache, so grouping them first is pure overhead. 65.9 -> 68.9 ms.
   Reverted.
 - **Replacing the tail slice in `physics.apply`** with an index walk: neutral
-  (73.0 vs 72.9 ms). Reverted.
+  at 64 bars (73.0 vs 72.9 ms), reverted then, shipped on 2026-12-30 once it
+  was measured at 256 bars, where the copies cost real time.
 - **Skipping the second `physics.apply`** when the last pass moved nothing:
   `apply` is not idempotent for bowed instruments (strings drift on a second
   pass), so the shortcut would change the music. Rejected without shipping.
@@ -118,6 +148,7 @@ compared against the old code, 0 mismatches.
 
 ## Where the time goes now
 
-Whole band at 64 bars: `physics.apply` 26%, `Space.sounding` 12%,
-`collisions.check` 8%, `Space.gaps` 8%, `Space.add` 4%, the rest spread across
-the writers. Nothing there is a jump; the jumps are listed above.
+Whole band at 256 bars: `parts.bass_part` 23%, `physics.apply` 17%, `_avoid`
+11%, `feel.humanise` 11%, `parts.guitar_part` 9%, `collisions.check` 8%,
+`fretboard.validate` 7%, `parts.keys_part` 5%, the rest spread across the
+writers. Nothing there is a jump; the jumps are listed above.
