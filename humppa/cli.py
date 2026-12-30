@@ -204,6 +204,10 @@ def to_track(part, name: str) -> smf.Track:
     return track
 
 
+MIN_TEMPO = 20.0
+MAX_TEMPO = 400.0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="humppa",
@@ -231,6 +235,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.input and not args.demo:
         parser.error("give --in line.mid or --demo")
+
+    # A number the arranger cannot use has to be refused here, in words: it
+    # used to reach the writer and come back as a traceback from inside it.
+    if args.tempo is not None and (not math.isfinite(args.tempo)
+                                   or not MIN_TEMPO <= args.tempo <= MAX_TEMPO):
+        print(f"cannot use that tempo: {args.tempo:g} bpm, and this arranger "
+              f"works between {MIN_TEMPO:g} and {MAX_TEMPO:g}")
+        return 1
+    if args.key is not None and harmony.parse_chord(args.key) is None:
+        print(f"cannot read the key {args.key!r}: try something like Am, F or "
+              f"C#m")
+        return 1
 
     if args.demo:
         midi = demo_line()
