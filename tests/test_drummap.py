@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -88,6 +89,73 @@ class MapTest(unittest.TestCase):
         loaded = drummap.load(path)
         self.assertEqual(loaded.note_for("kick"), 0)
         self.assertEqual(loaded.note_for("snare"), 127)
+
+
+    def test_a_boolean_is_not_a_note(self):
+        """True is 1 in Python, and 1 is not a note anybody wrote down."""
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "bool.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "b", "roles": {"kick": True}}, handle)
+        with self.assertRaises(ValueError):
+            drummap.load(path)
+
+    def test_a_float_is_not_a_note(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "float.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "f", "roles": {"kick": 36.9}}, handle)
+        with self.assertRaises(ValueError):
+            drummap.load(path)
+
+    def test_a_note_written_as_text_is_not_a_note(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "text.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "t", "roles": {"kick": "36"}}, handle)
+        with self.assertRaises(ValueError):
+            drummap.load(path)
+
+    def test_roles_that_are_not_a_mapping_are_refused(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "list.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "l", "roles": ["kick"]}, handle)
+        with self.assertRaises(ValueError):
+            drummap.load(path)
+
+    def test_a_file_that_is_not_an_object_is_refused(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "top.json")
+        with open(path, "w") as handle:
+            json.dump(["kick"], handle)
+        with self.assertRaises(ValueError):
+            drummap.load(path)
+
+    def test_a_name_cannot_walk_out_of_the_map_folder(self):
+        """A name is a name: it may not reach a file the user did not choose."""
+        root = tempfile.mkdtemp()
+        folder = os.path.join(root, "drummaps")
+        os.makedirs(folder)
+        outside = os.path.join(root, "outside.json")
+        with open(outside, "w") as handle:
+            json.dump({"name": "outside", "roles": {"kick": 40}}, handle)
+        with mock.patch.object(drummap, "search_paths", lambda: [folder]):
+            for name in ("../outside", "../../../etc/passwd", "..",
+                         os.path.join(root, "outside")):
+                with self.assertRaises((ValueError, FileNotFoundError), msg=name):
+                    drummap.load(name)
+            # a path the user typed on purpose still works
+            self.assertEqual(drummap.load(outside).note_for("kick"), 40)
+
+    def test_a_broken_map_on_the_command_line_is_a_sentence_not_a_traceback(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "broken.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "b", "roles": ["kick"]}, handle)
+        code = cli.main(["--demo", "--llm", "off", "--drum-map", path,
+                         "--out", os.path.join(folder, "band.mid")])
+        self.assertEqual(code, 1)
 
 
 class PadNameTest(unittest.TestCase):
