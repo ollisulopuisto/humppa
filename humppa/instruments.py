@@ -9,9 +9,9 @@ needs to breathe or change bow direction between notes.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from .fretboard import BASS, GUITAR, Fretboard
+from .fretboard import BASS, BASS5, CELLO, DOUBLE_BASS, GUITAR, Fretboard
 
 
 @dataclass(frozen=True)
@@ -36,10 +36,33 @@ class Instrument:
     def fits(self, pitch: int) -> bool:
         return self.lo <= pitch <= self.hi
 
+    def articulation(self, name: str) -> Instrument:
+        """The same instrument played another way: bowed, or plucked.
+
+        A bowed instrument is two instruments to write for. The bow takes two
+        strings at once and needs room to turn around; a pluck is one note that
+        decays, so it can be shorter and needs no daylight before the next one.
+        Everything else, the register and the board, stays the same instrument.
+        """
+        if self.model != "bowed":
+            raise ValueError(f"the {self.name} is not a bowed instrument, so it has "
+                             f"no articulations")
+        if name not in ARTICULATIONS:
+            raise ValueError(f"the {self.name} has no articulation called {name!r}: "
+                             f"it has {', '.join(ARTICULATIONS)}")
+        return replace(self, name=f"{self.name}, {name}", **ARTICULATIONS[name])
+
     def vel(self, value: int) -> int:
         low, high = self.velocity
         return max(low, min(high, value))
 
+
+# What changes when a bowed instrument is played another way. The register and
+# the board do not: those are the instrument, this is the technique.
+ARTICULATIONS = {
+    "bowed": {"polyphony": 2, "min_dur": 0.4, "min_gap": 0.08, "retrigger": False},
+    "pizzicato": {"polyphony": 1, "min_dur": 0.2, "min_gap": 0.0, "retrigger": False},
+}
 
 INSTRUMENTS = {
     "electric-guitar": Instrument(
@@ -54,6 +77,18 @@ INSTRUMENTS = {
         "electric-bass", "electric bass", "bass", 28, 63, 1, 33, "fretboard",
         "Electric Bass (Core Library)", BASS, mono=False, min_dur=0.2,
         span=18, velocity=(85, 115)),
+    "five-string-bass": Instrument(
+        "five-string-bass", "five string bass", "bass", 23, 63, 1, 33, "fretboard",
+        "Electric Bass (Core Library), low B engaged", BASS5, mono=False, min_dur=0.2,
+        span=18, velocity=(85, 115)),
+    "double-bass": Instrument(
+        "double-bass", "double bass", "bass", 28, 55, 1, 32, "fretboard",
+        "Upright Bass (Core Library)", DOUBLE_BASS, mono=False, min_dur=0.25,
+        min_gap=0.02, span=12, velocity=(80, 110)),
+    "cello": Instrument(
+        "cello", "cello", "melody", 36, 73, 1, 42, "bowed",
+        "Cello (Core Library)", CELLO, mono=True, min_dur=0.4, min_gap=0.08,
+        retrigger=False, span=15, velocity=(70, 110)),
     "drum-kit": Instrument(
         "drum-kit", "drum kit", "drums", 0, 127, 4, None, "drums",
         "Drum Rack with a Session Drums kit", min_dur=0.1, velocity=(70, 120)),
@@ -80,7 +115,8 @@ INSTRUMENTS = {
         retrigger=False, span=19, velocity=(70, 110)),
 }
 
-ORDER = ["electric-guitar", "acoustic-guitar", "electric-bass", "drum-kit",
+ORDER = ["electric-guitar", "acoustic-guitar", "electric-bass", "five-string-bass",
+         "double-bass", "cello", "drum-kit",
          "percussion", "piano", "electric-piano", "organ", "strings", "brass"]
 
 ROLES = ("bass", "rhythm", "harmony", "melody", "drums")

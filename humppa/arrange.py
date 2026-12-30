@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import random
 
-from . import collisions, drummap, feel, harmony, instruments, physics
+from . import collisions, drummap, feel, harmony, instruments, physics, positions
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -130,7 +130,8 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         part = partsmod.perc_part(plan, space, chosen_style, rng)
     elif instrument.model == "fretboard":
         if role == "bass":
-            part, _ = partsmod.bass_part(plan, None, rng, space, chosen_style)
+            part, _ = partsmod.bass_part(plan, None, rng, space, chosen_style,
+                                         board=instrument.board or fb.BASS)
         else:
             part = partsmod.guitar_part(plan, space, instrument, chosen_style, rng)
     elif instrument.model in ("bowed", "brass"):
@@ -141,6 +142,11 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     else:                                   # keyboard, comping
         part = partsmod.keys_part(plan, space, instrument, chosen_style, rng)
 
+    if instrument.board is not None and instrument.model != "fretboard":
+        # a bowed instrument with a board is played with fingers on strings
+        # too: the notes it was written are placed on the neck before anything
+        # checks them, exactly as a bass line is
+        part.notes = _place_on_board(part.notes, instrument.board, bpm)
     if instrument.model not in ("drums", "percussion"):
         # a drum kit has no pitch to fold and no register to avoid: its part is
         # written hit by hit and the band path does not touch it either. Physics
@@ -181,6 +187,39 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     part.notes = feel.offset(part.notes, chosen_style.microtiming)
     part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
     return plan, part, problems, findings, chosen_style
+
+
+def _place_on_board(notes: list[fb.Note], board, bpm: float) -> list[fb.Note]:
+    """Give every note a string, a fret and a finger on this board."""
+    events = [(n.start, n.dur, n.pitch, n.velocity, n.role) for n in notes]
+    placements = positions.plan([(e[0], e[1], e[2]) for e in events], board, bpm)
+    placed = {id(event): place for event, place in zip(events, placements, strict=False)}
+    out = []
+    for note, event in zip(notes, events, strict=False):
+        place = placed[id(event)]
+        if place is None:
+            # the planner refuses a note the hand cannot reach from where it
+            # is, and the first note has no "before" to move from: a player
+            # puts the hand down where the phrase starts, so the fallback does
+            # the same and takes the nearest fret that carries the pitch
+            options = [(abs(note.pitch - board.tuning[string] - 5), string)
+                       for string in board.strings()
+                       if 0 <= note.pitch - board.tuning[string] <= board.max_fret]
+            if not options:
+                out.append(note)      # outside the board entirely; the check says so
+                continue
+            _cost, string = min(options)
+            fret = note.pitch - board.tuning[string]
+            position = max(1, fret - 1)
+            out.append(fb.Note(pitch=note.pitch, start=note.start, dur=note.dur,
+                               string=string, fret=fret,
+                               finger=board.finger_for(fret, position),
+                               position=position, velocity=note.velocity,
+                               role=note.role, source=note.source))
+            continue
+        out.append(place.note(note.start, note.dur, role=note.role,
+                              velocity=note.velocity))
+    return out
 
 
 def finish_part(notes: list[fb.Note], instrument: Instrument, space, plan, role: str,
