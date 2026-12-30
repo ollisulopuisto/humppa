@@ -43,15 +43,15 @@ class Instrument:
 
 INSTRUMENTS = {
     "electric-guitar": Instrument(
-        "electric-guitar", "electric guitar", "rhythm", 40, 76, 4, 30, "fretboard",
+        "electric-guitar", "electric guitar", "rhythm", 40, 84, 4, 30, "fretboard",
         "Electric Guitar (Core Library) or any amp sim", GUITAR, min_dur=0.25,
         span=12, velocity=(75, 115)),
     "acoustic-guitar": Instrument(
-        "acoustic-guitar", "acoustic guitar", "rhythm", 40, 76, 5, 25, "fretboard",
+        "acoustic-guitar", "acoustic guitar", "rhythm", 40, 84, 5, 25, "fretboard",
         "Acoustic Guitar (Core Library)", GUITAR, min_dur=0.25, span=12,
         velocity=(60, 100)),
     "electric-bass": Instrument(
-        "electric-bass", "electric bass", "bass", 28, 45, 1, 33, "fretboard",
+        "electric-bass", "electric bass", "bass", 28, 63, 1, 33, "fretboard",
         "Electric Bass (Core Library)", BASS, mono=False, min_dur=0.2,
         span=18, velocity=(85, 115)),
     "drum-kit": Instrument(

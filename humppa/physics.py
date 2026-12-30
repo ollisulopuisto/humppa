@@ -26,6 +26,21 @@ def _groups(notes: list[Note]) -> list[list[Note]]:
 FOLDED = ("keyboard", "bowed", "brass")
 
 
+def into_range(pitch: int, lo: int, hi: int) -> int:
+    """The same note in the nearest octave the instrument can actually play.
+
+    A line played up the neck, or a chord voicing that lands a fifth above the
+    top string, is not a mistake to be dropped: it is a note an octave away
+    from where it fits. Moving it keeps the music and loses nothing, which is
+    what a player does without thinking about it.
+    """
+    while pitch > hi:
+        pitch -= 12
+    while pitch < lo:
+        pitch += 12
+    return pitch
+
+
 def _fold(pitches: list[int], span: int) -> list[int]:
     """Bring a chord inside one hand by moving outliers an octave at a time."""
     if not pitches:
@@ -47,7 +62,7 @@ def apply(notes: list[Note], instrument: Instrument, bpm: float) -> list[Note]:
     """Make the part obey the instrument. Order matters: pitch, then time."""
     kept: list[Note] = []
     for group in _groups(notes):
-        pitches = sorted(n.pitch for n in group)
+        pitches = sorted(into_range(n.pitch, instrument.lo, instrument.hi) for n in group)
         if instrument.model in FOLDED:
             pitches = _fold(pitches, instrument.span)
         if instrument.mono or instrument.polyphony == 1:

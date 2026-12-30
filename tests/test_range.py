@@ -5,7 +5,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import fretboard as fb, instruments, physics
+from humppa import fretboard as fb
+from humppa import instruments, physics
 from humppa.fretboard import Note
 
 BPM = 96.0
