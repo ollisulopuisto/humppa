@@ -5,7 +5,7 @@ import random
 from dataclasses import dataclass, field
 
 from . import fretboard as fb
-from . import pocket, positions, voicing
+from . import playability, pocket, positions, voicing
 
 # Drums are written as roles and the map decides the note, so the same part
 # plays into a GM kit or into a rack whose pads are somewhere else entirely.
@@ -377,6 +377,16 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
             voices = 4 if section.energy < 0.7 else 3
             notes = voicing.lead(prev, chord, klo, khi, voices)
             notes = _fit_register(notes, space, t, dur, klo, khi)
+            folded = playability.fold_into_span(notes)
+            if folded != notes:
+                # the voice leading found a good chord and a hand that cannot
+                # reach it; the top note comes down an octave, which keeps the
+                # chord and the player
+                plan.decide("voicing", f"the {part.name.lower()}, bar {bar + 1}",
+                            f"{len(notes)} notes folded into one hand",
+                            "the voicing the voices wanted was wider than a hand "
+                            "span, so its top note came down an octave")
+                notes = folded
             if style.texture == "arp":
                 notes = [notes[index % len(notes)]] if notes else []
             notes = _take(space, notes, t, dur, (klo + khi) // 2, hi=khi)
