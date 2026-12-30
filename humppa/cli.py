@@ -229,7 +229,17 @@ def main(argv: list[str] | None = None) -> int:
     if not args.input and not args.demo:
         parser.error("give --in line.mid or --demo")
 
-    midi = demo_line() if args.demo else smf.read(args.input)
+    if args.demo:
+        midi = demo_line()
+    else:
+        try:
+            midi = smf.read(args.input)
+        except OSError as exc:
+            print(f"cannot read {args.input}: {exc}")
+            return 1
+        except ValueError as exc:
+            print(f"cannot read {args.input}: {exc}")
+            return 1
     plan, bundle, part_objects, line = arrange(midi, args)
 
     bass_problems = (fb.validate(fb.BASS, part_objects["bass"].notes, plan.bpm) +

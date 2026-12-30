@@ -57,6 +57,8 @@ def _varint(value: int) -> bytes:
 def _read_varint(data: bytes, i: int) -> tuple[int, int]:
     value = 0
     while True:
+        if i >= len(data):
+            raise ValueError("truncated event")
         byte = data[i]
         i += 1
         value = (value << 7) | (byte & 0x7F)
@@ -67,21 +69,31 @@ def _read_varint(data: bytes, i: int) -> tuple[int, int]:
 def read(path: str) -> MidiFile:
     with open(path, "rb") as handle:
         data = handle.read()
-    if data[:4] != b"MThd":
+    # A file from anywhere is untrusted input: everything below either reads it
+    # or refuses it with a ValueError. Nothing here may raise a struct.error, an
+    # IndexError or a ZeroDivisionError at whoever handed us the file.
+    if len(data) < 14 or data[:4] != b"MThd":
         raise ValueError("not a MIDI file (no MThd header)")
     hlen = struct.unpack(">I", data[4:8])[0]
     fmt, ntrks, division = struct.unpack(">HHH", data[8:14])
+    if hlen < 6 or 8 + hlen > len(data):
+        raise ValueError(f"not a MIDI file (header claims {hlen} bytes)")
     if division & 0x8000:
         raise ValueError("SMPTE time division is not supported")
+    if division == 0:
+        raise ValueError("time division is zero")
     midi = MidiFile(ppq=division)
     pos = 8 + hlen
 
     first_tempo = None
     for _ in range(ntrks):
         if pos + 8 > len(data):
-            break
+            raise ValueError(f"truncated chunk header at byte {pos}")
         cid = data[pos:pos + 4]
         clen = struct.unpack(">I", data[pos + 4:pos + 8])[0]
+        if pos + 8 + clen > len(data):
+            raise ValueError(f"chunk claims {clen} bytes but only "
+                             f"{len(data) - pos - 8} are left in the file")
         body = data[pos + 8:pos + 8 + clen]
         pos += 8 + clen
         if cid != b"MTrk":
@@ -105,6 +117,8 @@ def read(path: str) -> MidiFile:
                 mtype = body[i]
                 i += 1
                 length, i = _read_varint(body, i)
+                if i + length > len(body):
+                    raise ValueError("truncated meta event")
                 payload = body[i:i + length]
                 i += length
                 if mtype == 0x51 and length == 3 and first_tempo is None:
@@ -131,7 +145,7 @@ def read(path: str) -> MidiFile:
                 i += 1
                 continue
             if i + 1 >= len(body):
-                break
+                raise ValueError("truncated event")
             note = body[i]
             velocity = body[i + 1]
             i += 2
