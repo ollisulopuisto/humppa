@@ -2,7 +2,7 @@
 
 - 96 bpm, 4/4, 16 bars, key A minor
 - line: your played line
-- arranger: local model at http://127.0.0.1:5801
+- arranger: off, every decision from the rules
 
 ## Sections
 
@@ -90,8 +90,6 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 - bar 14 beat 1.5: flourish D2 2:0 f0
 - bar 15 beat 1.5: flourish A2 3:2 f2
 - bar 16 beat 1.5: flourish B1 1:2 f2
-- model problems: discovery failed: <urlopen error [Errno 111] Connection refused>
-- model unreachable, everything decided by the rules
 
 ## Playability
 

@@ -4,10 +4,11 @@ from __future__ import annotations
 import math
 import random
 
-from . import collisions, feel, fretboard as fb, harmony, parts as partsmod, physics
+from . import (collisions, decisions as decisionsmod, feel,
+               fretboard as fb, harmony, parts as partsmod, physics)
 from .space import Space
 from .styles import style_for
-from .harmony import Chord
+from .harmony import Chord, PC_NAMES
 from .instruments import Instrument
 from .plan import Plan, build_sections
 
@@ -20,7 +21,7 @@ BAND_KEY = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
 # for five parts. The answer depends only on the line and the settings, so the
 # latest one is kept and the Plan is rebuilt around it. Only one entry is held,
 # because only the line being arranged is ever asked for twice.
-_PLAN_CACHE: dict[tuple, tuple[int, str, list[Chord]]] = {}
+_PLAN_CACHE: dict[tuple, tuple[int, str, list[Chord], list, float | None]] = {}
 
 
 def _line_signature(line: list[fb.Note]) -> tuple:
@@ -32,17 +33,55 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     signature = (bpm, bar_len, bars, tonic, mode, _line_signature(line))
     cached = _PLAN_CACHE.get(signature)
     if cached is None:
+        confidence = None
         if tonic is None or mode is None:
-            tonic, mode, _ = harmony.detect_key(_raw(line))
+            tonic, mode, confidence = harmony.detect_key(_raw(line))
         candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len)
         chords = [candidates[bar][0][0] for bar in range(bars)]
         _PLAN_CACHE.clear()
-        _PLAN_CACHE[signature] = (tonic, mode, chords)
-        cached = (tonic, mode, chords)
-    tonic, mode, chords = cached
+        _PLAN_CACHE[signature] = (tonic, mode, chords, candidates, confidence)
+        cached = (tonic, mode, chords, candidates, confidence)
+    tonic, mode, chords, candidates, confidence = cached
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
                 sections=build_sections(bars), chords=list(chords))
+    record_reasons(plan, line, chords, candidates, confidence, bar_len)
     return plan
+
+
+def record_reasons(plan: Plan, line, chords: list[Chord], candidates, confidence,
+                   bar_len: float) -> None:
+    """Record what the plan decided and why, on every path that builds one.
+
+    The command line records its own, because it may have asked a model; this is
+    the rules-only path the device and the band take, and it has to explain
+    itself just as well, or the device arranges silently.
+    """
+    if confidence is None:
+        plan.decide("key", "the arrangement",
+                    f"{PC_NAMES[plan.tonic]} {plan.mode}",
+                    "it was given rather than detected")
+    else:
+        plan.decide("key", "the arrangement",
+                    f"{PC_NAMES[plan.tonic]} {plan.mode}",
+                    f"the line's notes weigh toward it (confidence {confidence:.2f})")
+    for section in plan.sections:
+        plan.decide("section", decisionsmod.section_label(section),
+                    f"{section.bars} bars at energy {section.energy:.2f}",
+                    section.why)
+    raw = _raw(line)
+    for bar in range(plan.bars):
+        start = bar * bar_len
+        inside = [n for n in raw if start - 1e-6 <= n.start < start + bar_len - 1e-6]
+        previous = chords[bar - 1] if bar else None
+        mine = harmony.explain_chord(chords[bar], raw, start, bar_len, previous, inside)
+        theirs = None
+        if len(candidates[bar]) > 1:
+            runner = candidates[bar][1][0]
+            if runner.root != chords[bar].root:
+                theirs = harmony.explain_chord(runner, raw, start, bar_len,
+                                               previous, inside)
+        plan.decide("chord", f"bar {bar + 1}", chords[bar].name(),
+                    mine.describe(theirs))
 
 
 def _raw(notes: list[fb.Note]):

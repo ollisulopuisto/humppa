@@ -6,7 +6,7 @@ import math
 import random
 import sys
 
-from . import collisions, fretboard as fb, harmony, parts as partsmod, physics, render, smf
+from . import collisions, decisions as decisionsmod, fretboard as fb, harmony, parts as partsmod, physics, render, smf
 from .arrange import _avoid
 from .instruments import INSTRUMENTS
 from .space import Space
@@ -98,7 +98,7 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
                     f"the line's notes weigh toward it (confidence {confidence:.2f})")
     plan.log(f"read {len(line)} notes, {bars} bars at {bpm:g} bpm")
     for section in sections:
-        plan.decide("section", section_label(section),
+        plan.decide("section", decisionsmod.section_label(section),
                     f"{section.bars} bars at energy {section.energy:.2f}",
                     section.why)
 
@@ -116,14 +116,14 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
             section.driver = "keys"
             section.driver_why = (f"the arranger model chose it "
                                   f"({answer[1] or 'no reason given'})")
-            plan.decide("driver", section_label(section),
+            plan.decide("driver", decisionsmod.section_label(section),
                         "the keys drive, the guitar holds texture",
                         section.driver_why, source="model")
         else:
             section.driver = "guitar"
             section.driver_why = ("the guitar owns the mid register and the line "
                                   "sits above it, so the keys hold texture")
-            plan.decide("driver", section_label(section),
+            plan.decide("driver", decisionsmod.section_label(section),
                         "the guitar drives, the keys hold texture",
                         section.driver_why)
 
@@ -218,11 +218,6 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
               "keys": keys.notes, "drums": drums.notes}
     return plan, bundle, {"bass": bass, "guitar": guitar, "keys": keys, "drums": drums,
                           "line": line_notes}, line
-
-
-def section_label(section) -> str:
-    return (f"section {section.name} "
-            f"(bars {section.start_bar + 1}-{section.end_bar})")
 
 
 def check_keys(plan: Plan, notes: list[fb.Note]) -> list[str]:

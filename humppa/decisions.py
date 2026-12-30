@@ -41,6 +41,11 @@ class Decision:
         return (self.where, self.choice, self.why, self.source)
 
 
+def section_label(section) -> str:
+    """Where a section is, for the where column: "section B (bars 5-8)"."""
+    return f"section {section.name} (bars {section.start_bar + 1}-{section.end_bar})"
+
+
 def note(text: str) -> Decision:
     """A line of prose about the arrangement, not a decision of its own."""
     return Decision(kind=NOTE, where="", choice=text, why="")

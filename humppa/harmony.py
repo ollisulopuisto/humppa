@@ -129,6 +129,7 @@ class ChordReason:
     root: int
     tones: int          # chord tones in the chord
     notes: int          # melody notes in the bar
+    held: float         # weight of the melody the chord holds
     hits: int           # how many of them the chord holds
     outside: float      # weight of the notes it misses
     flat_nine: float    # weight of the notes a semitone over its root
@@ -172,8 +173,11 @@ class ChordReason:
                              f"its root")
             if self.motion_bonus and not rival.motion_bonus:
                 gains.append(self.motion)
-            if (not gains and rival.hits > self.hits):
-                gains.append("its notes carry more weight on the beats")
+            if not gains and rival.hits > self.hits and self.held > rival.held:
+                # only when it is true: the weight the chord actually holds,
+                # against the weight the rival holds
+                gains.append(f"its notes carry more weight on the beats "
+                             f"({self.held:.1f} against {rival.held:.1f})")
         elif self.motion_bonus:
             gains.append(self.motion)
         if gains:
@@ -194,13 +198,14 @@ def explain_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len:
         inside = [n for n in notes if bar_start - 1e-6 <= n.start < bar_start + bar_len - 1e-6]
     if not inside:
         return ChordReason(total=-1.0, name=chord.name(), root=chord.root,
-                           tones=len(chord.pcs), notes=0, hits=0, outside=0.0,
-                           flat_nine=0.0, longest_in=True, motion="",
-                           motion_bonus=False)
+                           tones=len(chord.pcs), notes=0, hits=0, held=0.0,
+                           outside=0.0, flat_nine=0.0, longest_in=True,
+                           motion="", motion_bonus=False)
     pcs = chord.pcs
     root = chord.root
     score = 0.0
     hits = 0
+    held = 0.0
     outside = 0.0
     flat_nine = 0.0
     for n in inside:
@@ -212,6 +217,7 @@ def explain_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len:
             idx = pcs.index(pc)
             score += weight * (1.0 if idx == 0 else 0.85)
             hits += 1
+            held += weight
         elif (pc - root) % 12 == 1:
             score -= weight * 0.7        # b9 against the root
             flat_nine += weight
@@ -236,7 +242,7 @@ def explain_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len:
             score -= 0.4                 # sitting on one chord
             motion = "the same root as the bar before"
     return ChordReason(total=score, name=chord.name(), root=root,
-                       tones=len(pcs), notes=len(inside), hits=hits,
+                       tones=len(pcs), notes=len(inside), hits=hits, held=held,
                        outside=outside, flat_nine=flat_nine,
                        longest_in=longest_in, motion=motion,
                        motion_bonus=motion_bonus)
