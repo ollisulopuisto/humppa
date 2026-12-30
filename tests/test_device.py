@@ -69,7 +69,8 @@ class Device(unittest.TestCase):
             capture_output=True, text=True, env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         outlet = json.loads(result.stdout.strip().split("\n")[-1])
-        statuses = [item[1] for item in outlet if len(item) > 1 and isinstance(item[1], str)]
+        statuses = [item[1] for item in outlet
+                    if len(item) > 1 and item[0] == "status" and isinstance(item[1], str)]
         return outlet, statuses
 
     def test_one_press_arranges_the_whole_band(self):
@@ -87,7 +88,8 @@ class Device(unittest.TestCase):
     def test_the_device_writes_a_track_through_its_node_script(self):
         outlet, statuses = self.run_device("1")     # bass, one part
         self.assertTrue(any("notes" in s and "track 2" in s for s in statuses), statuses)
-        self.assertTrue(any(item[0] == 1 for item in outlet if item), "no menu items sent")
+        self.assertTrue(any(item[0] == "tracks" for item in outlet if item),
+                        "no menu items sent")
         self.assertTrue(any("Voice" in str(item) for item in outlet), "track names not sent")
         self.assertTrue(wait_for_notes(self.live, 1, 0, at_least=9),
                         "nothing landed in Live")

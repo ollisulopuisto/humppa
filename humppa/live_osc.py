@@ -102,5 +102,8 @@ class Live:
     def fire(self, track: int, slot: int) -> None:
         self.client.send("/live/clip_slot/fire", track, slot)
 
+    def create_midi_track(self, index: int = -1) -> None:
+        self.client.send("/live/song/create_midi_track", int(index))
+
     def set_track_name(self, track: int, name: str) -> None:
         self.client.send("/live/track/set/name", track, name)

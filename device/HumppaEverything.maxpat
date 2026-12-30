@@ -38,8 +38,8 @@
 		"boxanimatetime": 500,
 		"enablehscroll": 1,
 		"enablevscroll": 1,
-		"devicewidth": 320.0,
-		"deviceheight": 492.0,
+		"devicewidth": 880.0,
+		"deviceheight": 168.0,
 		"description": "One panel over humppa, the ableton tools and imagine-music.",
 		"digest": "",
 		"tags": "",
@@ -85,8 +85,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						30.0,
-						90.0,
+						26.0,
+						88.0,
 						16.0
 					],
 					"text": "tool"
@@ -95,10 +95,12 @@
 			{
 				"box": {
 					"id": "obj-tool",
-					"maxclass": "live.menu",
+					"maxclass": "umenu",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 3,
 					"outlettype": [
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -109,20 +111,27 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						30.0,
-						210.0,
-						20.0
+						98.0,
+						24.0,
+						190.0,
+						19.0
 					],
 					"parameter_enable": 0,
 					"items": [
 						"humppa: band",
+						",",
 						"humppa: strings",
+						",",
 						"humppa: organ",
+						",",
 						"ableton: chords",
+						",",
 						"ableton: drums",
+						",",
 						"ableton: harmonize",
+						",",
 						"ableton: reharmonize",
+						",",
 						"imagine: generate"
 					]
 				}
@@ -159,8 +168,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						54.0,
-						90.0,
+						48.0,
+						88.0,
 						16.0
 					],
 					"text": "source"
@@ -169,11 +178,12 @@
 			{
 				"box": {
 					"id": "obj-source",
-					"maxclass": "live.numbox",
+					"maxclass": "number",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"",
+						"bang"
 					],
 					"patching_rect": [
 						104.0,
@@ -183,15 +193,14 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						54.0,
-						210.0,
-						20.0
+						98.0,
+						46.0,
+						190.0,
+						19.0
 					],
 					"parameter_enable": 0,
-					"minimum": 1.0,
-					"maximum": 99.0,
-					"value": 1.0
+					"minimum": 1,
+					"maximum": 99
 				}
 			},
 			{
@@ -226,8 +235,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						78.0,
-						90.0,
+						70.0,
+						88.0,
 						16.0
 					],
 					"text": "target"
@@ -236,11 +245,12 @@
 			{
 				"box": {
 					"id": "obj-target",
-					"maxclass": "live.numbox",
+					"maxclass": "number",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"",
+						"bang"
 					],
 					"patching_rect": [
 						104.0,
@@ -250,15 +260,14 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						78.0,
-						210.0,
-						20.0
+						98.0,
+						68.0,
+						190.0,
+						19.0
 					],
 					"parameter_enable": 0,
-					"minimum": 1.0,
-					"maximum": 99.0,
-					"value": 2.0
+					"minimum": 1,
+					"maximum": 99
 				}
 			},
 			{
@@ -293,8 +302,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						102.0,
-						90.0,
+						92.0,
+						88.0,
 						16.0
 					],
 					"text": "slot"
@@ -303,11 +312,12 @@
 			{
 				"box": {
 					"id": "obj-slot",
-					"maxclass": "live.numbox",
+					"maxclass": "number",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"",
+						"bang"
 					],
 					"patching_rect": [
 						104.0,
@@ -317,15 +327,14 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						102.0,
-						210.0,
-						20.0
+						98.0,
+						90.0,
+						190.0,
+						19.0
 					],
 					"parameter_enable": 0,
-					"minimum": 1.0,
-					"maximum": 99.0,
-					"value": 1.0
+					"minimum": 1,
+					"maximum": 99
 				}
 			},
 			{
@@ -360,8 +369,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						126.0,
-						90.0,
+						114.0,
+						88.0,
 						16.0
 					],
 					"text": "key"
@@ -370,10 +379,13 @@
 			{
 				"box": {
 					"id": "obj-key",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -384,13 +396,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						126.0,
-						210.0,
-						20.0
+						98.0,
+						112.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-key",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						128.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -424,9 +454,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						150.0,
-						90.0,
+						298.0,
+						26.0,
+						88.0,
 						16.0
 					],
 					"text": "scale"
@@ -435,10 +465,13 @@
 			{
 				"box": {
 					"id": "obj-scale",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -449,13 +482,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						150.0,
-						210.0,
-						20.0
+						388.0,
+						24.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-scale",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						152.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -489,9 +540,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						174.0,
-						90.0,
+						298.0,
+						48.0,
+						88.0,
 						16.0
 					],
 					"text": "progression"
@@ -500,10 +551,13 @@
 			{
 				"box": {
 					"id": "obj-progression",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -514,13 +568,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						174.0,
-						210.0,
-						20.0
+						388.0,
+						46.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-progression",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						176.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -554,9 +626,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						198.0,
-						90.0,
+						298.0,
+						70.0,
+						88.0,
 						16.0
 					],
 					"text": "clips"
@@ -565,10 +637,13 @@
 			{
 				"box": {
 					"id": "obj-clips",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -579,13 +654,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						198.0,
-						210.0,
-						20.0
+						388.0,
+						68.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-clips",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						200.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -619,9 +712,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						222.0,
-						90.0,
+						298.0,
+						92.0,
+						88.0,
 						16.0
 					],
 					"text": "time-signature"
@@ -630,10 +723,13 @@
 			{
 				"box": {
 					"id": "obj-time-signature",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -644,13 +740,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						222.0,
-						210.0,
-						20.0
+						388.0,
+						90.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-time-signature",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						224.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -684,9 +798,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						246.0,
-						90.0,
+						298.0,
+						114.0,
+						88.0,
 						16.0
 					],
 					"text": "style"
@@ -695,10 +809,13 @@
 			{
 				"box": {
 					"id": "obj-style",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -709,13 +826,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						246.0,
-						210.0,
-						20.0
+						388.0,
+						112.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-style",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						248.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -749,9 +884,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						270.0,
-						90.0,
+						588.0,
+						26.0,
+						88.0,
 						16.0
 					],
 					"text": "humppa"
@@ -760,10 +895,13 @@
 			{
 				"box": {
 					"id": "obj-humppa",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -774,13 +912,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						270.0,
-						210.0,
-						20.0
+						678.0,
+						24.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": "~/Music/Ableton/User Library/humppa"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-humppa",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						272.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -814,9 +970,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						294.0,
-						90.0,
+						588.0,
+						48.0,
+						88.0,
 						16.0
 					],
 					"text": "ableton"
@@ -825,10 +981,13 @@
 			{
 				"box": {
 					"id": "obj-ableton",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -839,13 +998,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						294.0,
-						210.0,
-						20.0
+						678.0,
+						46.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-ableton",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						296.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -879,9 +1056,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						318.0,
-						90.0,
+						588.0,
+						70.0,
+						88.0,
 						16.0
 					],
 					"text": "imagine"
@@ -890,10 +1067,13 @@
 			{
 				"box": {
 					"id": "obj-imagine",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -904,13 +1084,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						318.0,
-						210.0,
-						20.0
+						678.0,
+						68.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-imagine",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						320.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -944,9 +1142,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						342.0,
-						90.0,
+						588.0,
+						92.0,
+						88.0,
 						16.0
 					],
 					"text": "python"
@@ -955,10 +1153,13 @@
 			{
 				"box": {
 					"id": "obj-python",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -969,13 +1170,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						342.0,
-						210.0,
-						20.0
+						678.0,
+						90.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": "python3"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-python",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						344.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -1009,9 +1228,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						366.0,
-						90.0,
+						588.0,
+						114.0,
+						88.0,
 						16.0
 					],
 					"text": "uv"
@@ -1020,10 +1239,13 @@
 			{
 				"box": {
 					"id": "obj-uv",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -1034,13 +1256,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						100.0,
-						366.0,
-						210.0,
-						20.0
+						678.0,
+						112.0,
+						190.0,
+						19.0
 					],
-					"parameter_enable": 0,
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
 					"text": "uv"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-uv",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						260.0,
+						368.0,
+						70.0,
+						18.0
+					],
+					"text": "route text"
 				}
 			},
 			{
@@ -1077,9 +1317,9 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						392.0,
-						60.0,
-						24.0
+						138.0,
+						22.0,
+						22.0
 					],
 					"parameter_enable": 0
 				}
@@ -1099,9 +1339,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						72.0,
-						396.0,
-						80.0,
+						34.0,
+						141.0,
+						48.0,
 						16.0
 					],
 					"text": "WRITE",
@@ -1125,10 +1365,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						168.0,
-						392.0,
-						30.0,
-						24.0
+						90.0,
+						138.0,
+						22.0,
+						22.0
 					],
 					"parameter_enable": 0
 				}
@@ -1148,9 +1388,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						200.0,
-						396.0,
-						60.0,
+						116.0,
+						141.0,
+						48.0,
 						16.0
 					],
 					"text": "refresh"
@@ -1173,10 +1413,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						236.0,
-						392.0,
-						30.0,
-						24.0
+						172.0,
+						138.0,
+						22.0,
+						22.0
 					],
 					"parameter_enable": 0
 				}
@@ -1196,9 +1436,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						270.0,
-						396.0,
-						60.0,
+						198.0,
+						141.0,
+						36.0,
 						16.0
 					],
 					"text": "help"
@@ -1219,10 +1459,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						422.0,
-						300.0,
-						16.0
+						246.0,
+						141.0,
+						624.0,
+						18.0
 					],
 					"text": "ready"
 				}
@@ -1293,6 +1533,61 @@
 			},
 			{
 				"box": {
+					"id": "obj-init-tgt",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						104.0,
+						452.0,
+						70.0,
+						18.0
+					],
+					"text": "loadmess 2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-tgt",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						180.0,
+						452.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-out",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"patching_rect": [
+						430.0,
+						416.0,
+						90.0,
+						18.0
+					],
+					"text": "route status"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-set",
 					"maxclass": "newobj",
 					"numinlets": 1,
@@ -1310,18 +1605,70 @@
 			{
 				"box": {
 					"id": "obj-this",
-					"maxclass": "live.thisdevice",
+					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"bang",
+						"bang"
 					],
 					"patching_rect": [
 						10.0,
 						452.0,
 						90.0,
 						18.0
-					]
+					],
+					"text": "live.thisdevice"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-midiin",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"int"
+					],
+					"patching_rect": [
+						660.0,
+						452.0,
+						50.0,
+						18.0
+					],
+					"text": "midiin"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-midiout",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						720.0,
+						452.0,
+						55.0,
+						18.0
+					],
+					"text": "midiout"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-print",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						560.0,
+						452.0,
+						90.0,
+						18.0
+					],
+					"text": "print humppa"
 				}
 			},
 			{
@@ -1448,6 +1795,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-key",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-key",
+						0
+					],
+					"destination": [
 						"obj-pre-key",
 						0
 					]
@@ -1469,6 +1828,18 @@
 				"patchline": {
 					"source": [
 						"obj-scale",
+						0
+					],
+					"destination": [
+						"obj-route-scale",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-scale",
 						0
 					],
 					"destination": [
@@ -1496,6 +1867,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-progression",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-progression",
+						0
+					],
+					"destination": [
 						"obj-pre-progression",
 						0
 					]
@@ -1517,6 +1900,18 @@
 				"patchline": {
 					"source": [
 						"obj-clips",
+						0
+					],
+					"destination": [
+						"obj-route-clips",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-clips",
 						0
 					],
 					"destination": [
@@ -1544,6 +1939,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-time-signature",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-time-signature",
+						0
+					],
+					"destination": [
 						"obj-pre-time-signature",
 						0
 					]
@@ -1565,6 +1972,18 @@
 				"patchline": {
 					"source": [
 						"obj-style",
+						0
+					],
+					"destination": [
+						"obj-route-style",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-style",
 						0
 					],
 					"destination": [
@@ -1592,6 +2011,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-humppa",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-humppa",
+						0
+					],
+					"destination": [
 						"obj-pre-humppa",
 						0
 					]
@@ -1613,6 +2044,18 @@
 				"patchline": {
 					"source": [
 						"obj-ableton",
+						0
+					],
+					"destination": [
+						"obj-route-ableton",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-ableton",
 						0
 					],
 					"destination": [
@@ -1640,6 +2083,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-imagine",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-imagine",
+						0
+					],
+					"destination": [
 						"obj-pre-imagine",
 						0
 					]
@@ -1664,6 +2119,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-python",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-python",
+						0
+					],
+					"destination": [
 						"obj-pre-python",
 						0
 					]
@@ -1685,6 +2152,18 @@
 				"patchline": {
 					"source": [
 						"obj-uv",
+						0
+					],
+					"destination": [
+						"obj-route-uv",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-uv",
 						0
 					],
 					"destination": [
@@ -1804,7 +2283,67 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-midiin",
+						0
+					],
+					"destination": [
+						"obj-midiout",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-init-tgt",
+						0
+					],
+					"destination": [
+						"obj-set-tgt",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-tgt",
+						0
+					],
+					"destination": [
+						"obj-target",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-node",
+						0
+					],
+					"destination": [
+						"obj-route-out",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-node",
+						1
+					],
+					"destination": [
+						"obj-print",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
 						0
 					],
 					"destination": [

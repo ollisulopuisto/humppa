@@ -38,8 +38,8 @@
 		"boxanimatetime": 500,
 		"enablehscroll": 1,
 		"enablevscroll": 1,
-		"devicewidth": 260.0,
-		"deviceheight": 268.0,
+		"devicewidth": 640.0,
+		"deviceheight": 168.0,
 		"description": "Reads MIDI tracks in the set and writes a new part back. Rules only.",
 		"digest": "",
 		"tags": "",
@@ -62,7 +62,7 @@
 					"presentation_rect": [
 						8.0,
 						6.0,
-						240.0,
+						180.0,
 						18.0
 					],
 					"text": "HUMPPA",
@@ -86,7 +86,7 @@
 					"presentation_rect": [
 						8.0,
 						30.0,
-						70.0,
+						74.0,
 						16.0
 					],
 					"text": "source track"
@@ -95,10 +95,12 @@
 			{
 				"box": {
 					"id": "obj-src",
-					"maxclass": "live.menu",
+					"maxclass": "umenu",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 3,
 					"outlettype": [
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -109,9 +111,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
+						86.0,
 						28.0,
-						168.0,
+						200.0,
 						20.0
 					],
 					"parameter_enable": 0,
@@ -137,7 +139,7 @@
 					"presentation_rect": [
 						8.0,
 						56.0,
-						70.0,
+						74.0,
 						16.0
 					],
 					"text": "role"
@@ -146,10 +148,12 @@
 			{
 				"box": {
 					"id": "obj-role",
-					"maxclass": "live.menu",
+					"maxclass": "umenu",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 3,
 					"outlettype": [
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -160,18 +164,23 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
+						86.0,
 						54.0,
-						168.0,
+						200.0,
 						20.0
 					],
 					"parameter_enable": 0,
 					"items": [
 						"band",
+						",",
 						"bass",
+						",",
 						"rhythm",
+						",",
 						"harmony",
+						",",
 						"melody",
+						",",
 						"drums"
 					]
 				}
@@ -193,7 +202,7 @@
 					"presentation_rect": [
 						8.0,
 						82.0,
-						70.0,
+						74.0,
 						16.0
 					],
 					"text": "instrument"
@@ -202,10 +211,12 @@
 			{
 				"box": {
 					"id": "obj-inst",
-					"maxclass": "live.menu",
+					"maxclass": "umenu",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 3,
 					"outlettype": [
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -216,22 +227,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
+						86.0,
 						80.0,
-						168.0,
+						200.0,
 						20.0
 					],
 					"parameter_enable": 0,
 					"items": [
 						"electric-guitar",
+						",",
 						"acoustic-guitar",
+						",",
 						"electric-bass",
+						",",
 						"drum-kit",
+						",",
 						"percussion",
+						",",
 						"piano",
+						",",
 						"electric-piano",
+						",",
 						"organ",
+						",",
 						"strings",
+						",",
 						"brass"
 					]
 				}
@@ -253,7 +273,7 @@
 					"presentation_rect": [
 						8.0,
 						108.0,
-						70.0,
+						74.0,
 						16.0
 					],
 					"text": "style"
@@ -262,10 +282,12 @@
 			{
 				"box": {
 					"id": "obj-style",
-					"maxclass": "live.menu",
+					"maxclass": "umenu",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 3,
 					"outlettype": [
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -276,30 +298,47 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
+						86.0,
 						106.0,
-						168.0,
+						200.0,
 						20.0
 					],
 					"parameter_enable": 0,
 					"items": [
 						"auto",
+						",",
 						"heavy",
+						",",
 						"sparse",
+						",",
 						"stabs",
+						",",
 						"strummed",
+						",",
 						"picked",
+						",",
 						"driving",
+						",",
 						"walking",
+						",",
 						"rock",
+						",",
 						"halftime",
+						",",
 						"busy",
+						",",
 						"shaker",
+						",",
 						"tambourine",
+						",",
 						"comp",
+						",",
 						"broken",
+						",",
 						"pad",
+						",",
 						"swell",
+						",",
 						"line"
 					]
 				}
@@ -319,9 +358,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						134.0,
-						70.0,
+						302.0,
+						30.0,
+						72.0,
 						16.0
 					],
 					"text": "target track"
@@ -330,11 +369,12 @@
 			{
 				"box": {
 					"id": "obj-tgt",
-					"maxclass": "live.numbox",
+					"maxclass": "number",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"",
+						"bang"
 					],
 					"patching_rect": [
 						100.0,
@@ -344,15 +384,14 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
-						132.0,
-						60.0,
-						18.0
+						378.0,
+						28.0,
+						52.0,
+						20.0
 					],
 					"parameter_enable": 0,
-					"minimum": 1.0,
-					"maximum": 99.0,
-					"value": 2.0
+					"minimum": 1,
+					"maximum": 99
 				}
 			},
 			{
@@ -370,8 +409,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						152.0,
-						134.0,
+						442.0,
+						30.0,
 						30.0,
 						16.0
 					],
@@ -381,11 +420,12 @@
 			{
 				"box": {
 					"id": "obj-slot",
-					"maxclass": "live.numbox",
+					"maxclass": "number",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"",
+						"bang"
 					],
 					"patching_rect": [
 						210.0,
@@ -395,15 +435,14 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						186.0,
-						132.0,
-						64.0,
-						18.0
+						476.0,
+						28.0,
+						52.0,
+						20.0
 					],
 					"parameter_enable": 0,
-					"minimum": 1.0,
-					"maximum": 16.0,
-					"value": 1.0
+					"minimum": 1,
+					"maximum": 16
 				}
 			},
 			{
@@ -423,9 +462,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						162.0,
-						60.0,
+						302.0,
+						104.0,
+						28.0,
 						24.0
 					],
 					"parameter_enable": 0
@@ -446,9 +485,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						72.0,
-						166.0,
-						80.0,
+						334.0,
+						108.0,
+						60.0,
 						16.0
 					],
 					"text": "WRITE",
@@ -472,9 +511,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						168.0,
-						162.0,
-						30.0,
+						404.0,
+						104.0,
+						24.0,
 						24.0
 					],
 					"parameter_enable": 0
@@ -495,9 +534,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						200.0,
-						166.0,
-						60.0,
+						432.0,
+						108.0,
+						52.0,
 						16.0
 					],
 					"text": "refresh"
@@ -520,9 +559,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						236.0,
-						162.0,
-						30.0,
+						494.0,
+						104.0,
+						24.0,
 						24.0
 					],
 					"parameter_enable": 0
@@ -543,9 +582,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						270.0,
-						166.0,
-						60.0,
+						522.0,
+						108.0,
+						44.0,
 						16.0
 					],
 					"text": "help"
@@ -583,9 +622,9 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						196.0,
-						240.0,
-						16.0
+						138.0,
+						620.0,
+						18.0
 					],
 					"text": "waiting for Live"
 				}
@@ -605,9 +644,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						216.0,
-						40.0,
+						302.0,
+						56.0,
+						44.0,
 						16.0
 					],
 					"text": "folder"
@@ -616,10 +655,13 @@
 			{
 				"box": {
 					"id": "obj-folder",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -630,13 +672,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						50.0,
-						214.0,
-						198.0,
+						350.0,
+						54.0,
+						278.0,
+						20.0
+					],
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
+					"text": "~/Music/Ableton/User Library/humppa"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-folder",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						310.0,
+						280.0,
+						70.0,
 						18.0
 					],
-					"parameter_enable": 0,
-					"text": "~/Music/Ableton/User Library/humppa"
+					"text": "route text"
 				}
 			},
 			{
@@ -654,9 +714,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						236.0,
-						40.0,
+						302.0,
+						82.0,
+						44.0,
 						16.0
 					],
 					"text": "python"
@@ -665,10 +725,13 @@
 			{
 				"box": {
 					"id": "obj-python",
-					"maxclass": "live.textedit",
+					"maxclass": "textedit",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 4,
 					"outlettype": [
+						"",
+						"int",
+						"",
 						""
 					],
 					"patching_rect": [
@@ -679,13 +742,31 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						50.0,
-						234.0,
-						100.0,
+						350.0,
+						80.0,
+						278.0,
+						20.0
+					],
+					"lines": 1,
+					"keymode": 1,
+					"outputmode": 1,
+					"text": "python3"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-python",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						410.0,
+						280.0,
+						70.0,
 						18.0
 					],
-					"parameter_enable": 0,
-					"text": "python3"
+					"text": "route text"
 				}
 			},
 			{
@@ -866,6 +947,62 @@
 			},
 			{
 				"box": {
+					"id": "obj-init-tgt",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						100.0,
+						124.0,
+						70.0,
+						18.0
+					],
+					"text": "loadmess 2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-tgt",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						176.0,
+						124.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-out",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						""
+					],
+					"patching_rect": [
+						310.0,
+						250.0,
+						120.0,
+						18.0
+					],
+					"text": "route status tracks"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-set",
 					"maxclass": "newobj",
 					"numinlets": 1,
@@ -883,18 +1020,70 @@
 			{
 				"box": {
 					"id": "obj-this",
-					"maxclass": "live.thisdevice",
+					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						""
+						"bang",
+						"bang"
 					],
 					"patching_rect": [
 						10.0,
 						266.0,
 						90.0,
 						18.0
-					]
+					],
+					"text": "live.thisdevice"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-midiin",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"int"
+					],
+					"patching_rect": [
+						440.0,
+						266.0,
+						50.0,
+						18.0
+					],
+					"text": "midiin"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-midiout",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						500.0,
+						266.0,
+						55.0,
+						18.0
+					],
+					"text": "midiout"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-print",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						340.0,
+						266.0,
+						90.0,
+						18.0
+					],
+					"text": "print humppa"
 				}
 			},
 			{
@@ -1165,6 +1354,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-folder",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-folder",
+						0
+					],
+					"destination": [
 						"obj-pre-folder",
 						0
 					]
@@ -1177,6 +1378,18 @@
 						0
 					],
 					"destination": [
+						"obj-route-python",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-python",
+						0
+					],
+					"destination": [
 						"obj-pre-python",
 						0
 					]
@@ -1209,7 +1422,67 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-midiin",
+						0
+					],
+					"destination": [
+						"obj-midiout",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-init-tgt",
+						0
+					],
+					"destination": [
+						"obj-set-tgt",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-tgt",
+						0
+					],
+					"destination": [
+						"obj-tgt",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-node",
+						0
+					],
+					"destination": [
+						"obj-route-out",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-node",
+						1
+					],
+					"destination": [
+						"obj-print",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
 						0
 					],
 					"destination": [
@@ -1233,7 +1506,7 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-node",
+						"obj-route-out",
 						1
 					],
 					"destination": [

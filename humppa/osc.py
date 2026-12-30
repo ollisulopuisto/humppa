@@ -75,6 +75,10 @@ def _decode(data: bytes) -> tuple[str, list]:
         elif tag == "d":
             args.append(struct.unpack(">d", data[offset:offset + 8])[0])
             offset += 8
+        elif tag == "T":
+            args.append(True)
+        elif tag == "F":
+            args.append(False)
         else:
             break
     return address, args

@@ -87,6 +87,15 @@ class FakeLive:
             return [self.denominator]
         if message == "/live/song/get/num_tracks":
             return [len(self.tracks)]
+        if message == "/live/song/create_midi_track":
+            index = int(args[0]) if args else -1
+            track = {"name": f"MIDI {len(self.tracks) + 1}", "clips": {}}
+            if index < 0 or index >= len(self.tracks):
+                self.tracks.append(track)
+            else:
+                self.tracks.insert(index, track)
+            self.writes.append((message, args))
+            return None
         if message == "/live/track/get/name":
             return [args[0], self.tracks[args[0]]["name"]]
         if message == "/live/track/set/name":

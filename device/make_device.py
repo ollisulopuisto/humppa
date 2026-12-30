@@ -27,6 +27,14 @@ def _box(box_id, maxclass, rect, presentation_rect=None, **attrs):
     if presentation_rect is not None:
         box["presentation"] = 1
         box["presentation_rect"] = presentation_rect
+    if maxclass == "umenu" and "items" in attrs:
+        raw = list(attrs["items"])
+        comma_items = []
+        for idx, item in enumerate(raw):
+            if idx:
+                comma_items.append(",")
+            comma_items.append(item)
+        attrs["items"] = comma_items
     box.update(attrs)
     return {"box": box}
 
@@ -37,67 +45,71 @@ def _line(source, destination, outlet=0, inlet=0):
 
 def patcher() -> dict:
     boxes = [
-        _box("obj-title", "comment", [10.0, 10.0, 200.0, 18.0], [8.0, 6.0, 240.0, 18.0],
+        _box("obj-title", "comment", [10.0, 10.0, 200.0, 18.0], [8.0, 6.0, 180.0, 18.0],
              text="HUMPPA", fontsize=13.0),
-        _box("obj-src-label", "comment", [10.0, 40.0, 90.0, 16.0], [8.0, 30.0, 70.0, 16.0],
+        _box("obj-src-label", "comment", [10.0, 40.0, 90.0, 16.0], [8.0, 30.0, 74.0, 16.0],
              text="source track"),
-        _box("obj-src", "live.menu", [100.0, 38.0, 160.0, 20.0], [82.0, 28.0, 168.0, 20.0],
-             parameter_enable=0, numoutlets=1, outlettype=[""],
+        _box("obj-src", "umenu", [100.0, 38.0, 160.0, 20.0], [86.0, 28.0, 200.0, 20.0],
+             parameter_enable=0, numoutlets=3, outlettype=["int", "", ""],
              items=["1"]),
-        _box("obj-role-label", "comment", [10.0, 66.0, 60.0, 16.0], [8.0, 56.0, 70.0, 16.0],
+        _box("obj-role-label", "comment", [10.0, 66.0, 60.0, 16.0], [8.0, 56.0, 74.0, 16.0],
              text="role"),
-        _box("obj-role", "live.menu", [100.0, 64.0, 160.0, 20.0], [82.0, 54.0, 168.0, 20.0],
-             parameter_enable=0, numoutlets=1, outlettype=[""],
+        _box("obj-role", "umenu", [100.0, 64.0, 160.0, 20.0], [86.0, 54.0, 200.0, 20.0],
+             parameter_enable=0, numoutlets=3, outlettype=["int", "", ""],
              items=["band", "bass", "rhythm", "harmony", "melody", "drums"]),
-        _box("obj-inst-label", "comment", [10.0, 92.0, 60.0, 16.0], [8.0, 82.0, 70.0, 16.0],
+        _box("obj-inst-label", "comment", [10.0, 92.0, 60.0, 16.0], [8.0, 82.0, 74.0, 16.0],
              text="instrument"),
-        _box("obj-inst", "live.menu", [100.0, 90.0, 160.0, 20.0], [82.0, 80.0, 168.0, 20.0],
-             parameter_enable=0, numoutlets=1, outlettype=[""],
+        _box("obj-inst", "umenu", [100.0, 90.0, 160.0, 20.0], [86.0, 80.0, 200.0, 20.0],
+             parameter_enable=0, numoutlets=3, outlettype=["int", "", ""],
              items=["electric-guitar", "acoustic-guitar", "electric-bass",
                     "drum-kit", "percussion", "piano", "electric-piano",
                     "organ", "strings", "brass"]),
-        _box("obj-style-label", "comment", [10.0, 118.0, 60.0, 16.0], [8.0, 108.0, 70.0, 16.0],
+        _box("obj-style-label", "comment", [10.0, 118.0, 60.0, 16.0], [8.0, 108.0, 74.0, 16.0],
              text="style"),
-        _box("obj-style", "live.menu", [100.0, 116.0, 160.0, 20.0], [82.0, 106.0, 168.0, 20.0],
-             parameter_enable=0, numoutlets=1, outlettype=[""],
+        _box("obj-style", "umenu", [100.0, 116.0, 160.0, 20.0], [86.0, 106.0, 200.0, 20.0],
+             parameter_enable=0, numoutlets=3, outlettype=["int", "", ""],
              items=["auto", "heavy", "sparse", "stabs", "strummed", "picked",
                     "driving", "walking", "rock", "halftime", "busy", "shaker",
                     "tambourine", "comp", "broken", "pad", "swell", "line"]),
-        _box("obj-tgt-label", "comment", [10.0, 144.0, 60.0, 16.0], [8.0, 134.0, 70.0, 16.0],
+        _box("obj-tgt-label", "comment", [10.0, 144.0, 60.0, 16.0], [302.0, 30.0, 72.0, 16.0],
              text="target track"),
-        _box("obj-tgt", "live.numbox", [100.0, 142.0, 60.0, 18.0], [82.0, 132.0, 60.0, 18.0],
-             parameter_enable=0, numoutlets=1, outlettype=[""],
-             minimum=1.0, maximum=99.0, value=2.0),
-        _box("obj-slot-label", "comment", [170.0, 144.0, 40.0, 16.0], [152.0, 134.0, 30.0, 16.0],
+        _box("obj-tgt", "number", [100.0, 142.0, 60.0, 18.0], [378.0, 28.0, 52.0, 20.0],
+             parameter_enable=0, numoutlets=2, outlettype=["", "bang"],
+             minimum=1, maximum=99),
+        _box("obj-slot-label", "comment", [170.0, 144.0, 40.0, 16.0], [442.0, 30.0, 30.0, 16.0],
              text="slot"),
-        _box("obj-slot", "live.numbox", [210.0, 142.0, 50.0, 18.0], [186.0, 132.0, 64.0, 18.0],
-             parameter_enable=0, numoutlets=1, outlettype=[""],
-             minimum=1.0, maximum=16.0, value=1.0),
-        _box("obj-write", "live.button", [10.0, 176.0, 60.0, 20.0], [8.0, 162.0, 60.0, 24.0],
+        _box("obj-slot", "number", [210.0, 142.0, 50.0, 18.0], [476.0, 28.0, 52.0, 20.0],
+             parameter_enable=0, numoutlets=2, outlettype=["", "bang"],
+             minimum=1, maximum=16),
+        _box("obj-write", "live.button", [10.0, 176.0, 60.0, 20.0], [302.0, 104.0, 28.0, 24.0],
              parameter_enable=0, numoutlets=1, outlettype=[""]),
-        _box("obj-write-label", "comment", [80.0, 176.0, 80.0, 16.0], [72.0, 166.0, 80.0, 16.0],
+        _box("obj-write-label", "comment", [80.0, 176.0, 80.0, 16.0], [334.0, 108.0, 60.0, 16.0],
              text="WRITE", fontsize=12.0),
-        _box("obj-refresh", "live.button", [170.0, 176.0, 30.0, 20.0], [168.0, 162.0, 30.0, 24.0],
+        _box("obj-refresh", "live.button", [170.0, 176.0, 30.0, 20.0], [404.0, 104.0, 24.0, 24.0],
              parameter_enable=0, numoutlets=1, outlettype=[""]),
         _box("obj-refresh-label", "comment", [205.0, 176.0, 60.0, 16.0],
-             [200.0, 166.0, 60.0, 16.0], text="refresh"),
+             [432.0, 108.0, 52.0, 16.0], text="refresh"),
         _box("obj-help", "live.button", [250.0, 176.0, 30.0, 20.0],
-             [236.0, 162.0, 30.0, 24.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
+             [494.0, 104.0, 24.0, 24.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
         _box("obj-help-label", "comment", [285.0, 176.0, 60.0, 16.0],
-             [270.0, 166.0, 60.0, 16.0], text="help"),
+             [522.0, 108.0, 44.0, 16.0], text="help"),
         _box("obj-pre-help", "newobj", [310.0, 296.0, 90.0, 18.0], text="prepend help"),
-        _box("obj-status", "comment", [10.0, 206.0, 400.0, 16.0], [8.0, 196.0, 240.0, 16.0],
+        _box("obj-status", "comment", [10.0, 206.0, 400.0, 16.0], [8.0, 138.0, 620.0, 18.0],
              text="waiting for Live"),
-        _box("obj-folder-label", "comment", [10.0, 226.0, 40.0, 16.0], [8.0, 216.0, 40.0, 16.0],
+        _box("obj-folder-label", "comment", [10.0, 226.0, 40.0, 16.0], [302.0, 56.0, 44.0, 16.0],
              text="folder"),
-        _box("obj-folder", "live.textedit", [60.0, 224.0, 260.0, 18.0],
-             [50.0, 214.0, 198.0, 18.0], parameter_enable=0, numoutlets=1, outlettype=[""],
+        _box("obj-folder", "textedit", [60.0, 224.0, 260.0, 18.0],
+             [350.0, 54.0, 278.0, 20.0], lines=1, keymode=1, outputmode=1,
+             numoutlets=4, outlettype=["", "int", "", ""],
              text="~/Music/Ableton/User Library/humppa"),
-        _box("obj-python-label", "comment", [10.0, 246.0, 40.0, 16.0], [8.0, 236.0, 40.0, 16.0],
+        _box("obj-route-folder", "newobj", [310.0, 280.0, 70.0, 18.0], text="route text"),
+        _box("obj-python-label", "comment", [10.0, 246.0, 40.0, 16.0], [302.0, 82.0, 44.0, 16.0],
              text="python"),
-        _box("obj-python", "live.textedit", [60.0, 244.0, 120.0, 18.0],
-             [50.0, 234.0, 100.0, 18.0], parameter_enable=0, numoutlets=1, outlettype=[""],
+        _box("obj-python", "textedit", [60.0, 244.0, 120.0, 18.0],
+             [350.0, 80.0, 278.0, 20.0], lines=1, keymode=1, outputmode=1,
+             numoutlets=4, outlettype=["", "int", "", ""],
              text="python3"),
+        _box("obj-route-python", "newobj", [410.0, 280.0, 70.0, 18.0], text="route text"),
         _box("obj-pre-src", "newobj", [10.0, 206.0, 90.0, 18.0], text="prepend source"),
         _box("obj-pre-role", "newobj", [110.0, 206.0, 90.0, 18.0], text="prepend role"),
         _box("obj-pre-inst", "newobj", [210.0, 206.0, 90.0, 18.0], text="prepend instrument"),
@@ -109,9 +121,20 @@ def patcher() -> dict:
         _box("obj-pre-style", "newobj", [10.0, 296.0, 90.0, 18.0], text="prepend style"),
         _box("obj-pre-folder", "newobj", [310.0, 266.0, 90.0, 18.0], text="prepend folder"),
         _box("obj-pre-python", "newobj", [410.0, 266.0, 90.0, 18.0], text="prepend python"),
+        _box("obj-init-tgt", "newobj", [100.0, 124.0, 70.0, 18.0],
+             text="loadmess 2", numoutlets=1, outlettype=[""]),
+        _box("obj-set-tgt", "newobj", [176.0, 124.0, 70.0, 18.0],
+             text="prepend set", numoutlets=1, outlettype=[""]),
+        _box("obj-route-out", "newobj", [310.0, 250.0, 120.0, 18.0],
+             text="route status tracks", numoutlets=3, outlettype=["", "", ""]),
         _box("obj-set", "newobj", [310.0, 236.0, 70.0, 18.0], text="prepend set"),
-        _box("obj-this", "live.thisdevice", [10.0, 266.0, 90.0, 18.0],
-             numoutlets=1, outlettype=[""]),
+        _box("obj-this", "newobj", [10.0, 266.0, 90.0, 18.0],
+             text="live.thisdevice", numoutlets=2, outlettype=["bang", "bang"]),
+        _box("obj-midiin", "newobj", [440.0, 266.0, 50.0, 18.0],
+             text="midiin", numinlets=1, numoutlets=1, outlettype=["int"]),
+        _box("obj-midiout", "newobj", [500.0, 266.0, 55.0, 18.0],
+             text="midiout", numinlets=1, numoutlets=0),
+        _box("obj-print", "newobj", [340.0, 266.0, 90.0, 18.0], text="print humppa"),
         _box("obj-node", "newobj", [110.0, 266.0, 220.0, 18.0],
              text="node.script band.js @autostart 1",
              numinlets=1, numoutlets=2, outlettype=["", ""]),
@@ -137,13 +160,20 @@ def patcher() -> dict:
         _line("obj-pre-write", "obj-node"),
         _line("obj-pre-refresh", "obj-node"),
         _line("obj-pre-load", "obj-node"),
-        _line("obj-folder", "obj-pre-folder"),
-        _line("obj-python", "obj-pre-python"),
+        _line("obj-folder", "obj-route-folder"),
+        _line("obj-route-folder", "obj-pre-folder"),
+        _line("obj-python", "obj-route-python"),
+        _line("obj-route-python", "obj-pre-python"),
         _line("obj-pre-folder", "obj-node"),
         _line("obj-pre-python", "obj-node"),
-        _line("obj-node", "obj-set", outlet=0),
+        _line("obj-midiin", "obj-midiout"),
+        _line("obj-init-tgt", "obj-set-tgt"),
+        _line("obj-set-tgt", "obj-tgt"),
+        _line("obj-node", "obj-route-out", outlet=0),
+        _line("obj-node", "obj-print", outlet=1),
+        _line("obj-route-out", "obj-set", outlet=0),
         _line("obj-set", "obj-status"),
-        _line("obj-node", "obj-src", outlet=1),
+        _line("obj-route-out", "obj-src", outlet=1),
     ]
     return {"patcher": {
         "fileversion": 1,
@@ -166,8 +196,8 @@ def patcher() -> dict:
         "boxanimatetime": 500,
         "enablehscroll": 1,
         "enablevscroll": 1,
-        "devicewidth": 260.0,
-        "deviceheight": 268.0,
+        "devicewidth": 640.0,
+        "deviceheight": 168.0,
         "description": "Reads MIDI tracks in the set and writes a new part back. Rules only.",
         "digest": "",
         "tags": "",
@@ -216,51 +246,73 @@ def everything_patcher() -> dict:
     lines = []
     for index, (name, kind, items, value) in enumerate(FIELDS):
         y = 32.0 + index * 24.0
+        col = index // 5
+        row = index % 5
+        px = 8.0 + col * 290.0
+        py = 26.0 + row * 22.0
         boxes.append(_box(f"obj-{name}-label", "comment", [10.0, y, 90.0, 16.0],
-                          [8.0, y - 2.0, 90.0, 16.0], text=name))
+                          [px, py, 88.0, 16.0], text=name))
         rect = [104.0, y, 200.0, 20.0]
-        present = [100.0, y - 2.0, 210.0, 20.0]
+        present = [px + 90.0, py - 2.0, 190.0, 19.0]
         if kind == "menu":
-            boxes.append(_box(f"obj-{name}", "live.menu", rect, present,
-                              parameter_enable=0, numoutlets=1, outlettype=[""],
-                              items=list(items)))
+            boxes.append(_box(f"obj-{name}", "umenu", rect, present,
+                              parameter_enable=0, numoutlets=3,
+                              outlettype=["int", "", ""], items=list(items)))
         elif kind == "numbox":
-            boxes.append(_box(f"obj-{name}", "live.numbox", rect, present,
-                              parameter_enable=0, numoutlets=1, outlettype=[""],
-                              minimum=1.0, maximum=99.0, value=float(value)))
+            boxes.append(_box(f"obj-{name}", "number", rect, present,
+                              parameter_enable=0, numoutlets=2,
+                              outlettype=["", "bang"], minimum=1, maximum=99))
         else:
-            boxes.append(_box(f"obj-{name}", "live.textedit", rect, present,
-                              parameter_enable=0, numoutlets=1, outlettype=[""],
+            boxes.append(_box(f"obj-{name}", "textedit", rect, present,
+                              lines=1, keymode=1, outputmode=1,
+                              numoutlets=4, outlettype=["", "int", "", ""],
                               text=str(value)))
+            boxes.append(_box(f"obj-route-{name}", "newobj", [260.0, y, 70.0, 18.0],
+                              text="route text"))
         boxes.append(_box(f"obj-pre-{name}", "newobj", [330.0, y, 110.0, 18.0],
                           text=f"prepend {name}"))
-        lines.append(_line(f"obj-{name}", f"obj-pre-{name}"))
+        if kind == "text":
+            lines.append(_line(f"obj-{name}", f"obj-route-{name}"))
+            lines.append(_line(f"obj-route-{name}", f"obj-pre-{name}"))
+        else:
+            lines.append(_line(f"obj-{name}", f"obj-pre-{name}"))
         lines.append(_line(f"obj-pre-{name}", "obj-node"))
 
     y = 32.0 + len(FIELDS) * 24.0
     boxes.extend([
-        _box("obj-write", "live.button", [10.0, y, 60.0, 20.0], [8.0, y, 60.0, 24.0],
+        _box("obj-write", "live.button", [10.0, y, 60.0, 20.0], [8.0, 138.0, 22.0, 22.0],
              parameter_enable=0, numoutlets=1, outlettype=[""]),
-        _box("obj-write-label", "comment", [80.0, y, 80.0, 16.0], [72.0, y + 4.0, 80.0, 16.0],
+        _box("obj-write-label", "comment", [80.0, y, 80.0, 16.0], [34.0, 141.0, 48.0, 16.0],
              text="WRITE", fontsize=12.0),
         _box("obj-refresh", "live.button", [170.0, y, 30.0, 20.0],
-             [168.0, y, 30.0, 24.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
+             [90.0, 138.0, 22.0, 22.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
         _box("obj-refresh-label", "comment", [205.0, y, 60.0, 16.0],
-             [200.0, y + 4.0, 60.0, 16.0], text="refresh"),
+             [116.0, 141.0, 48.0, 16.0], text="refresh"),
         _box("obj-help", "live.button", [250.0, y, 30.0, 20.0],
-             [236.0, y, 30.0, 24.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
+             [172.0, 138.0, 22.0, 22.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
         _box("obj-help-label", "comment", [285.0, y, 60.0, 16.0],
-             [270.0, y + 4.0, 60.0, 16.0], text="help"),
+             [198.0, 141.0, 36.0, 16.0], text="help"),
         _box("obj-status", "comment", [10.0, y + 30.0, 400.0, 16.0],
-             [8.0, y + 30.0, 300.0, 16.0], text="ready"),
+             [246.0, 141.0, 624.0, 18.0], text="ready"),
         _box("obj-pre-write", "newobj", [330.0, y, 90.0, 18.0], text="prepend write"),
         _box("obj-pre-refresh", "newobj", [330.0, y + 24.0, 90.0, 18.0],
              text="prepend refresh"),
         _box("obj-pre-help", "newobj", [330.0, y + 48.0, 90.0, 18.0], text="prepend help"),
         _box("obj-pre-load", "newobj", [430.0, y + 24.0, 90.0, 18.0], text="prepend load"),
+        _box("obj-init-tgt", "newobj", [104.0, y + 60.0, 70.0, 18.0],
+             text="loadmess 2", numoutlets=1, outlettype=[""]),
+        _box("obj-set-tgt", "newobj", [180.0, y + 60.0, 70.0, 18.0],
+             text="prepend set", numoutlets=1, outlettype=[""]),
+        _box("obj-route-out", "newobj", [430.0, y + 24.0, 90.0, 18.0],
+             text="route status", numoutlets=2, outlettype=["", ""]),
         _box("obj-set", "newobj", [430.0, y, 70.0, 18.0], text="prepend set"),
-        _box("obj-this", "live.thisdevice", [10.0, y + 60.0, 90.0, 18.0],
-             numoutlets=1, outlettype=[""]),
+        _box("obj-this", "newobj", [10.0, y + 60.0, 90.0, 18.0],
+             text="live.thisdevice", numoutlets=2, outlettype=["bang", "bang"]),
+        _box("obj-midiin", "newobj", [660.0, y + 60.0, 50.0, 18.0],
+             text="midiin", numinlets=1, numoutlets=1, outlettype=["int"]),
+        _box("obj-midiout", "newobj", [720.0, y + 60.0, 55.0, 18.0],
+             text="midiout", numinlets=1, numoutlets=0),
+        _box("obj-print", "newobj", [560.0, y + 60.0, 90.0, 18.0], text="print humppa"),
         _box("obj-node", "newobj", [330.0, y + 60.0, 220.0, 18.0],
              text="node.script everything.js @autostart 1",
              numinlets=1, numoutlets=2, outlettype=["", ""]),
@@ -276,7 +328,12 @@ def everything_patcher() -> dict:
         _line("obj-pre-refresh", "obj-node"),
         _line("obj-pre-help", "obj-node"),
         _line("obj-pre-load", "obj-node"),
-        _line("obj-node", "obj-set", outlet=0),
+        _line("obj-midiin", "obj-midiout"),
+        _line("obj-init-tgt", "obj-set-tgt"),
+        _line("obj-set-tgt", "obj-target"),
+        _line("obj-node", "obj-route-out", outlet=0),
+        _line("obj-node", "obj-print", outlet=1),
+        _line("obj-route-out", "obj-set", outlet=0),
         _line("obj-set", "obj-status"),
     ])
     return {"patcher": {
@@ -300,8 +357,8 @@ def everything_patcher() -> dict:
         "boxanimatetime": 500,
         "enablehscroll": 1,
         "enablevscroll": 1,
-        "devicewidth": 320.0,
-        "deviceheight": y + 100.0,
+        "devicewidth": 880.0,
+        "deviceheight": 168.0,
         "description": "One panel over humppa, the ableton tools and imagine-music.",
         "digest": "",
         "tags": "",
