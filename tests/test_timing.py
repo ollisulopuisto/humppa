@@ -75,7 +75,7 @@ class CymbalDecision(unittest.TestCase):
         self.assertEqual([d for d in plan.decisions if d.kind == "cymbal"], [])
 
     def test_a_loud_section_still_records_the_one_it_writes(self):
-        plan, part = drum_part(line_around(78))
+        plan, _part = drum_part(line_around(78))
         cymbal = [d for d in plan.decisions if d.kind == "cymbal"]
         self.assertTrue(cymbal)
         self.assertEqual(cymbal[0].choice, "ride")

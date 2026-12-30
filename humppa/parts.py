@@ -600,7 +600,7 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
                 pitch = fill_pitches[i]
                 part.notes.append(Note(pitch=pitch, start=bar_start + beat,
                                        dur=0.2, velocity=96 - i * 4))
-    if line is not None:
+    if line is not None and any(note.pitch == cymbal for note in part.notes):
         plan.decide("cymbal", "the cymbals",
                     "ride" if high else "crash",
                     ("the line sits at or above the cymbal's register, so a crash "

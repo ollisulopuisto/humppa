@@ -14,6 +14,8 @@ import random
 
 from .fretboard import Note
 
+MAX_OFFSET = 0.0625      # a sixteenth of a beat: a pocket is milliseconds
+
 
 def offset(notes: list[Note], beats: float) -> list[Note]:
     """Move a whole part a little earlier or later, and change nothing else.
@@ -25,6 +27,10 @@ def offset(notes: list[Note], beats: float) -> list[Note]:
     """
     if not beats:
         return notes
+    if abs(beats) > MAX_OFFSET:
+        raise ValueError(f"an offset of {beats:g} beats is not a pocket: this moves a "
+                         f"whole part, and the most a pocket is worth is "
+                         f"{MAX_OFFSET:g} of a beat")
     return [Note(pitch=note.pitch, start=max(0.0, note.start + beats), dur=note.dur,
                  string=note.string, fret=note.fret, finger=note.finger,
                  position=note.position, velocity=note.velocity,
