@@ -222,12 +222,22 @@ def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
             what.append(f"{moved_count} note(s) moved an octave")
         if dropped_count:
             what.append(f"{dropped_count} dropped")
-        plan.decide("space", where, ", ".join(what),
-                    "each one landed on a pitch another part was already "
-                    "sounding, and the octave beside it was free"
-                    if moved_count else
-                    "each one landed on a pitch another part was already "
-                    "sounding and neither octave beside it was free")
+        if moved_count and dropped_count:
+            why = ("each one landed on a pitch another part was already sounding; "
+                   "the moved ones found a free octave and the dropped ones did not"
+                   if allow_move else
+                   "each one landed on a pitch another part was already sounding "
+                   "and moving was disabled")
+        elif moved_count:
+            why = ("each one landed on a pitch another part was already sounding, "
+                   "and the octave beside it was free")
+        elif not allow_move:
+            why = ("each one landed on a pitch another part was already sounding "
+                   "and moving was disabled")
+        else:
+            why = ("each one landed on a pitch another part was already sounding "
+                   "and neither octave beside it was free")
+        plan.decide("space", where, ", ".join(what), why)
     return out
 
 

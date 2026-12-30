@@ -159,7 +159,9 @@ class ChordReason:
             elif runner.tones == self.tones:
                 bits.append(f"{runner.name} scores the same, so the simpler "
                             f"name wins the tie")
-        rival = runner if runner is not None and runner.root != self.root else None
+        rival = (runner if runner is not None
+                 and (runner.root != self.root or runner.hits != self.hits)
+                 else None)
         if (rival is not None and rival.notes == self.notes
                 and rival.hits != self.hits):
             bits.append(f"{rival.name} holds {rival.hits}")

@@ -208,6 +208,51 @@ class SpaceReasonTest(unittest.TestCase):
         self.assertIn("1 note(s) moved", choice)
         self.assertIn("already sounding", why)
 
+    def test_mixed_moved_and_dropped_notes_say_both(self):
+        from humppa import fretboard as fb
+        from humppa.instruments import INSTRUMENTS
+        space = Space()
+        space.add("keys", [fb.Note(pitch=64, start=0.0, dur=2.0),
+                           fb.Note(pitch=52, start=0.0, dur=2.0),
+                           fb.Note(pitch=76, start=0.0, dur=2.0),
+                           fb.Note(pitch=60, start=0.0, dur=2.0)])
+        notes = [fb.Note(pitch=64, start=0.0, dur=1.0),
+                 fb.Note(pitch=60, start=0.0, dur=1.0)]
+        plan = type("P", (), {"decisions": []})()
+        plan.decide = lambda *a, **k: plan.decisions.append(a)
+        arrange._avoid(notes, space, INSTRUMENTS["piano"],
+                       band=(48, 84), plan=plan, part="piano")
+        _, _, choice, why = plan.decisions[0]
+        self.assertIn("1 note(s) moved", choice)
+        self.assertIn("1 dropped", choice)
+        self.assertIn("dropped", why)
+
+    def test_allow_move_false_does_not_claim_octaves_were_tried(self):
+        from humppa import fretboard as fb
+        from humppa.instruments import INSTRUMENTS
+        space = Space()
+        space.add("keys", [fb.Note(pitch=64, start=0.0, dur=2.0)])
+        notes = [fb.Note(pitch=64, start=0.0, dur=1.0)]
+        plan = type("P", (), {"decisions": []})()
+        plan.decide = lambda *a, **k: plan.decisions.append(a)
+        arrange._avoid(notes, space, INSTRUMENTS["piano"],
+                       allow_move=False, band=(48, 84), plan=plan, part="piano")
+        _, _, _, why = plan.decisions[0]
+        self.assertIn("disabled", why)
+        self.assertNotIn("neither octave", why)
+
+    def test_same_root_runner_up_with_different_hits_is_explained(self):
+        winner = harmony.ChordReason(total=2.0, name="Eb", root=3, tones=3,
+                                     notes=3, hits=2, held=1.5, outside=0.5,
+                                     flat_nine=0.0, longest_in=True,
+                                     motion="", motion_bonus=False)
+        runner = harmony.ChordReason(total=1.0, name="Ebm", root=3, tones=3,
+                                     notes=3, hits=1, held=1.0, outside=1.0,
+                                     flat_nine=0.0, longest_in=False,
+                                     motion="", motion_bonus=False)
+        text = winner.describe(runner)
+        self.assertIn("Ebm holds 1", text)
+
 
 class PlanSheetTest(unittest.TestCase):
     def test_the_sheet_prints_a_reason_for_every_bar(self):

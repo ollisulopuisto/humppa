@@ -252,7 +252,7 @@ Tested here: the hand model, the arranger for all five roles, all 28
 instrument-and-style combinations, the MIDI writer, the OSC client against a fake
 AbletonOSC, the command line end to end, and the device's Node script end to end
 (menu items, status line, a real write, and the band in one press) against the
-same fake. 133 tests, listed in the Tests section at the end.
+same fake. 153 tests, listed in the Tests section at the end.
 
 Not tested here, because there is no Live or Max in this environment: whether
 the `.amxd` container opens in Live (the format follows the published layout and
@@ -339,7 +339,7 @@ The suite needs nothing beyond Python; with matplotlib installed it also draws
 the piano roll and checks the picture, and without it those checks skip.
 
 No dependencies and no setup: the tests put the repository root on the path
-themselves. 133 of them:
+themselves. 153 of them:
 
 | file | what it holds |
 | --- | --- |
