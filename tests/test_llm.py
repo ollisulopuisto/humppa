@@ -82,3 +82,42 @@ class Llm(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StubModel:
+    """A model that answers nothing, and counts how often it was asked."""
+
+    def __init__(self, answer=None):
+        self.calls = 0
+        self.answer = answer
+        self.available = True
+
+    def pick(self, kind, context, options):
+        self.calls += 1
+        return self.answer
+
+
+class BudgetTest(unittest.TestCase):
+    def test_the_budget_counts_calls_not_answers(self):
+        """A model that answers nothing used to be asked without a limit."""
+        from humppa.cli import Chooser
+        model = StubModel(answer=None)
+        chooser = Chooser(model, 3)
+        for _ in range(10):
+            chooser.pick("chord", {}, ["1", "2"])
+        self.assertEqual(model.calls, 3, "the budget did not bound the calls")
+
+    def test_a_budget_of_zero_asks_nothing(self):
+        from humppa.cli import Chooser
+        model = StubModel(answer=("1", "because"))
+        chooser = Chooser(model, 0)
+        self.assertIsNone(chooser.pick("chord", {}, ["1", "2"]))
+        self.assertEqual(model.calls, 0)
+
+    def test_a_model_that_answers_stops_at_the_budget_too(self):
+        from humppa.cli import Chooser
+        model = StubModel(answer=("1", "because"))
+        chooser = Chooser(model, 2)
+        for _ in range(5):
+            chooser.pick("chord", {}, ["1", "2"])
+        self.assertEqual(model.calls, 2)
