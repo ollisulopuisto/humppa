@@ -369,11 +369,16 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
         section = plan.section_of(bar)
         chord = plan.chords[bar]
         bar_start = bar * plan.bar_len
-        beats = (style.pattern if section.energy >= 0.7
-                 else style.pattern[:max(1, len(style.pattern) // 2)])
+        pattern, note_dur = style.pattern, style.dur
+        if section.energy >= 0.7 and style.loud_pattern:
+            # the pa of an oom-pah: under a driving band the keys answer between
+            # the beats instead of holding a chord through them
+            pattern, note_dur = style.loud_pattern, style.loud_dur or style.dur
+        beats = (pattern if section.energy >= 0.7
+                 else pattern[:max(1, len(pattern) // 2)])
         for index, beat in enumerate(beats):
             t = bar_start + beat
-            dur = style.dur if style.texture != "hold" else max(style.dur, plan.bar_len - 0.2)
+            dur = note_dur if style.texture != "hold" else max(style.dur, plan.bar_len - 0.2)
             voices = 4 if section.energy < 0.7 else 3
             notes = voicing.lead(prev, chord, klo, khi, voices)
             notes = _fit_register(notes, space, t, dur, klo, khi)

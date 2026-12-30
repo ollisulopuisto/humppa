@@ -18,6 +18,11 @@ class Style:
     texture: str                 # block | single | arp | hold
     density: float = 1.0         # how full the loud sections get
     note: str = ""
+    # What this instrument does in a loud section, when it does something else
+    # there: the keys stab the off-beats under a driving band instead of holding
+    # a pad through it. None means the pattern above is the whole story.
+    loud_pattern: tuple[float, ...] | None = None
+    loud_dur: float | None = None
     # beats this instrument sits off the grid, for pocket: the kick a hair
     # ahead, the bass a hair behind. Applied after the checks, like everything
     # else that is about playing rather than about the notes.
@@ -65,7 +70,9 @@ STYLES = {
               "on the backbeat only"),
     ],
     "piano": [
-        Style("comp", "comp", (0.0, 2.0), 1.8, "block", 1.0, "block chords"),
+        Style("comp", "comp", (0.0, 2.0), 1.8, "block", 1.0,
+              "block chords, stabbing the off-beats when the band is loud",
+              loud_pattern=(0.5, 1.5, 2.5, 3.5), loud_dur=0.3),
         Style("broken", "broken", (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5), 0.4,
               "arp", 1.0, "broken chords"),
         Style("sparse", "sparse", (0.0,), 3.5, "block", 0.6, "one chord a bar"),
