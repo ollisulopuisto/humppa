@@ -5,7 +5,19 @@ import argparse
 import math
 import random
 
-from . import collisions, controls, drummap, feel, harmony, physics, pocket, render, smf, techniques
+from . import (
+    collisions,
+    controls,
+    division,
+    drummap,
+    feel,
+    harmony,
+    physics,
+    pocket,
+    render,
+    smf,
+    techniques,
+)
 from . import counter as countermod
 from . import decisions as decisionsmod
 from . import fretboard as fb
@@ -50,8 +62,9 @@ def demo_line() -> smf.MidiFile:
         track.notes.append(smf.RawNote(midi_pitch(name), start, dur, 96, 3))
     onsets = {start for _name, start, _dur in phrase}
     for name, start, dur in phrase:
-        # the repeat lands an octave up, and the copy of the first note would
-        # sit on the beat the phrase itself ends on: one line, one note there
+        # the repeat is the same pitches a phrase later, and the copy of the
+        # first note would sit on the beat the phrase itself ends on: one line,
+        # one note there
         if start >= 32 or start + 32 in onsets:
             continue
         track.notes.append(smf.RawNote(midi_pitch(name), start + 32, dur, 92, 3))
@@ -209,6 +222,18 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     keys.notes = _avoid(keys.notes, space, keys_inst, allow_move=False,
                         band=plan.bands["keys"], plan=plan, part="keys")
     space.add("keys", keys.notes)
+
+    # one chord, divided: the part that yields moves off the tones the others
+    # are already sounding
+    divided = division.reconcile(
+        {"bass": bass.notes, "guitar": guitar.notes, "keys": keys.notes,
+         "line": line_notes}, plan,
+        {"bass": bass_inst, "guitar": guitar_inst, "keys": keys_inst})
+    bass.notes, guitar.notes, keys.notes = (divided["bass"], divided["guitar"],
+                                            divided["keys"])
+    for name, notes in (("bass", bass.notes), ("guitar", guitar.notes),
+                        ("keys", keys.notes)):
+        space.replace(name, notes)
 
     # a bassline leaves the top empty: the counter answers it in the gaps
     lead = countermod.write(plan, space, line_notes)

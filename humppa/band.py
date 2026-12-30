@@ -15,7 +15,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from . import arrange, collisions, drummap, feel
+from . import arrange, collisions, division, drummap, feel
 from . import counter as countermod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -64,6 +64,10 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  drum_map=None,
                  ) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network."""
+    # a line, whatever the caller handed over: a clip's raw notes overlap, and a
+    # pass that asks how long a note lasts would hear a different line from the
+    # one the file command reads
+    line = arrange.melody_of(line)
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
     rng = random.Random(seed)
     space = Space()
@@ -98,6 +102,18 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     keys.notes = finish("harmony", keys_inst, keys.notes)
     space.add("keys", keys.notes)
     band.parts["harmony"] = BandPart("harmony", keys_inst, keys, keys_style)
+
+    # one chord, divided: the part that yields moves off the tones the others
+    # are already sounding, so the band plays the chord instead of tripling it
+    divided = division.reconcile(
+        {"bass": bass.notes, "guitar": guitar.notes, "keys": keys.notes,
+         "line": line}, plan,
+        {"bass": bass_inst, "guitar": guitar_inst, "keys": keys_inst})
+    bass.notes, guitar.notes, keys.notes = (divided["bass"], divided["guitar"],
+                                            divided["keys"])
+    for name, notes in (("bass", bass.notes), ("guitar", guitar.notes),
+                        ("keys", keys.notes)):
+        space.replace(name, notes)
 
     # a bassline leaves the top of the arrangement empty, so the counter
     # answers it there; a sung line is already the tune and gets nothing

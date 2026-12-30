@@ -72,6 +72,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | the guitar | heavy | power chords only, on the beat | rules |
 | the keys | comp | block chords, stabbing the off-beats when the band is loud | rules |
 | the keys, bar 1 | 4 notes folded into one hand | the voicing the voices wanted was wider than a hand span, so its top note came down an octave | rules |
+| the guitar | 78 doubled note(s) left out | a pitch class another part is already sounding is a doubled note, and a doubled note is volume rather than harmony | rules |
 | the drums | rock | kick, snare, eighth hats | rules |
 | the drums | gm | General MIDI percussion, the map every drum machine is described against | rules |
 | the drums, bar 5 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |

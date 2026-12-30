@@ -1,9 +1,10 @@
 """The built-in line is a line: one note at a time, the way a singer sings it.
 
-The demo repeats its phrase an octave up, and the repeat of the first note lands
-on the same beat as the phrase's own last note. Two notes at one onset are not a
-line, and the file command reduces a played file to one note per onset, so the
-demo and the file path were being handed different lines.
+The demo repeats its phrase at the same pitch a phrase later, and the repeat of
+the first note lands on the same beat as the phrase's own last note: the held A4
+that ends the phrase, and a one-beat copy of the A4 it opens with. Two notes at
+one onset are not a line, and which of them survives the reduction is then an
+accident of ordering rather than a decision.
 """
 import os
 import sys
