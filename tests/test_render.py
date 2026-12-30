@@ -106,6 +106,32 @@ class ContrastTest(unittest.TestCase):
         self.assertEqual(cut, [], f"{len(cut)} lane labels run off the figure")
 
     @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
+    def test_the_drum_lane_names_its_rows(self):
+        """A drum lane with unlabelled heights does not say which drum was hit."""
+        import tempfile
+        from humppa import cli, render
+        plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
+        path = os.path.join(tempfile.mkdtemp(), "roll.png")
+        figure = render.piano_roll(plan, bundle, path)
+        figure.canvas.draw()
+        drums = figure.axes[-1]
+        labels = [t.get_text() for t in drums.get_yticklabels()]
+        self.assertEqual(labels, [name for name, _ in render.DRUM_ROWS], labels)
+        for note in bundle["drums"]:
+            self.assertIn(note.pitch, render.DRUM_ROW_OF,
+                          f"pitch {note.pitch} has no row of its own")
+        rows = list(drums.get_yticks())
+        self.assertEqual(len(set(rows)), len(rows), "two drums share a row height")
+        self.assertGreaterEqual(min(b - a for a, b in zip(rows, rows[1:])), 1.0,
+                                "the drum labels are drawn closer than a line height")
+        # a hit has to land on the row its name is beside
+        for patch in drums.patches:
+            if patch.get_gid() != "note":
+                continue
+            middle = patch.get_y() + patch.get_height() / 2
+            self.assertIn(round(middle), rows, "a hit is drawn between two rows")
+
+    @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
     def test_the_picture_still_draws(self):
         import tempfile
         from humppa import cli, smf

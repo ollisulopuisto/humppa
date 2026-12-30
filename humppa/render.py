@@ -53,6 +53,14 @@ LANES = [("line", "YOUR LINE", 2.2), ("bass", "BASS", 1.5),
          ("guitar", "GUITAR", 1.5), ("keys", "KEYS", 1.5), ("drums", "DRUMS", 1.3)]
 DRUM_NAMES = {36: "kick", 38: "snare", 42: "hat", 46: "open hat", 49: "crash",
               43: "floor", 45: "tom", 47: "tom", 50: "tom"}
+# One row per drum, bottom up, so the lane is a map of the kit rather than dots
+# at heights nobody can name. The toms share a row: they are the same drum in
+# different sizes and a reader only needs to know a tom was hit.
+DRUM_ROWS = [("kick", (36,)), ("snare", (38,)), ("floor", (43,)),
+             ("tom", (45, 47, 50)), ("hat", (42,)), ("open hat", (46,)),
+             ("crash", (49,))]
+DRUM_ROW_OF = {pitch: row for row, (_, pitches) in enumerate(DRUM_ROWS, start=1)
+               for pitch in pitches}
 
 
 def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
@@ -89,15 +97,16 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                         transform=ax.get_xaxis_transform(), color=INK["section"][0],
                         fontsize=9, va="bottom", weight="bold")
         if name == "drums":
-            ys = {36: 1, 38: 3, 42: 5, 46: 5.5, 49: 6, 43: 2, 45: 2.5, 47: 2.8, 50: 3.1}
             for n in notes:
-                y = ys.get(n.pitch, 4)
+                y = DRUM_ROW_OF.get(n.pitch, 4)
                 patch = Rectangle((n.start, y - 0.18), max(0.12, n.dur), 0.36,
                                   color="#d0d0d0", alpha=0.85, lw=0)
                 patch.set_gid("note")
                 ax.add_patch(patch)
-            ax.set_ylim(0.4, 6.6)
-            ax.set_yticks([])
+            ax.set_ylim(0.4, len(DRUM_ROWS) + 0.6)
+            ax.set_yticks(range(1, len(DRUM_ROWS) + 1))
+            ax.set_yticklabels([label for label, _ in DRUM_ROWS],
+                               color=INK["bar number"][0], fontsize=7)
         else:
             for n in notes:
                 if name == "line":
