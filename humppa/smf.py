@@ -1,0 +1,216 @@
+"""A small Standard MIDI File reader and writer. No dependencies."""
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+@dataclass
+class RawNote:
+    pitch: int
+    start: float      # beats
+    dur: float        # beats
+    velocity: int = 90
+    channel: int = 0
+
+
+@dataclass
+class Track:
+    name: str = ""
+    channel: int = 0
+    program: Optional[int] = None
+    notes: list[RawNote] = field(default_factory=list)
+    markers: list[tuple[float, str]] = field(default_factory=list)
+    drum: bool = False
+
+
+@dataclass
+class MidiFile:
+    ppq: int = 480
+    tempo: float = 120.0
+    tracks: list[Track] = field(default_factory=list)
+    markers: list[tuple[float, str]] = field(default_factory=list)
+
+    @property
+    def length_beats(self) -> float:
+        end = 0.0
+        for t in self.tracks:
+            for n in t.notes:
+                end = max(end, n.start + n.dur)
+        return end
+
+
+def _varint(value: int) -> bytes:
+    if value < 0:
+        value = 0
+    out = bytearray([value & 0x7F])
+    value >>= 7
+    while value:
+        out.insert(0, 0x80 | (value & 0x7F))
+        value >>= 7
+    return bytes(out)
+
+
+def _read_varint(data: bytes, i: int) -> tuple[int, int]:
+    value = 0
+    while True:
+        byte = data[i]
+        i += 1
+        value = (value << 7) | (byte & 0x7F)
+        if not byte & 0x80:
+            return value, i
+
+
+def read(path: str) -> MidiFile:
+    with open(path, "rb") as handle:
+        data = handle.read()
+    if data[:4] != b"MThd":
+        raise ValueError("not a MIDI file (no MThd header)")
+    hlen = struct.unpack(">I", data[4:8])[0]
+    fmt, ntrks, division = struct.unpack(">HHH", data[8:14])
+    if division & 0x8000:
+        raise ValueError("SMPTE time division is not supported")
+    midi = MidiFile(ppq=division)
+    pos = 8 + hlen
+
+    first_tempo = None
+    for _ in range(ntrks):
+        if pos + 8 > len(data):
+            break
+        cid = data[pos:pos + 4]
+        clen = struct.unpack(">I", data[pos + 4:pos + 8])[0]
+        body = data[pos + 8:pos + 8 + clen]
+        pos += 8 + clen
+        if cid != b"MTrk":
+            continue
+
+        track = Track()
+        tick = 0
+        i = 0
+        status = 0
+        open_notes: dict[tuple[int, int], list[tuple[int, int]]] = {}
+        while i < len(body):
+            delta, i = _read_varint(body, i)
+            tick += delta
+            if i >= len(body):
+                break
+            byte = body[i]
+            if byte & 0x80:
+                status = byte
+                i += 1
+            if status == 0xFF:
+                mtype = body[i]
+                i += 1
+                length, i = _read_varint(body, i)
+                payload = body[i:i + length]
+                i += length
+                if mtype == 0x51 and length == 3 and first_tempo is None:
+                    usec = int.from_bytes(payload, "big")
+                    first_tempo = 60_000_000 / usec
+                elif mtype == 0x03:
+                    track.name = payload.decode("latin-1").strip("\x00")
+                elif mtype in (0x06, 0x01):
+                    text = payload.decode("latin-1").strip("\x00")
+                    if text:
+                        track.markers.append((tick / division, text))
+                        midi.markers.append((tick / division, text))
+                continue
+            if status in (0xF0, 0xF7):
+                length, i = _read_varint(body, i)
+                i += length
+                continue
+
+            kind = status & 0xF0
+            channel = status & 0x0F
+            if kind in (0xC0, 0xD0):
+                i += 1
+                continue
+            if i + 1 >= len(body):
+                break
+            note = body[i]
+            velocity = body[i + 1]
+            i += 2
+            if kind == 0x90 and velocity > 0:
+                open_notes.setdefault((channel, note), []).append((tick, velocity))
+            elif kind in (0x80, 0x90):
+                stack = open_notes.get((channel, note))
+                if stack:
+                    start_tick, vel = stack.pop(0)
+                    track.notes.append(RawNote(
+                        pitch=note,
+                        start=start_tick / division,
+                        dur=max(1, tick - start_tick) / division,
+                        velocity=vel,
+                        channel=channel,
+                    ))
+            if not track.name and channel == 9:
+                track.drum = True
+        track.notes.sort(key=lambda n: (n.start, n.pitch))
+        if track.notes and all(n.channel == 9 for n in track.notes):
+            track.drum = True
+            track.channel = 9
+        midi.tracks.append(track)
+
+    midi.tempo = first_tempo or 120.0
+    return midi
+
+
+def write(path: str, midi: MidiFile) -> None:
+    ppq = midi.ppq
+    chunks = []
+    for track in midi.tracks:
+        events: list[tuple[int, int, bytes]] = []
+        usec = int(60_000_000 / midi.tempo)
+        events.append((0, 0, b"\xff\x51\x03" + usec.to_bytes(3, "big")))
+        if track.name:
+            raw = track.name.encode("latin-1", "replace")
+            events.append((0, 1, b"\xff\x03" + _varint(len(raw)) + raw))
+        for beat, text in track.markers:
+            raw = text.encode("latin-1", "replace")
+            events.append((int(round(beat * ppq)), 2,
+                           b"\xff\x06" + _varint(len(raw)) + raw))
+        channel = 9 if track.drum else track.channel
+        if track.program is not None and not track.drum:
+            events.append((0, 3, bytes([0xC0 | channel, track.program & 0x7F])))
+        for n in track.notes:
+            start = int(round(n.start * ppq))
+            end = int(round((n.start + n.dur) * ppq))
+            events.append((start, 4, bytes([0x90 | channel, n.pitch & 0x7F,
+                                            max(1, min(127, n.velocity))])))
+            events.append((max(start + 1, end), 5,
+                           bytes([0x80 | channel, n.pitch & 0x7F, 0x40])))
+        events.sort(key=lambda e: (e[0], e[1]))
+        body = bytearray()
+        last = 0
+        for tick, _, payload in events:
+            body += _varint(tick - last)
+            body += payload
+            last = tick
+        body += _varint(0) + b"\xff\x2f\x00"
+        chunks.append(b"MTrk" + struct.pack(">I", len(body)) + bytes(body))
+
+    header = b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), ppq)
+    with open(path, "wb") as fh:
+        fh.write(header)
+        for chunk in chunks:
+            fh.write(chunk)
+
+
+def melody_line(midi: MidiFile) -> list[RawNote]:
+    """Reduce a played file to one line: the top note of each onset."""
+    notes = [n for t in midi.tracks for n in t.notes if not t.drum]
+    if not notes:
+        return []
+    notes.sort(key=lambda n: (round(n.start, 4), -n.pitch))
+    line: list[RawNote] = []
+    for n in notes:
+        if line and abs(line[-1].start - n.start) < 1e-4:
+            continue
+        line.append(RawNote(pitch=n.pitch, start=n.start, dur=n.dur,
+                            velocity=n.velocity, channel=n.channel))
+    line.sort(key=lambda n: n.start)
+    for a, b in zip(line, line[1:]):
+        if a.start + a.dur > b.start:
+            a.dur = max(0.05, b.start - a.start)
+    return line

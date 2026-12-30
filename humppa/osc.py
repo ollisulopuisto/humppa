@@ -1,0 +1,130 @@
+"""A small OSC client, enough for AbletonOSC. Standard library only."""
+from __future__ import annotations
+
+import queue
+import socket
+import struct
+import threading
+import time
+
+
+def _pad(data: bytes) -> bytes:
+    return data + b"\x00" * (4 - len(data) % 4)
+
+
+def encode(address: str, *args) -> bytes:
+    tags = ","
+    payload = b""
+    for arg in args:
+        if isinstance(arg, bool):
+            tags += "i"
+            payload += struct.pack(">i", int(arg))
+        elif isinstance(arg, int):
+            tags += "i"
+            payload += struct.pack(">i", arg)
+        elif isinstance(arg, float):
+            tags += "f"
+            payload += struct.pack(">f", arg)
+        elif isinstance(arg, str):
+            tags += "s"
+            payload += _pad(arg.encode("utf-8"))
+        else:
+            raise TypeError(f"cannot send {type(arg).__name__} over OSC")
+    return _pad(address.encode("utf-8")) + _pad(tags.encode("utf-8")) + payload
+
+
+def decode(data: bytes) -> tuple[str, list]:
+    def read_string(offset):
+        end = data.index(b"\x00", offset)
+        text = data[offset:end].decode("utf-8", "replace")
+        offset = end + 1
+        while offset % 4:
+            offset += 1
+        return text, offset
+
+    address, offset = read_string(0)
+    tags, offset = read_string(offset)
+    args: list = []
+    for tag in tags[1:]:
+        if tag == "i":
+            args.append(struct.unpack(">i", data[offset:offset + 4])[0])
+            offset += 4
+        elif tag == "f":
+            args.append(round(struct.unpack(">f", data[offset:offset + 4])[0], 6))
+            offset += 4
+        elif tag == "s":
+            text, offset = read_string(offset)
+            args.append(text)
+        elif tag == "d":
+            args.append(struct.unpack(">d", data[offset:offset + 8])[0])
+            offset += 8
+        else:
+            break
+    return address, args
+
+
+class OscError(RuntimeError):
+    pass
+
+
+class Client:
+    """One socket for asking Live things and hearing it answer."""
+
+    def __init__(self, host: str = "127.0.0.1", send_port: int = 11000,
+                 reply_port: int = 11001, timeout: float = 2.0):
+        self.host = host
+        self.send_port = send_port
+        self.timeout = timeout
+        self._replies: queue.Queue = queue.Queue()
+        try:
+            self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self._socket.bind(("0.0.0.0" if host not in ("127.0.0.1", "localhost")
+                               else "127.0.0.1", reply_port))
+            self._socket.settimeout(0.2)
+        except OSError as exc:
+            raise OscError(
+                f"cannot listen for Live's replies on port {reply_port} ({exc}). "
+                f"Is another tool using it?") from exc
+        self._running = True
+        self._thread = threading.Thread(target=self._listen)
+        self._thread.daemon = True
+        self._thread.start()
+
+    def _listen(self):
+        while self._running:
+            try:
+                data, _ = self._socket.recvfrom(65535)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            try:
+                self._replies.put(decode(data))
+            except Exception:
+                continue
+
+    def send(self, address: str, *args) -> None:
+        self._socket.sendto(encode(address, *args), (self.host, self.send_port))
+
+    def query(self, address: str, *args, timeout: float | None = None) -> list:
+        """Ask, and wait for the reply carrying the same address."""
+        self.send(address, *args)
+        deadline = time.time() + (timeout if timeout is not None else self.timeout)
+        while time.time() < deadline:
+            try:
+                reply_address, reply_args = self._replies.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if reply_address == address:
+                return reply_args
+        raise OscError(f"Live did not answer {address} within "
+                       f"{timeout if timeout is not None else self.timeout:g}s. "
+                       f"Is AbletonOSC installed and set as a Control Surface?")
+
+    def close(self):
+        self._running = False
+        try:
+            self._socket.close()
+        except Exception:
+            pass

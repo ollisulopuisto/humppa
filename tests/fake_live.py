@@ -1,0 +1,109 @@
+"""A stand-in for AbletonOSC: enough of the OSC surface to test against."""
+import socket
+import threading
+
+from humppa import osc
+
+
+def free_udp_port() -> int:
+    """A port nothing is listening on, for tests that do not need a fixed one."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+    finally:
+        probe.close()
+
+
+class FakeLive:
+    def __init__(self, send_port, tempo=96.0, numerator=4, denominator=4):
+        self.tempo = tempo
+        self.numerator = numerator
+        self.denominator = denominator
+        self.tracks = []          # [{"name": str, "clips": {slot: {"notes": [(p,s,d,v)], "length": float}}}]
+        self.writes = []
+        self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self._socket.bind(("127.0.0.1", send_port))
+        self._socket.settimeout(0.2)
+        self._running = True
+        self._thread = threading.Thread(target=self._serve)
+        self._thread.daemon = True
+        self._thread.start()
+
+    def add_track(self, name, clips=None):
+        self.tracks.append({"name": name, "clips": clips or {}})
+        return len(self.tracks) - 1
+
+    def stop(self):
+        self._running = False
+        self._socket.close()
+
+    def _serve(self):
+        while self._running:
+            try:
+                data, address = self._socket.recvfrom(65535)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            try:
+                message, args = osc.decode(data)
+            except Exception:
+                continue
+            reply = self._handle(message, list(args))
+            if reply is not None:
+                self._socket.sendto(osc.encode(message, *reply), address)
+
+    def _handle(self, message, args):
+        if message == "/live/song/get/tempo":
+            return [self.tempo]
+        if message == "/live/song/get/signature_numerator":
+            return [self.numerator]
+        if message == "/live/song/get/signature_denominator":
+            return [self.denominator]
+        if message == "/live/song/get/num_tracks":
+            return [len(self.tracks)]
+        if message == "/live/track/get/name":
+            return [args[0], self.tracks[args[0]]["name"]]
+        if message == "/live/track/set/name":
+            self.writes.append((message, args))
+            self.tracks[args[0]]["name"] = args[1]
+            return None
+        if message == "/live/track/get/clips/name":
+            track = self.tracks[args[0]]
+            return [args[0]] + [track["clips"].get(slot, {}).get("name", "")
+                                for slot in range(8)]
+        if message == "/live/clip/get/notes":
+            track = self.tracks[args[0]]
+            clip = track["clips"].get(args[1], {"notes": []})
+            flat = []
+            for pitch, start, dur, velocity in clip["notes"]:
+                flat.extend([pitch, start, dur, velocity, 0])
+            return [args[0], args[1]] + flat
+        if message == "/live/clip/get/length":
+            track = self.tracks[args[0]]
+            return [args[0], args[1], track["clips"].get(args[1], {}).get("length", 4.0)]
+        if message == "/live/clip_slot/create_clip":
+            track = self.tracks[args[0]]
+            track["clips"].setdefault(args[1], {"notes": [], "length": args[2],
+                                                "name": ""})
+            self.writes.append((message, args))
+            return None
+        if message == "/live/clip_slot/delete_clip":
+            self.tracks[args[0]]["clips"].pop(args[1], None)
+            self.writes.append((message, args))
+            return None
+        if message == "/live/clip/add/notes":
+            track = self.tracks[args[0]]
+            clip = track["clips"].setdefault(args[1], {"notes": [], "length": 4.0,
+                                                       "name": ""})
+            values = args[2:]
+            for i in range(0, len(values) - 4, 5):
+                clip["notes"].append(tuple(values[i:i + 4]))
+            self.writes.append((message, args))
+            return None
+        if message == "/live/clip_slot/fire":
+            self.writes.append((message, args))
+            return None
+        return None

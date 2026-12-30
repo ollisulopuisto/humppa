@@ -1,0 +1,68 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from fake_live import FakeLive
+from test_live import MELODY, wait_for
+
+SEND, REPLY = 11000, 11001   # the device speaks to AbletonOSC on its real ports
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@unittest.skipIf(shutil.which("node") is None, "node is not installed")
+class Device(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.live = FakeLive(SEND)
+        except OSError:
+            raise unittest.SkipTest(
+                "UDP 11000 is already taken, probably by a running AbletonOSC; "
+                "close Live to run the device test")
+        self.live.add_track("Voice", {0: {"notes": MELODY, "length": 16.0, "name": "line"}})
+        for name in ("Bass", "Guitar", "Keys", "Drums"):
+            self.live.add_track(name)
+
+    def tearDown(self):
+        self.live.stop()
+
+    def run_device(self, role_index="1"):
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(
+            ["node", os.path.join(ROOT, "device", "test", "run.js"), ROOT, role_index],
+            capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        outlet = json.loads(result.stdout.strip().split("\n")[-1])
+        statuses = [item[1] for item in outlet if len(item) > 1 and isinstance(item[1], str)]
+        return outlet, statuses
+
+    def test_one_press_arranges_the_whole_band(self):
+        outlet, statuses = self.run_device("0")     # band, the first menu item
+        line = next((s for s in statuses if s.startswith("band:")), None)
+        self.assertIsNotNone(line, statuses)
+        for role in ("bass", "rhythm", "harmony", "drums"):
+            self.assertIn(role, line)
+        self.assertIn("tracks 2-5", line)
+        for track in range(1, 5):
+            self.assertTrue(
+                wait_for(lambda t=track: bool(self.live.tracks[t]["clips"])),
+                f"nothing landed on track {track + 1}")
+
+    def test_the_device_writes_a_track_through_its_node_script(self):
+        outlet, statuses = self.run_device("1")     # bass, one part
+        self.assertTrue(any("notes" in s and "track 2" in s for s in statuses), statuses)
+        self.assertTrue(any(item[0] == 1 for item in outlet if item), "no menu items sent")
+        self.assertTrue(any("Voice" in str(item) for item in outlet), "track names not sent")
+        self.assertTrue(wait_for(lambda: 0 in self.live.tracks[1]["clips"]),
+                        "nothing landed in Live")
+        self.assertGreater(len(self.live.tracks[1]["clips"][0]["notes"]), 8)
+
+
+if __name__ == "__main__":
+    unittest.main()

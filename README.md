@@ -1,1 +1,344 @@
 # humppa
+
+Play one line. It harmonises it and writes another part around it: bass, rhythm
+guitar, harmony, melody or drums. Every note is checked against what the
+instrument can actually do, and against what is already playing.
+
+Rules only. No model, no network, nothing to install beyond Python.
+
+Three ways in: a Max for Live device inside Live, a terminal command over OSC,
+or plain MIDI files.
+
+The name is from the Finnish dance band music: it plays the rest of the band
+around your line.
+
+Status: works, tested, and never yet loaded into a real Live or Max session. The
+sections at the end say exactly what has been run and what has not.
+
+## In Ableton, as a device
+
+`device/Humppa.amxd` is a Max MIDI effect. Drop it on any MIDI track, pick
+the source track, the role and the instrument, press WRITE, and the new part
+lands in a clip slot on the track you named.
+
+Install, once:
+
+1. Unzip this package to `~/Music/Ableton/User Library/humppa`, so that
+   folder holds `humppa/`.
+2. Copy `device/Humppa.amxd` **and** `device/band.js` into
+   `~/Music/Ableton/User Library/` — they have to sit in the same folder,
+   because the device finds its Node script by relative path.
+3. In Live, open the browser's User Library and drag **Humppa** onto a
+   MIDI track. It is a MIDI effect, so it goes before the instrument.
+4. The device reads the set on load: the source menu fills with your track names
+   and the status line shows tempo and track count. Press **refresh** after
+   adding tracks.
+
+Fields: source track, role, instrument, target track, clip slot, plus the folder
+the Python lives in and the Python command (default `python3`). WRITE reports
+how many notes it wrote, how many fingering problems it found and how many
+clashes with the source track, or the error.
+
+**Role `band` writes the whole band in one press.** It arranges the bass, the
+guitar, the keys and the drums, and puts them on the four tracks starting at the
+target track, one clip each in the slot you picked, so a scene holds one band.
+Instrument and style are ignored in band mode: each part gets its own. All the
+slots are checked before anything is written, so a taken slot means nothing is
+written at all rather than half a band. The set needs four free tracks after the
+source; the device says so if it does not have them.
+
+The device is a front panel: the arranging is the Python package below, run as a
+child process, and it writes into Live through AbletonOSC. Node for Max ships
+with Live 12 Suite; nothing else to install.
+
+If the device does not open, the same panel is in `device/Humppa.maxpat`:
+make an empty Max MIDI Effect in Live, open its editor, File > Open the
+`.maxpat`, and save the device.
+
+## In Ableton, from a terminal
+
+It talks to [AbletonOSC](https://github.com/ideoforms/AbletonOSC), a remote
+script for Live that answers on UDP 11000 and listens on 11001. Install it in
+Live's MIDI Remote Scripts folder and set it as a Control Surface (Settings,
+Link Tempo & MIDI); nothing else is needed, and the package speaks its protocol
+directly rather than wrapping it.
+
+```
+# what is in the set right now
+python3 -m humppa live --list
+
+# read track 1, write a bass part into the first empty slot of track 2
+python3 -m humppa live --role bass --from-track 1 --to-track 2
+```
+
+`--from-track` defaults to the first track that has notes, `--to-track` to the
+next track after it, `--slot` to 1. Track and slot numbers are the 1-based ones
+you read off the Live window; the OSC layer converts.
+
+An occupied slot is refused rather than layered over, because Live ignores
+`create_clip` on a slot that already holds a clip and then happily accepts the
+notes on top of the old ones. `--overwrite` deletes the clip first.
+
+Roles: `bass`, `rhythm`, `harmony`, `melody`, `drums`, or `band` for all four
+band parts in one go (bass, guitar, keys, drums, each on its own track starting
+at `--to-track`). Styles: `--style`, one
+of `heavy`, `sparse`, `stabs`, `strummed`, `picked`, `driving`, `walking`, `rock`,
+`halftime`, `busy`, `shaker`, `tambourine`, `comp`, `broken`, `pad`, `stab`,
+`swell`, `line`. A style the chosen instrument does not have falls back to its
+first, and the report says which one was used.
+
+Roles and what they write:
+
+| role | instrument | what it plays |
+| --- | --- | --- |
+| `bass` | electric bass | root on the downbeat, fifth, approach note into the next bar, a flourish over the held root |
+| `rhythm` | electric guitar | power chords, low in the verse and up an octave in the chorus |
+| `harmony` | keys, pad | voiced chords, lifting or dropping out rather than crowding the line |
+| `melody` | lead synth | a counter-line in the holes the sung line leaves |
+| `drums` | drum kit | straight rock groove with a fill at the end of each section |
+
+`--instrument` picks one of `electric-guitar`, `acoustic-guitar`,
+`electric-bass`, `drum-kit`, `percussion`, `piano`, `electric-piano`, `organ`,
+`strings`, `brass`, which sets the register, the polyphony and the physics the
+part is written inside. Left out, the role's default is used. `--dry-run`
+arranges and reports without writing. `--fire` launches the new clip.
+
+## As files
+
+```
+python3 -m humppa --demo --out band.mid --png band.png --plan-md plan.md --tab bass.tab
+python3 -m humppa --in my-line.mid --out band.mid --print-tab
+```
+
+Five tracks in one MIDI file, GM programs set, a chord marker on every bar.
+`--demo` uses a built-in 16-bar A minor line so it runs with no input.
+
+## Who decides what
+
+All of it is rules, so the split is: the code owns physics, and the taste is a
+small set of arrangement rules you can read and change.
+
+- key and chords come from the line (Krumhansl key detection, then chord scoring
+  per bar against the melody notes, with root motion by fourth or fifth rewarded)
+- sections are four-bar blocks with an energy per block
+- each section names one rhythm driver (guitar or keys); the other holds texture
+- every note gets a string, fret, finger and hand position
+
+## Ten instruments, and what each one will not do
+
+| instrument | range | voices | what it cannot do | load in Live |
+| --- | --- | --- | --- | --- |
+| electric guitar | 40-76 | 4 | stretch past a 12-semitone hand, hold a note shorter than a pick stroke | Electric Guitar, or any amp sim |
+| acoustic guitar | 40-76 | 5 | the same, and a chord is rolled rather than struck flat | Acoustic Guitar |
+| electric bass | 28-45 | 2 | more than a two-string double stop, more than one hand position per shift | Electric Bass |
+| drum kit | GM map | 4 | five limbs, or a hit shorter than a sixteenth | Drum Rack, Session Drums |
+| percussion | GM map | 2 | more than two hands | Percussion, Latin Percussion |
+| piano | 36-96 | 10 | a stretch wider than a tenth, or two hands beyond that | Grand Piano |
+| electric piano | 36-96 | 10 | the same, softer | Electric |
+| organ | 36-96 | 10 | dynamics at all: the note is on or off | Drawbar organ rack, Analog |
+| string section | 48-91 | 5 | re-bowing a ringing note, or playing with no gap to change bow | Orchestral Strings |
+| brass section | 45-84 | 4 | a phrase without breathing, or re-hitting a ringing note | Orchestral Brass |
+
+The physics is data in `humppa/instruments.py` and enforcement in
+`humppa/physics.py`: `apply` fixes a part, `check` verifies a finished one from
+scratch. Fretboard instruments get a second check, the hand model below.
+
+## Styles
+
+A style is a rhythm and an articulation, not a sound. Heavy guitar is power
+chords on the beat; sparse guitar is one note and a lot of air; fingerpicked
+acoustic is a broken chord; a brass pad is a sustained swell. They live in
+`humppa/styles.py` as a pattern, a note length and a texture, and every writer
+reads them.
+
+## The frequency space
+
+Parts are written one after another against a shared `Space` holding everything
+already sounding. A writer asks how far its candidate notes sit from the others
+at that instant and takes the pitch with the most room nearest its own register;
+a note landing within a semitone of something already there is lifted an octave
+or dropped. That, plus the register bands, is the whole of "listen to what the
+others are playing": the bass owns the bottom, the guitars the middle, the keys,
+strings and brass the top, and nothing doubles another part by accident.
+
+## Voice leading and hand positions
+
+Two goals pull against each other: playing like a human on a physical
+instrument, and leaving each instrument its own room. The order is fixed:
+**the band decides the space first, the part finds the best fingering inside it,
+and the space only widens when nothing playable fits.** Everything below follows
+that order, and the report says when a part had to give way.
+
+Voice leading: the next chord is chosen by how little it has to move. Every voice
+looks for the nearest note of the new chord, common tones stay put, and a voice
+that would collide with its neighbour is pushed to the next chord tone instead of
+doubling. Am7 to Dm7 moves each voice 1 to 3 semitones and keeps one tone; G7 to
+Cmaj7 keeps two.
+
+Hand positions: the bass and guitar parts are planned over the whole phrase, not
+note by note. Every candidate position is a state, every move costs the shift it
+needs, and a move that cannot be made in the time available is not allowed at
+all, so the planner never strands the hand where the next bar is unreachable.
+A note that no position can reach is left out rather than faked.
+
+Register: a voicing that lands on top of another part is moved an octave to the
+register with the most room, and only dropped if neither octave is free.
+
+## Feel
+
+Applied last, after the checks, like the acoustic strum: the part is verified on
+the grid and then played. `--humanise` (0-1) drifts each note a few milliseconds
+and curves velocity, `--swing` (0-1) leans the offbeat eighths late. The
+parameter set follows harmonia-m4l; see `THIRD_PARTY_NOTICES.md`.
+
+Meters other than 4/4 get their kick and backbeat from `humppa/meter.py`
+(3/4 snare on 2, 6/8 on 4), adapted from melody-to-arrangement.
+
+When the Live set has a scale set, the arranger uses that key instead of
+detecting one from the notes.
+
+## The hand
+
+A four-string bass, E A D G, one finger per fret, index finger on fret *p* and
+pinky on *p+3*. A note gets a finger only if that finger is free, and a string
+only if that string is not already ringing. While a note is held the hand cannot
+move at all, so a flourish over a held root has to be played with the fingers
+that are left, in the same position.
+
+The hand travels about 16 frets per second on the bass and 22 on the guitar, and
+a shift needs 80 ms of daylight between notes. Approach notes are placed in the
+position the next root will need, the way a player plays into the next position.
+
+`validate()` re-checks a finished part from scratch, using nothing but the
+written notes: pitch against string and fret, fret against the position, finger
+against the fret, two notes on one string, one finger on two frets, and the hand
+jumping further than the time allows. Fingerings exist only before the notes
+reach Live, which stores pitch, time and velocity.
+
+## Not competing
+
+Checked on the finished arrangement by code that knows nothing about how it was
+made:
+
+- **band**: a note outside its register band
+- **unison**: two instruments one or two semitones apart at the same time
+- **density**: more than three instruments attacking on one sixteenth
+- **mud**: two instruments attacking below A2 together
+- **line**: an instrument within two semitones of the sung note as it sounds
+- **lane**: guitar and keys both playing a short note on the same off-beat
+
+Parts are written to satisfy these: keys lift an octave or drop out rather than
+sit a step from the vocal, the guitar drops the top of a power chord rather than
+double the singer, and only one of guitar and keys drives a rhythm section.
+
+## What is and is not tested
+
+Tested here: the hand model, the arranger for all five roles, all 28
+instrument-and-style combinations, the MIDI writer, the OSC client against a fake
+AbletonOSC, the command line end to end, and the device's Node script end to end
+(menu items, status line, a real write, and the band in one press) against the
+same fake. Sixty-three tests, listed in the Tests section at the end.
+
+Not tested here, because there is no Live or Max in this environment: whether
+the `.amxd` container opens in Live (the format follows the published layout and
+round-trips through a reader, but no device has ever been loaded from it), the
+Max patcher's presentation layout, and Node for Max itself. If the device does
+not appear or comes up empty, the `.maxpat` route above is the fallback.
+
+## Speed
+
+The band is written one part at a time and every part is checked against the
+parts already written, so the cost is in that check. All five parts of a band
+over the demo line, median of five runs:
+
+| length | notes written | time |
+| --- | --- | --- |
+| 16 bars | 571 | 15 ms |
+| 64 bars | 2 278 | 66 ms |
+| 256 bars | 9 104 | 375 ms |
+
+Reproduce with `python3 bench/bench.py`. `.jules/bolt.md` records what was
+measured, what changed and what was tried and reverted.
+
+## Limits
+
+Rock first, 4/4, one chord per bar, sections in four-bar blocks. No swing, no
+audio, no melody writing, one part at a time. Rules stay in key, in range, inside
+the instrument's physics and out of each other's way; they are weak at surprise,
+phrasing and genre feel, so expect competent and a bit square.
+
+## Layout
+
+```
+humppa/          the package: one module per idea
+  fretboard.py     notes, strings, frets, the hand, validate()
+  harmony.py       key detection, chords, harmonisation of the line
+  plan.py          key, sections, register bands, who owns which beats
+  parts.py         one writer per role
+  physics.py       what the instrument will and will not do
+  instruments.py   the ten instruments, as data
+  styles.py        the styles, as data
+  space.py         the shared frequency space
+  voicing.py       voice leading
+  positions.py     phrase-level fingering and hand positions
+  feel.py          humanise and swing
+  meter.py         metres other than 4/4
+  collisions.py    the "not competing" checks
+  smf.py           the MIDI writer
+  osc.py           OSC encode and decode
+  live_osc.py      the AbletonOSC client
+  live_cli.py      the terminal command that drives Live
+  cli.py           the file-in, files-out command
+  render.py        the piano roll and the tab
+  llm.py           the optional local model, off by default
+  arrange.py       one line in, one part out
+  band.py          one line in, the whole band out
+device/            the Max for Live device
+  band.js          the panel: menus, status line, writing into Live
+  make_device.py   builds the .amxd from the .maxpat
+  test/            a stub Max and Node for Max, for the device tests
+tests/             the suite
+bench/             the benchmark behind the speed table
+demo/              a rendered demo: MIDI, piano roll, tab, plan sheet
+.jules/bolt.md     the performance journal: what was measured and changed
+```
+
+## Licence
+
+MIT, as in the `LICENSE` file that came with this repository. Third-party
+material adapted from other MIT-licensed projects is marked at the point of use
+and reproduced with its licence in `THIRD_PARTY_NOTICES.md`.
+
+## Credits
+
+Material adapted from MIT-licensed projects is marked at the point of use and
+reproduced with its licence in `THIRD_PARTY_NOTICES.md`.
+
+## Tests
+
+```
+python3 -m unittest discover -s tests
+```
+
+No dependencies and no setup: the tests put the repository root on the path
+themselves. Sixty-three of them:
+
+| file | what it holds |
+| --- | --- |
+| `test_hand.py` | the hand model: fingers, strings, positions, shifts |
+| `test_physics.py` | what each instrument will and will not do |
+| `test_arrange.py` | all five roles, end to end, against the demo line |
+| `test_voicing_positions.py` | voice leading and phrase-level position planning |
+| `test_space.py` | the shared frequency space, its index and its cache |
+| `test_feel.py` | humanise and swing |
+| `test_midi.py` | the MIDI writer round trip |
+| `test_live.py` | the OSC layer against a fake AbletonOSC |
+| `test_llm.py` | the optional local model, including when it is not there |
+| `test_band.py` | the whole band in one go: the same notes as the file command, and what happens when a slot is taken |
+| `test_device.py` | the device's Node script end to end against the same fake |
+
+`tests/fake_live.py` is a small AbletonOSC that reproduces the behaviour that
+matters: an occupied clip slot is refused rather than layered over. The device
+test needs the real ports 11000 and 11001, so it skips itself when something is
+already listening there, as a running Live would be. The
+`.github/workflows/tests.yml` workflow runs the suite on every push.

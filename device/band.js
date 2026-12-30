@@ -1,0 +1,170 @@
+// Humppa, Max for Live front panel.
+// The arranging itself is the tested Python package; this file only collects the
+// choices, runs `python3 -m humppa live ...` and reports what came back.
+const maxAPI = require('max-api');
+const { execFile } = require('child_process');
+const os = require('os');
+
+// 'band' arranges every part in one press; the rest write one part each.
+const ROLES = ['band', 'bass', 'rhythm', 'harmony', 'melody', 'drums'];
+const INSTRUMENTS = ['electric-guitar', 'acoustic-guitar', 'electric-bass',
+    'drum-kit', 'percussion', 'piano', 'electric-piano', 'organ',
+    'strings', 'brass'];
+const STYLES = ['heavy', 'sparse', 'stabs', 'strummed', 'picked', 'driving',
+    'walking', 'rock', 'halftime', 'busy', 'shaker', 'tambourine', 'comp',
+    'broken', 'pad', 'stab', 'swell', 'line'];
+// Live is launched from the Dock and has no shell PATH, so python3 often is not
+// on it. Try the field first, then the usual places, then remember what worked.
+const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
+    '/usr/bin/python3', 'python3'];
+let resolved = null;
+
+const settings = {
+    folder: '~/Music/Ableton/User Library/humppa',
+    python: 'python3',
+    source: 1,
+    role: 'harmony',
+    instrument: '',
+    style: '',
+    target: 2,
+    slot: 1,
+};
+
+function folderPath() {
+    const f = String(settings.folder);
+    return f.startsWith('~') ? os.homedir() + f.slice(1) : f;
+}
+
+function pick(value, list, fallback) {
+    if (typeof value === 'number' || /^\d+$/.test(String(value))) {
+        const index = Number(value);
+        if (index >= 0 && index < list.length) return list[index];
+        return fallback;
+    }
+    return list.indexOf(String(value)) >= 0 ? String(value) : fallback;
+}
+
+function probe(candidates, done) {
+    if (!candidates.length) {
+        done(null);
+        return;
+    }
+    execFile(candidates[0], ['-c', 'print(1)'], { timeout: 15000 },
+        (error) => {
+            if (error) probe(candidates.slice(1), done);
+            else done(candidates[0]);
+        });
+}
+
+function withPython(work) {
+    if (resolved) {
+        work(resolved);
+        return;
+    }
+    probe([settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
+        (found) => {
+            if (!found) {
+                maxAPI.outlet(0, 'no python3 found: set the python field');
+                return;
+            }
+            resolved = found;
+            work(found);
+        });
+}
+
+function run(args, done) {
+    withPython((python) => runWith(python, args, done));
+}
+
+function runWith(python, args, done) {
+    execFile(python, args, { cwd: folderPath(), timeout: 180000 },
+        (error, stdout, stderr) => {
+            const text = String(stdout || '').trim();
+            if (!text) {
+                const why = String(stderr || (error && error.message) || 'no output')
+                    .split('\n')[0];
+                maxAPI.outlet(0, 'python failed: ' + why);
+                return;
+            }
+            let data;
+            try {
+                data = JSON.parse(text.split('\n').pop());
+            } catch (err) {
+                maxAPI.outlet(0, 'could not read the answer from python');
+                return;
+            }
+            done(data);
+        });
+}
+
+function refresh() {
+    run(['-m', 'humppa', 'live', '--list', '--json'], (data) => {
+        if (!data.ok) {
+            maxAPI.outlet(0, data.error || 'cannot read the Live set');
+            return;
+        }
+        const items = data.tracks.map((t) => (t.index + 1) + ' ' + t.name);
+        if (items.length) maxAPI.outlet(1, 'items', ...items);
+        const where = data.tempo + ' bpm ' + data.signature.join('/') + ', ' +
+            data.tracks.length + ' tracks';
+        maxAPI.outlet(0, 'Live: ' + where);
+    });
+}
+
+function bandLine(data) {
+    // one press, every part: say what landed where, in one line
+    const parts = (data.parts || []).map((p) => p.role + ' ' + p.notes);
+    const tracks = (data.written || []).map((w) => w.track);
+    const where = tracks.length
+        ? ' -> tracks ' + tracks[0] + (tracks.length > 1 ? '-' + tracks[tracks.length - 1] : '')
+        : '';
+    const clashes = (data.clashes || []).length;
+    return 'band: ' + parts.join(', ') + where +
+        (clashes ? ', ' + clashes + ' clashes' : ', nothing clashes');
+}
+
+function write() {
+    const args = ['-m', 'humppa', 'live',
+        '--role', settings.role,
+        '--from-track', String(settings.source),
+        '--to-track', String(settings.target),
+        '--slot', String(settings.slot),
+        '--json'];
+    // a band has its own instruments and styles, so the fields do not apply
+    if (settings.role !== 'band') {
+        if (settings.instrument) args.push('--instrument', settings.instrument);
+        if (settings.style) args.push('--style', settings.style);
+    }
+    run(args, (data) => {
+        if (!data.ok) {
+            maxAPI.outlet(0, 'failed: ' + (data.error || 'unknown'));
+            return;
+        }
+        if (data.role === 'band') {
+            maxAPI.outlet(0, bandLine(data));
+            return;
+        }
+        const line = data.role + ': ' + data.notes + ' notes, ' +
+            data.problems.length + ' fingering, ' + data.clashes.length + ' clashes';
+        maxAPI.outlet(0, data.written
+            ? line + ' -> track ' + data.written.track + ' slot ' + data.written.slot
+            : line);
+    });
+}
+
+maxAPI.addHandler('load', refresh);
+maxAPI.addHandler('refresh', refresh);
+maxAPI.addHandler('write', write);
+maxAPI.addHandler('source', (v) => { settings.source = Number(v) || settings.source; });
+maxAPI.addHandler('target', (v) => { settings.target = Number(v) || settings.target; });
+maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || settings.slot; });
+maxAPI.addHandler('role', (v) => { settings.role = pick(v, ROLES, settings.role); });
+maxAPI.addHandler('instrument', (v) => {
+    settings.instrument = pick(v, INSTRUMENTS, settings.instrument);
+});
+maxAPI.addHandler('style', (v) => { settings.style = pick(v, STYLES, ''); });
+maxAPI.addHandler('folder', (v) => { settings.folder = String(v); });
+maxAPI.addHandler('python', (v) => { settings.python = String(v); resolved = null; });
+
+// The set is not always ready the instant the device loads.
+setTimeout(refresh, 1500);
