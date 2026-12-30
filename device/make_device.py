@@ -201,8 +201,8 @@ FIELDS = [
     ("time-signature", "text", None, ""),
     ("style", "text", None, ""),
     ("humppa", "text", None, "~/Music/Ableton/User Library/humppa"),
-    ("ableton", "text", None, "~/Documents/koodi/ableton"),
-    ("imagine", "text", None, "~/Documents/koodi/midi-thinker"),
+    ("ableton", "text", None, ""),
+    ("imagine", "text", None, ""),
     ("python", "text", None, "python3"),
     ("uv", "text", None, "uv"),
 ]
@@ -264,13 +264,17 @@ def everything_patcher() -> dict:
         _box("obj-node", "newobj", [330.0, y + 60.0, 220.0, 18.0],
              text="node.script everything.js @autostart 1",
              numinlets=1, numoutlets=2, outlettype=["", ""]),
+    ])
+    # the wires, in their own list: a patchline in `boxes` is not a connection,
+    # it is an entry a reader skips, which is how this panel shipped unconnected
+    lines.extend([
         _line("obj-write", "obj-pre-write"),
         _line("obj-refresh", "obj-pre-refresh"),
         _line("obj-help", "obj-pre-help"),
-        _line("obj-pre-help", "obj-node"),
         _line("obj-this", "obj-pre-load"),
         _line("obj-pre-write", "obj-node"),
         _line("obj-pre-refresh", "obj-node"),
+        _line("obj-pre-help", "obj-node"),
         _line("obj-pre-load", "obj-node"),
         _line("obj-node", "obj-set", outlet=0),
         _line("obj-set", "obj-status"),

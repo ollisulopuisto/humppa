@@ -845,7 +845,7 @@
 						20.0
 					],
 					"parameter_enable": 0,
-					"text": "~/Documents/koodi/ableton"
+					"text": ""
 				}
 			},
 			{
@@ -910,7 +910,7 @@
 						20.0
 					],
 					"parameter_enable": 0,
-					"text": "~/Documents/koodi/midi-thinker"
+					"text": ""
 				}
 			},
 			{
@@ -1342,126 +1342,6 @@
 					],
 					"text": "node.script everything.js @autostart 1"
 				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-write",
-						0
-					],
-					"destination": [
-						"obj-pre-write",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-refresh",
-						0
-					],
-					"destination": [
-						"obj-pre-refresh",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-help",
-						0
-					],
-					"destination": [
-						"obj-pre-help",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-help",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-this",
-						0
-					],
-					"destination": [
-						"obj-pre-load",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-write",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-refresh",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-load",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-node",
-						0
-					],
-					"destination": [
-						"obj-set",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-set",
-						0
-					],
-					"destination": [
-						"obj-status",
-						0
-					]
-				}
 			}
 		],
 		"lines": [
@@ -1821,6 +1701,126 @@
 					],
 					"destination": [
 						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-write",
+						0
+					],
+					"destination": [
+						"obj-pre-write",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-refresh",
+						0
+					],
+					"destination": [
+						"obj-pre-refresh",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-help",
+						0
+					],
+					"destination": [
+						"obj-pre-help",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-this",
+						0
+					],
+					"destination": [
+						"obj-pre-load",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-write",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-refresh",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-help",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-load",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-node",
+						0
+					],
+					"destination": [
+						"obj-set",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set",
+						0
+					],
+					"destination": [
+						"obj-status",
 						0
 					]
 				}
