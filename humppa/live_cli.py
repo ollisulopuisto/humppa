@@ -106,13 +106,20 @@ def main(argv: list[str] | None = None) -> int:
         if song_scale:
             plan.log(f"key taken from the Live set: {song_scale[1]}")
 
-        target = (args.to_track - 1) if args.to_track else min(source.index + 1,
-                                                               len(song["tracks"]) - 1)
+        target = (args.to_track - 1) if args.to_track is not None else min(
+            source.index + 1, len(song["tracks"]) - 1)
         slot = args.slot - 1
-        occupied = False
-        if 0 <= target < len(song["tracks"]):
-            names = live.clip_names(target)
-            occupied = slot < len(names) and bool(names[slot])
+        if args.slot < 1:
+            message = f"invalid slot {args.slot}: clip slots start at 1"
+            print(json.dumps({"ok": False, "error": message}) if args.json else message)
+            return 1
+        if not 0 <= target < len(song["tracks"]):
+            message = (f"no target track {target + 1}; the set has "
+                       f"{len(song['tracks'])} track(s)")
+            print(json.dumps({"ok": False, "error": message}) if args.json else message)
+            return 1
+        names = live.clip_names(target)
+        occupied = slot < len(names) and bool(names[slot])
 
         summary = {
             "ok": True, "role": args.role, "instrument": instrument.name,
@@ -216,6 +223,10 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
             print("dry run, nothing written")
         return 0
     slot = args.slot - 1
+    if args.slot < 1:
+        message = f"invalid slot {args.slot}: clip slots start at 1"
+        print(json.dumps({"ok": False, "error": message}) if args.json else message)
+        return 1
     taken = []
     for track in targets:
         names = live.clip_names(track)

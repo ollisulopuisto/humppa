@@ -100,6 +100,51 @@ class LiveRoundTrip(unittest.TestCase):
         time.sleep(0.2)
         self.assertEqual(self.live.tracks[1]["clips"], {})
 
+    def test_rejects_out_of_range_target_and_slot(self):
+        code, text = run(["--role", "bass", "--from-track", "1", "--to-track", "99"])
+        self.assertEqual(code, 1, text)
+        code, text = run(["--role", "bass", "--from-track", "1", "--to-track", "2",
+                          "--slot", "0"])
+        self.assertEqual(code, 1, text)
+        code, text = run(["--role", "bass", "--from-track", "1", "--to-track", "2",
+                          "--slot", "-1"])
+        self.assertEqual(code, 1, text)
+
+    def test_muted_notes_are_ignored(self):
+        from humppa.live_osc import Live
+        self.live.tracks[0]["clips"][1] = {
+            "notes": [(60, 0.0, 1.0, 96)], "length": 4.0, "name": "muted",
+        }
+        real_handle = self.live._handle
+
+        def with_muted(message, args):
+            if message == "/live/clip/get/notes" and args == [0, 1]:
+                return [0, 1, 60, 0.0, 1.0, 96, 1, 64, 1.0, 1.0, 96, 0]
+            return real_handle(message, args)
+
+        self.live._handle = with_muted
+        client = Live("127.0.0.1", SEND, REPLY)
+        try:
+            notes = client.clip_notes(0, 1)
+            self.assertEqual([n.pitch for n in notes], [64])
+        finally:
+            client.close()
+
+    def test_add_notes_chunks_large_clips(self):
+        from humppa.live_osc import Live
+        client = Live("127.0.0.1", SEND, REPLY)
+        try:
+            many = [fb.Note(pitch=60, start=i * 0.25, dur=0.2, velocity=90)
+                    for i in range(450)]
+            client.add_notes(1, 0, many)
+            self.assertTrue(wait_for(
+                lambda: len(self.live.tracks[1]["clips"].get(0, {}).get("notes", [])) == 450
+            ), "not all chunked notes arrived")
+            adds = [m for m, _ in self.live.writes if m == "/live/clip/add/notes"]
+            self.assertGreater(len(adds), 1, "large clip was sent in one UDP packet")
+        finally:
+            client.close()
+
 
 if __name__ == "__main__":
     unittest.main()

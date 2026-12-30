@@ -127,3 +127,31 @@ class UnresolvableHostTest(unittest.TestCase):
             client.close()
         finally:
             socket.gethostbyname = real
+
+
+class QueryMatchingTest(unittest.TestCase):
+    def test_query_ignores_stale_and_mismatched_index_replies(self):
+        reply_port = free_udp_port()
+        client = osc.Client(host="127.0.0.1", send_port=free_udp_port(),
+                            reply_port=reply_port, timeout=1.0)
+        try:
+            # Stale reply sitting in the queue before query() runs
+            client._replies.put(("/live/track/get/name", [0, "stale"]))
+
+            def answer():
+                time.sleep(0.05)
+                sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                try:
+                    sock.sendto(osc.encode("/live/track/get/name", 0, "wrong-track"),
+                                ("127.0.0.1", reply_port))
+                    time.sleep(0.05)
+                    sock.sendto(osc.encode("/live/track/get/name", 1, "right-track"),
+                                ("127.0.0.1", reply_port))
+                finally:
+                    sock.close()
+
+            threading.Thread(target=answer, daemon=True).start()
+            self.assertEqual(client.query("/live/track/get/name", 1, timeout=1.0),
+                             [1, "right-track"])
+        finally:
+            client.close()

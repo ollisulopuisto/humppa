@@ -79,6 +79,25 @@ class Llm(unittest.TestCase):
                                                   "options": ["c1"]}, ["c1"]))
         self.assertFalse(model.available)
 
+    def test_none_replies_still_count_toward_max_calls(self):
+        from humppa.cli import Chooser
+
+        class FailingModel:
+            available = True
+
+            def __init__(self):
+                self.calls = 0
+
+            def pick(self, kind, context, options):
+                self.calls += 1
+                return None
+
+        model = FailingModel()
+        chooser = Chooser(model, max_calls=2)
+        for _ in range(5):
+            chooser.pick("chord", {}, ["Am", "F"])
+        self.assertEqual(model.calls, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -48,6 +48,8 @@ class Live:
         notes = []
         for i in range(0, len(values) - 4, 5):
             pitch, start, duration, velocity, mute = values[i:i + 5]
+            if mute:
+                continue
             notes.append(Note(pitch=int(pitch), start=float(start), dur=float(duration),
                               velocity=int(velocity)))
         return notes
@@ -87,12 +89,15 @@ class Live:
     def create_clip(self, track: int, slot: int, length: float) -> None:
         self.client.send("/live/clip_slot/create_clip", track, slot, float(length))
 
-    def add_notes(self, track: int, slot: int, notes: list[Note]) -> None:
-        flat: list = [track, slot]
-        for note in notes:
-            flat.extend([int(note.pitch), float(note.start), float(note.dur),
-                         int(note.velocity), 0])
-        self.client.send("/live/clip/add/notes", *flat)
+    def add_notes(self, track: int, slot: int, notes: list[Note],
+                  chunk_size: int = 100) -> None:
+        # Chunk writes so large clips stay well under the UDP datagram limit.
+        for offset in range(0, len(notes), chunk_size):
+            flat: list = [track, slot]
+            for note in notes[offset:offset + chunk_size]:
+                flat.extend([int(note.pitch), float(note.start), float(note.dur),
+                             int(note.velocity), 0])
+            self.client.send("/live/clip/add/notes", *flat)
 
     def fire(self, track: int, slot: int) -> None:
         self.client.send("/live/clip_slot/fire", track, slot)

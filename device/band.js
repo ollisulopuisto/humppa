@@ -59,7 +59,27 @@ function probe(candidates, done) {
         });
 }
 
-function withPython(work) {
+let running = false;
+const pending = [];
+
+function run(args, done) {
+    // Only one python helper can own the AbletonOSC reply port (11001) at a
+    // time. Defer overlapping calls (e.g. the startup refresh firing while a
+    // write is still in flight) until the active one finishes.
+    if (running) {
+        pending.push([args, done]);
+        return;
+    }
+    running = true;
+    const finish = () => {
+        running = false;
+        const next = pending.shift();
+        if (next) run(next[0], next[1]);
+    };
+    withPython((python) => runWith(python, args, done, finish), finish);
+}
+
+function withPython(work, onFail) {
     if (resolved) {
         work(resolved);
         return;
@@ -68,6 +88,7 @@ function withPython(work) {
         (found) => {
             if (!found) {
                 maxAPI.outlet(0, 'no python3 found: set the python field');
+                if (onFail) onFail();
                 return;
             }
             resolved = found;
@@ -75,28 +96,28 @@ function withPython(work) {
         });
 }
 
-function run(args, done) {
-    withPython((python) => runWith(python, args, done));
-}
-
-function runWith(python, args, done) {
+function runWith(python, args, done, finish) {
     execFile(python, args, { cwd: folderPath(), timeout: 180000 },
         (error, stdout, stderr) => {
-            const text = String(stdout || '').trim();
-            if (!text) {
-                const why = String(stderr || (error && error.message) || 'no output')
-                    .split('\n')[0];
-                maxAPI.outlet(0, 'python failed: ' + why);
-                return;
-            }
-            let data;
             try {
-                data = JSON.parse(text.split('\n').pop());
-            } catch (err) {
-                maxAPI.outlet(0, 'could not read the answer from python');
-                return;
+                const text = String(stdout || '').trim();
+                if (!text) {
+                    const why = String(stderr || (error && error.message) || 'no output')
+                        .split('\n')[0];
+                    maxAPI.outlet(0, 'python failed: ' + why);
+                    return;
+                }
+                let data;
+                try {
+                    data = JSON.parse(text.split('\n').pop());
+                } catch (err) {
+                    maxAPI.outlet(0, 'could not read the answer from python');
+                    return;
+                }
+                done(data);
+            } finally {
+                if (finish) finish();
             }
-            done(data);
         });
 }
 

@@ -150,10 +150,12 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
             elif role == "root":
                 pitch = nearest(octaves(chord.root), previous_pitch)
             elif role == "fifth":
-                pitch = nearest(octaves((chord.root + 7) % 12), previous_pitch)
+                fifth_pc = chord.pcs[2] if len(chord.pcs) >= 3 else (chord.root + 7) % 12
+                pitch = nearest(octaves(fifth_pc), previous_pitch)
             else:
+                fifth_pc = chord.pcs[2] if len(chord.pcs) >= 3 else (chord.root + 7) % 12
                 high = [p for p in octaves(chord.root) if p <= 40]
-                pitch = nearest(high + octaves((chord.root + 7) % 12), previous_pitch)
+                pitch = nearest(high + octaves(fifth_pc), previous_pitch)
             velocity = 96 if beat == 0 else (88 if loud else 84)
             events.append((t, dur, pitch, velocity, role))
             previous_pitch = pitch

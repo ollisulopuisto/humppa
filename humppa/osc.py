@@ -138,16 +138,26 @@ class Client:
         self._socket.sendto(encode(address, *args), (self.host, self.send_port))
 
     def query(self, address: str, *args, timeout: float | None = None) -> list:
-        """Ask, and wait for the reply carrying the same address."""
+        """Ask, and wait for the reply carrying the same address and prefix."""
+        # Drain stale replies sitting in the queue before issuing the new query.
+        while True:
+            try:
+                self._replies.get_nowait()
+            except queue.Empty:
+                break
         self.send(address, *args)
+        expected = list(args)
         deadline = time.time() + (timeout if timeout is not None else self.timeout)
         while time.time() < deadline:
             try:
                 reply_address, reply_args = self._replies.get(timeout=0.1)
             except queue.Empty:
                 continue
-            if reply_address == address:
-                return reply_args
+            if reply_address != address:
+                continue
+            if expected and reply_args[:len(expected)] != expected:
+                continue
+            return reply_args
         raise OscError(f"Live did not answer {address} within "
                        f"{timeout if timeout is not None else self.timeout:g}s. "
                        f"Is AbletonOSC installed and set as a Control Surface?")

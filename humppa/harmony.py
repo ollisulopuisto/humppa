@@ -176,9 +176,15 @@ def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
     for bar in range(bars):
         start = bar * bar_len
         inside = by_bar[bar]
-        scored = [(c, score_chord(c, line, start, bar_len, previous, inside))
-                  for c in pool]
-        scored.sort(key=lambda item: (-item[1], item[0].name()))
+        if not inside:
+            fallback = previous if previous is not None else Chord(
+                tonic, "m" if mode == "minor" else "")
+            scored = [(fallback, 0.0)] + [
+                (c, -1.0) for c in pool if c.name() != fallback.name()]
+        else:
+            scored = [(c, score_chord(c, line, start, bar_len, previous, inside))
+                      for c in pool]
+            scored.sort(key=lambda item: (-item[1], item[0].name()))
         if seed_hint and bar < len(seed_hint) and seed_hint[bar] is not None:
             hinted = seed_hint[bar]
             scored = [(hinted, 99.0)] + [(c, s) for c, s in scored if c.name() != hinted.name()]
