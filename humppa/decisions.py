@@ -15,7 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 NOTE = "note"
-KINDS = ("key", "section", "driver", "chord", "style", "space", NOTE)
+KINDS = ("key", "section", "driver", "chord", "style", "space",
+         "strings", NOTE)
 
 
 @dataclass(frozen=True)

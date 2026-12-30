@@ -5,6 +5,7 @@ import math
 import random
 
 from . import collisions, drummap, feel, harmony, instruments, physics, positions
+from . import section as sectionmod
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -148,7 +149,14 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     plan.decide("style", f"the {instrument.slug}", chosen_style.name,
                 chosen_style.note)
 
-    if instrument.model == "drums":
+    sectioned = instrument.slug == "strings" and role == "harmony"
+    section_problems: list[str] = []
+
+    if sectioned:
+        # a string section is three players, each with its own bow and board, so
+        # it is written and finished voice by voice rather than as one part
+        part, section_problems = _string_section(plan, space, chosen_style, bpm)
+    elif instrument.model == "drums":
         # the drums are written against the bass, and the device arranges one
         # role per button press: the bass is written here too, rules only, so
         # the drums button and the band button write the same part
@@ -182,7 +190,7 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         # too: the notes it was written are placed on the neck before anything
         # checks them, exactly as a bass line is
         part.notes = _place_on_board(part.notes, instrument.board, bpm)
-    if instrument.model not in ("drums", "percussion"):
+    if instrument.model not in ("drums", "percussion") and not sectioned:
         # a drum kit has no pitch to fold and no register to avoid: its part is
         # written hit by hit and the band path does not touch it either. Physics
         # still checks it below, and a kit that cannot be played says so.
@@ -194,7 +202,8 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         part.notes = _avoid(part.notes, space, instrument, allow_move=False,
                             band=plan.bands[key], plan=plan, part=key)
     part.name, part.program = instrument.name.title(), instrument.program
-    problems = physics.check(part.notes, instrument, bpm)
+    problems = section_problems if sectioned else physics.check(part.notes, instrument,
+                                                               bpm)
     if instrument.board is not None:
         problems += fb.validate(instrument.board, part.notes, bpm)
     if instrument.slug == "acoustic-guitar":
@@ -222,6 +231,42 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     part.notes = feel.offset(part.notes, chosen_style.microtiming)
     part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
     return plan, part, problems, findings, chosen_style
+
+
+def _string_section(plan: Plan, space: Space, style, bpm: float):
+    """Write the three voices, place each on its own board, and check it there.
+
+    Each voice goes through the same finishing a single part does, in order, and
+    is added to the space before the next one is placed: that is what makes the
+    viola sit above the cello and the violin above the viola instead of on them.
+    """
+    written = sectionmod.write(plan, space, style, _line_of(space))
+    problems: list[str] = []
+    merged: list[fb.Note] = []
+    for name in sectionmod.VOICES:
+        member = sectionmod.MEMBERS[name]
+        notes = _place_on_board(written[name], member.board, bpm)
+        notes = physics.apply(notes, member, bpm)
+        notes = _avoid(notes, space, member, allow_move=False,
+                       band=(member.lo, member.hi), plan=plan, part=name)
+        notes = physics.apply(notes, member, bpm)
+        problems += physics.check(notes, member, bpm)
+        problems += fb.validate(member.board, notes, bpm)
+        space.add(name, notes)
+        merged.extend(notes)
+    merged.sort(key=lambda note: (note.start, note.pitch))
+    part = partsmod.Part("String section", "strings", channel=5,
+                         program=instruments.INSTRUMENTS["strings"].program,
+                         notes=merged)
+    return part, problems
+
+
+def _line_of(space: Space) -> list[fb.Note]:
+    """The sung line as the space holds it, whichever name the path gave it."""
+    for name in ("line", "source"):
+        if name in space.parts:
+            return space.parts[name]
+    return []
 
 
 def _place_on_board(notes: list[fb.Note], board, bpm: float) -> list[fb.Note]:

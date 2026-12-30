@@ -151,8 +151,22 @@ a musician can audit it.
 | piano | 36-96 | 10 | a stretch wider than a tenth, or two hands beyond that | Grand Piano |
 | electric piano | 36-96 | 10 | the same, softer | Electric |
 | organ | 36-96 | 10 | dynamics at all: the note is on or off | Drawbar organ rack, Analog |
-| string section | 48-91 | 5 | re-bowing a ringing note, or playing with no gap to change bow | Orchestral Strings |
+| string section | 36-91 | 5 | re-bowing a ringing note, or playing with no gap to change bow | Orchestral Strings |
 | brass section | 45-84 | 4 | a phrase without breathing, or re-hitting a ringing note | Orchestral Brass |
+
+## The string section
+
+The strings are not one pad. Asked for the string section on the harmony role,
+`humppa/section.py` writes three players instead of a chord: a cello underneath,
+a viola under the sung line and a violin over it, each on its own neck and each
+with its own bow, so a voice can hold a note for a bar while the cello moves to
+the fifth and no voice re-bows a string that is still ringing.
+
+The three of them stay three semitones clear of the sung line, and the violin
+does not come in until the arrangement lifts. The section's dynamic grows across
+the quiet bars to arrive at that lift: a plain MIDI note cannot crescendo inside
+itself, so the swell is written bow by bow. The plan sheet says when the violin
+entered, how far the section swelled, and what the cello did under it.
 
 The physics is data in `humppa/instruments.py` and enforcement in
 `humppa/physics.py`: `apply` fixes a part, `check` verifies a finished one from
