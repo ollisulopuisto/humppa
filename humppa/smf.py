@@ -24,6 +24,9 @@ class Track:
     program: int | None = None
     notes: list[RawNote] = field(default_factory=list)
     markers: list[tuple[float, str]] = field(default_factory=list)
+    # controller and key-switch messages, as a beat and the bytes to send; the
+    # profile that made them decided what they mean, this only writes them
+    controls: list[tuple[float, bytes]] = field(default_factory=list)
     drum: bool = False
 
 
@@ -207,6 +210,8 @@ def write(path: str, midi: MidiFile) -> None:
         if track.name:
             raw = track.name.encode("latin-1", "replace")
             events.append((0, 2, b"\xff\x03" + _varint(len(raw)) + raw))
+        for beat, payload in track.controls:
+            events.append((round(beat * ppq), 5, payload))
         for beat, text in track.markers:
             raw = text.encode("latin-1", "replace")
             events.append((round(beat * ppq), 3,
@@ -220,9 +225,9 @@ def write(path: str, midi: MidiFile) -> None:
             # At one tick the off is written before the on: a retriggered pitch
             # has to be released before it is struck again, or a player that
             # stops the pitch on any note-off cuts the note that just started.
-            events.append((max(start + 1, end), 5,
+            events.append((max(start + 1, end), 6,
                            bytes([0x80 | channel, n.pitch & 0x7F, 0x40])))
-            events.append((start, 6, bytes([0x90 | channel, n.pitch & 0x7F,
+            events.append((start, 7, bytes([0x90 | channel, n.pitch & 0x7F,
                                             max(1, min(127, n.velocity))])))
         events.sort(key=lambda e: (e[0], e[1]))
         body = bytearray()
