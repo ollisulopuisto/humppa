@@ -5,7 +5,7 @@ import argparse
 import math
 import random
 
-from . import collisions, controls, drummap, harmony, physics, render, smf, techniques
+from . import collisions, controls, drummap, harmony, physics, pocket, render, smf, techniques
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -209,7 +209,12 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     drum_map = getattr(args, "drum_map", None) or drummap.GM
     plan.decide("drum map", "the drums", drum_map.name,
                 drum_map.note or "the shipped map")
-    drums = partsmod.drums_part(plan, drums_style, drum_map)
+    drums = partsmod.drums_part(plan, drums_style, drum_map, bass=bass.notes)
+    kick_pitch = drum_map.note_for("kick")
+    pocket_score = pocket.score([n.start for n in drums.notes if n.pitch == kick_pitch],
+                                [n.start for n in bass.notes])
+    plan.decide("pocket", "the drums and the bass", f"{pocket_score:.2f}",
+                pocket.words(pocket_score))
     plan.add_notes(bass_log)
 
     if chooser.model is not None:

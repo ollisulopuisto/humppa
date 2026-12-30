@@ -109,7 +109,8 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["drums"]]
     drums_style = style_for(drums_inst.slug, None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
-    drums = partsmod.drums_part(plan, drums_style, drum_map or drummap.GM)
+    drums = partsmod.drums_part(plan, drums_style, drum_map or drummap.GM,
+                                bass=bass.notes)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
     band.findings = collisions.check(plan, {
