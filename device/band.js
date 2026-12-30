@@ -10,9 +10,12 @@ const ROLES = ['band', 'bass', 'rhythm', 'harmony', 'melody', 'drums'];
 const INSTRUMENTS = ['electric-guitar', 'acoustic-guitar', 'electric-bass',
     'drum-kit', 'percussion', 'piano', 'electric-piano', 'organ',
     'strings', 'brass'];
-const STYLES = ['heavy', 'sparse', 'stabs', 'strummed', 'picked', 'driving',
-    'walking', 'rock', 'halftime', 'busy', 'shaker', 'tambourine', 'comp',
-    'broken', 'pad', 'stab', 'swell', 'line'];
+// The menu in make_device.py sends the index of the item, so this list is the
+// menu's list, in the menu's order, "auto" first. A style of '' means the part
+// picks its own, which is what auto is.
+const STYLES = ['auto', 'heavy', 'sparse', 'stabs', 'strummed', 'picked',
+    'driving', 'walking', 'rock', 'halftime', 'busy', 'shaker', 'tambourine',
+    'comp', 'broken', 'pad', 'swell', 'line'];
 // Live is launched from the Dock and has no shell PATH, so python3 often is not
 // on it. Try the field first, then the usual places, then remember what worked.
 const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
@@ -162,7 +165,11 @@ maxAPI.addHandler('role', (v) => { settings.role = pick(v, ROLES, settings.role)
 maxAPI.addHandler('instrument', (v) => {
     settings.instrument = pick(v, INSTRUMENTS, settings.instrument);
 });
-maxAPI.addHandler('style', (v) => { settings.style = pick(v, STYLES, ''); });
+function styleName(value) {
+    const name = pick(value, STYLES, 'auto');
+    return name === 'auto' ? '' : name;      // auto means "the part decides"
+}
+maxAPI.addHandler('style', (v) => { settings.style = styleName(v); });
 maxAPI.addHandler('folder', (v) => { settings.folder = String(v); });
 maxAPI.addHandler('python', (v) => { settings.python = String(v); resolved = null; });
 
