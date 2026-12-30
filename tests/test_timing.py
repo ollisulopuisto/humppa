@@ -67,6 +67,20 @@ class Cymbals(unittest.TestCase):
         self.assertIn("ride", cymbal[0].choice.lower())
 
 
+class CymbalDecision(unittest.TestCase):
+    def test_no_cymbal_is_recorded_when_no_cymbal_is_written(self):
+        # a quiet section writes no cymbal at all, and the sheet used to claim
+        # a ride anyway: a reason for something that is not in the part
+        plan, _part = drum_part(line_around(78), energy=0.4)
+        self.assertEqual([d for d in plan.decisions if d.kind == "cymbal"], [])
+
+    def test_a_loud_section_still_records_the_one_it_writes(self):
+        plan, part = drum_part(line_around(78))
+        cymbal = [d for d in plan.decisions if d.kind == "cymbal"]
+        self.assertTrue(cymbal)
+        self.assertEqual(cymbal[0].choice, "ride")
+
+
 class Microtiming(unittest.TestCase):
     def test_an_offset_moves_every_note_and_nothing_else(self):
         notes = [Note(pitch=36, start=0.0, dur=0.25, velocity=104),
@@ -81,6 +95,21 @@ class Microtiming(unittest.TestCase):
     def test_an_offset_of_zero_changes_nothing(self):
         notes = [Note(pitch=36, start=0.5, dur=0.25)]
         self.assertEqual(feel.offset(notes, 0.0), notes)
+
+    def test_an_offset_bigger_than_a_sixteenth_is_refused(self):
+        # a pocket offset is milliseconds. Ten beats is a part in the wrong
+        # place, and it used to be written without a word
+        notes = [Note(pitch=36, start=4.0, dur=0.25)]
+        with self.assertRaises(ValueError) as caught:
+            feel.offset(notes, 10.0)
+        self.assertIn("10", str(caught.exception))
+
+    def test_a_big_negative_offset_is_refused_rather_than_collapsed(self):
+        # -100 used to pile every note onto beat zero and exit zero
+        notes = [Note(pitch=36, start=4.0, dur=0.25)]
+        with self.assertRaises(ValueError) as caught:
+            feel.offset(notes, -100.0)
+        self.assertIn("-100", str(caught.exception))
 
     def test_a_negative_offset_does_not_put_a_note_before_the_piece(self):
         notes = [Note(pitch=36, start=0.0, dur=0.25)]
