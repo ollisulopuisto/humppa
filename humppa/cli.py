@@ -5,7 +5,7 @@ import argparse
 import math
 import random
 
-from . import collisions, drummap, harmony, physics, render, smf
+from . import collisions, controls, drummap, harmony, physics, render, smf, techniques
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -237,12 +237,16 @@ def check_keys(plan: Plan, notes: list[fb.Note]) -> list[str]:
     return problems
 
 
-def to_track(part, name: str) -> smf.Track:
+def to_track(part, name: str, profile=None, bpm: float = 120.0) -> smf.Track:
     track = smf.Track(name=name, channel=part.channel, program=part.program,
                       drum=part.drum)
     for n in part.notes:
         track.notes.append(smf.RawNote(n.pitch, n.start, n.dur, n.velocity,
                                       9 if part.drum else part.channel))
+    if profile is not None:
+        channel = 9 if part.drum else part.channel
+        for control in profile.messages(techniques.annotate(part.notes, bpm), channel):
+            track.controls.append((control.beat, control.payload))
     return track
 
 
@@ -258,6 +262,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demo", action="store_true", help="use the built-in A minor line")
     parser.add_argument("--out", default="band.mid", help="where to write the arrangement")
     parser.add_argument("--plan-md", default=None, help="write the plan sheet here")
+    parser.add_argument("--controls", default="none",
+                        help="which control profile the bass goes through: a "
+                             "shipped name, or a path to a profile of your own")
     parser.add_argument("--drum-map", default="gm",
                         help="which drum map to write the drums through: a "
                              "shipped name, or a path to a map of your own")
@@ -298,6 +305,11 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"cannot use that drum map: {exc}")
         return 1
+    try:
+        controls_profile = controls.load(args.controls)
+    except (OSError, ValueError) as exc:
+        print(f"cannot use that control profile: {exc}")
+        return 1
 
     if args.demo:
         midi = demo_line()
@@ -325,7 +337,8 @@ def main(argv: list[str] | None = None) -> int:
     out.tracks.append(smf.Track(name="Line", channel=3,
                                 notes=[smf.RawNote(n.pitch, n.start, n.dur,
                                                    n.velocity, 3) for n in line]))
-    out.tracks.append(to_track(part_objects["bass"], "Bass"))
+    out.tracks.append(to_track(part_objects["bass"], "Bass", controls_profile,
+                               plan.bpm))
     out.tracks.append(to_track(part_objects["guitar"], "Guitar"))
     out.tracks.append(to_track(part_objects["keys"], "Keys"))
     out.tracks.append(to_track(part_objects["drums"], "Drums"))

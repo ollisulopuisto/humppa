@@ -27,6 +27,7 @@ class Technique:
     pitch: int
     kind: str                  # slide, hammer, pull, shift, accent
     detail: str = ""
+    dur: float = 0.0           # how long the note sounds, for a control to follow
 
     def __str__(self) -> str:
         return f"{self.kind} at beat {self.start:g}" + (f" ({self.detail})" if self.detail else "")
@@ -44,14 +45,14 @@ def _between(previous: Note, note: Note) -> list[Technique]:
         if move and note.start < previous.end - EPS:
             # the first note is still sounding: one finger, one string, and the
             # pitch changes under it
-            out.append(Technique(note.start, note.pitch, "slide", detail))
+            out.append(Technique(note.start, note.pitch, "slide", detail, note.dur))
         elif move and abs(move) <= HAMMER_FRETS:
             out.append(Technique(note.start, note.pitch,
-                                 "hammer" if move > 0 else "pull", detail))
+                                 "hammer" if move > 0 else "pull", detail, note.dur))
     if (previous.position >= 0 and note.position >= 0
             and previous.position != note.position):
         out.append(Technique(note.start, note.pitch, "shift",
-                             f"hand {previous.position} to {note.position}"))
+                             f"hand {previous.position} to {note.position}", note.dur))
     return out
 
 
@@ -59,7 +60,8 @@ def annotate(notes: list[Note], bpm: float) -> list[Technique]:
     """Every technique in the part, in the order it is played."""
     del bpm                      # the rules read the notes, not the tempo
     ordered = sorted(notes, key=lambda n: (round(n.start, 6), n.pitch))
-    out = [Technique(note.start, note.pitch, "accent", f"velocity {note.velocity}")
+    out = [Technique(note.start, note.pitch, "accent", f"velocity {note.velocity}",
+                     note.dur)
            for note in ordered if note.velocity >= ACCENT_VELOCITY]
     for previous, note in pairwise(ordered):
         if abs(note.start - previous.start) < EPS:

@@ -178,6 +178,41 @@ A map is plain data, in `~/.humppa/drummaps/<name>.json` or at a path:
 Only the roles you name are overridden; everything else stays GM. A map read
 from a Drum Rack is the same file, written from the pad names.
 
+## Control profiles
+
+A note that the fretboard placed already says what the hand does to it: a slide
+when the first note is still sounding on the same string, a hammer-on or a
+pull-off for a one or two fret step inside one hand, a shift when the hand
+position changes, an accent on a note hit hard. `humppa/techniques.py` names
+those, and a control profile decides what a particular instrument should hear
+about them.
+
+```
+python3 -m humppa --demo --controls modo-bass-2 --out band.mid
+```
+
+The default profile is `none`, which sends nothing: a plain MIDI file stays
+plain. `modo-bass-2` turns CC65 on for as long as a slide note sounds, which is
+what IK Multimedia's MODO BASS 2 listens for on its LEGATO SLIDE control by
+default. It sends nothing for a hammer-on, because the plugin works that out
+from the notes themselves.
+
+A profile is plain data, in `~/.humppa/profiles/<name>.json` or at a path:
+
+```json
+{"name": "mine", "note": "where it came from",
+ "map": {"slide": [{"type": "cc", "cc": 65, "value": 127}]}}
+```
+
+A message is either `{"type": "cc", "cc": 65, "value": 127}`, held for as long
+as the note sounds, or `{"type": "note", "pitch": 24, "length": 0.1}` for a key
+switch. `hold` overrides how long a CC stays on.
+
+The arranger does not write slides yet: it shortens a note rather than letting
+it run into the next one, so on the demo `modo-bass-2` sends nothing. The
+mapping is here so that writing a slide becomes a change to the arranger, not
+to every profile.
+
 ## Styles
 
 A style is a rhythm and an articulation, not a sound. Heavy guitar is power
@@ -272,7 +307,7 @@ Tested here: the hand model, the arranger for all five roles, all 28
 instrument-and-style combinations, the MIDI writer, the OSC client against a fake
 AbletonOSC, the command line end to end, and the device's Node script end to end
 (menu items, status line, a real write, and the band in one press) against the
-same fake. 203 tests, listed in the Tests section at the end.
+same fake. 213 tests, listed in the Tests section at the end.
 
 Not tested here, because there is no Live or Max in this environment: whether
 the `.amxd` container opens in Live (the format follows the published layout and
@@ -359,7 +394,7 @@ The suite needs nothing beyond Python; with matplotlib installed it also draws
 the piano roll and checks the picture, and without it those checks skip.
 
 No dependencies and no setup: the tests put the repository root on the path
-themselves. 203 of them:
+themselves. 213 of them:
 
 | file | what it holds |
 | --- | --- |
