@@ -61,12 +61,13 @@ def _rests(line: list[fb.Note], start: float, end: float) -> list[tuple[float, f
 def write(plan: Plan, space: Space, line: list[fb.Note]) -> Part:
     """Write the answer to `line` into the gaps it leaves."""
     part = Part("Counter", "lead", channel=5, program=81)
-    if not line:
+    if not is_bass_line(line):
+        # a tune is already the top line, whether or not it rests: the counter
+        # is for a line that owns the bottom and leaves the top empty
         return part
     bottom = max(note.pitch for note in line) + TOP_MARGIN
     top = min(bottom + TOP_SPAN, TOP_LIMIT)
     centre = (bottom + top) // 2
-    plan.bands["lead"] = (bottom, top)
     for bar in range(plan.bars):
         bar_start = bar * plan.bar_len
         rest = next((left + ANSWER_AFTER
@@ -95,4 +96,7 @@ def write(plan: Plan, space: Space, line: list[fb.Note]) -> Part:
                     f"answers the line in the gap at beat {rest:g}",
                     "the line leaves a gap of a whole beat there, and a band "
                     "with a bassline and nothing on top is a backing track")
+    if part.notes:
+        # the band only knows a register for a part that has something in it
+        plan.bands["lead"] = (bottom, top)
     return part
