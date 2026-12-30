@@ -32,6 +32,23 @@ class Device(unittest.TestCase):
     def tearDown(self):
         self.live.stop()
 
+    def test_the_style_menu_and_the_script_agree(self):
+        """A live.menu sends an index: one extra item at the top shifts every style."""
+        import re
+        menu = os.path.join(ROOT, "device", "make_device.py")
+        script = os.path.join(ROOT, "device", "band.js")
+        with open(menu) as handle:
+            text = handle.read()
+        block = re.search(r'items=\["auto".*?\]\)', text, re.S).group(0)
+        items = re.findall(r'"([a-z]+)"', block)
+        with open(script) as handle:
+            js = handle.read()
+        styles = re.search(r"const STYLES = \[(.*?)\];", js, re.S).group(1)
+        listed = re.findall(r"'([a-z]+)'", styles)
+        self.assertEqual(listed, items,
+                         "the menu and the script disagree about the styles")
+        self.assertEqual(listed[0], "auto", "the menu starts with auto")
+
     def run_device(self, role_index="1"):
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
         result = subprocess.run(
