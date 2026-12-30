@@ -65,9 +65,12 @@ def annotate(notes: list[Note], bpm: float) -> list[Technique]:
     """Every technique in the part, in the order it is played."""
     del bpm                      # the rules read the notes, not the tempo
     ordered = sorted(notes, key=lambda n: (round(n.start, 6), n.pitch))
+    # an accent is how a note is struck on an instrument with a hand; a part
+    # with no placement has no hand, and this module says it gets nothing
     out = [Technique(note.start, note.pitch, "accent", f"velocity {note.velocity}",
                      note.dur)
-           for note in ordered if note.velocity >= ACCENT_VELOCITY]
+           for note in ordered
+           if note.velocity >= ACCENT_VELOCITY and _placed(note)]
     # The hand moves along the neck in global time order, so a shift is read
     # from the note before it. A string move is read from the last note on that
     # same string: a note on another string does not take the finger off this

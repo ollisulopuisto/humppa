@@ -44,22 +44,52 @@ def _seven_bits(path: str, kind: str, field_name: str, value) -> int:
     return value
 
 
+KEYS = {"cc": ("type", "cc", "value", "hold"),
+        "note": ("type", "pitch", "velocity", "length")}
+
+
+def _length(path: str, kind: str, message: dict, name: str, default: float) -> float:
+    """How long a message lasts: a number of beats, and never a negative one.
+
+    A negative hold puts the off before the on, which moves every later event in
+    the file: a wrong file that exits zero, which is the worst kind.
+    """
+    if name not in message:
+        return default
+    value = message[name]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{path}: {kind} {name} is {value!r}, not a number of beats")
+    if value < 0:
+        raise ValueError(f"{path}: {kind} {name} is {value}, and a message cannot "
+                         f"last less than no time")
+    return float(value)
+
+
 def _message(path: str, kind: str, message: dict, technique, channel: int) -> list[Control]:
     if not isinstance(message, dict):
         raise ValueError(f"{path}: {kind} has a {type(message).__name__} where a "
                          f"message object belongs")
     sort = message.get("type")
+    if sort is None:
+        raise ValueError(f"{path}: {kind} has a message with no type, and the types "
+                         f"there are are cc and note")
+    if sort in KEYS:
+        unknown = [key for key in message if key not in KEYS[sort]]
+        if unknown:
+            raise ValueError(f"{path}: {kind} has {', '.join(sorted(unknown))} in a "
+                             f"{sort} message, and a {sort} message has "
+                             f"{', '.join(KEYS[sort])}")
     start = technique.start
     if sort == "cc":
         number = _seven_bits(path, kind, "cc", message.get("cc"))
         value = _seven_bits(path, kind, "value", message.get("value", 127))
-        hold = message.get("hold", technique.dur)
+        hold = _length(path, kind, message, "hold", technique.dur)
         return [Control(start, bytes([0xB0 | channel, number, value])),
                 Control(start + hold, bytes([0xB0 | channel, number, 0]))]
     if sort == "note":
         pitch = _seven_bits(path, kind, "pitch", message.get("pitch"))
         velocity = _seven_bits(path, kind, "velocity", message.get("velocity", DEFAULT_VELOCITY))
-        length = message.get("length", DEFAULT_LENGTH)
+        length = _length(path, kind, message, "length", DEFAULT_LENGTH)
         return [Control(start, bytes([0x90 | channel, pitch, max(1, velocity)])),
                 Control(start + length, bytes([0x80 | channel, pitch, 64]))]
     raise ValueError(f"{path}: {kind} has a message of type {sort!r}, and the only "
@@ -74,6 +104,9 @@ class Profile:
 
     def messages(self, techniques, channel: int = 0) -> list[Control]:
         """Every message the profile sends for these techniques, in time order."""
+        if isinstance(channel, bool) or not isinstance(channel, int) or not 0 <= channel <= 15:
+            raise ValueError(f"{channel!r} is not a MIDI channel: there are sixteen, "
+                             f"numbered 0 to 15")
         out: list[Control] = []
         for technique in techniques:
             for message in self.map.get(technique.kind, ()):
@@ -111,6 +144,10 @@ def _read(path: str) -> Profile:
         data = json.load(handle)
     if not isinstance(data, dict):
         raise ValueError(f"{path}: a profile is an object, not {type(data).__name__}")
+    unknown = [key for key in data if key not in ("name", "note", "map")]
+    if unknown:
+        raise ValueError(f"{path}: {', '.join(sorted(unknown))} at the top of the "
+                         f"profile, and a profile has name, note and map")
     raw = data.get("map", {})
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: map is {type(raw).__name__}, not an object of "
