@@ -50,8 +50,9 @@ def demo_line() -> smf.MidiFile:
         track.notes.append(smf.RawNote(midi_pitch(name), start, dur, 96, 3))
     onsets = {start for _name, start, _dur in phrase}
     for name, start, dur in phrase:
-        # the repeat lands an octave up, and the copy of the first note would
-        # sit on the beat the phrase itself ends on: one line, one note there
+        # the repeat is the same pitches a phrase later, and the copy of the
+        # first note would sit on the beat the phrase itself ends on: one line,
+        # one note there
         if start >= 32 or start + 32 in onsets:
             continue
         track.notes.append(smf.RawNote(midi_pitch(name), start + 32, dur, 92, 3))
