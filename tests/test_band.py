@@ -41,10 +41,12 @@ class ArrangeBandTest(unittest.TestCase):
         self.assertEqual([len(arranged.notes(role)) for role in bandmod.BAND],
                          # the last bar of the piece no longer takes a fill;
                          # the drums now answer the bass in the loud bars
-                         # the keys are four notes lighter: one chord in the
-                         # demo is wider than a hand and its top note comes
-                         # down an octave onto a note already in the chord
-                         [63, 170, 72, 218])
+                         # the keys are heavier and four notes lighter at once:
+                         # in the loud half they stab the off-beats instead of
+                         # holding two chords a bar, and one chord in the demo is
+                         # wider than a hand, so its top note comes down an
+                         # octave onto a note already in the chord
+                         [63, 170, 120, 218])
 
     def test_matches_the_band_the_file_command_writes(self):
         """The shipped demo is the reference: same notes, whichever way in."""

@@ -67,7 +67,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | bar 16 | Em | it holds 3 of the bar's 3 melody notes, Am7 holds 2 | rules |
 | the bass | driving | root and fifth under the kick | rules |
 | the guitar | heavy | power chords only, on the beat | rules |
-| the keys | comp | block chords | rules |
+| the keys | comp | block chords, stabbing the off-beats when the band is loud | rules |
 | the keys, bar 1 | 4 notes folded into one hand | the voicing the voices wanted was wider than a hand span, so its top note came down an octave | rules |
 | the drums | rock | kick, snare, eighth hats | rules |
 | the drums | gm | General MIDI percussion, the map every drum machine is described against | rules |
