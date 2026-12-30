@@ -26,6 +26,29 @@ def free_udp_port():
         probe.close()
 
 
+class DecodeTest(unittest.TestCase):
+    def test_a_packet_that_is_not_osc_is_refused_cleanly(self):
+        """Anything can send to the reply port; none of it may raise internals."""
+        import random
+        random.seed(3)
+        packets = [b"", b"/", b"/live", b"/live/song/get/tempo", b"\x00" * 8,
+                   b"/live/song/get/tempo\x00,i\x00\x00\x00\x01"]
+        packets += [bytes(random.randrange(256) for _ in range(random.randint(0, 64)))
+                    for _ in range(200)]
+        for data in packets:
+            try:
+                osc.decode(data)
+            except osc.OscError:
+                pass
+            except Exception as exc:                     # noqa: BLE001
+                self.fail(f"{data!r} raised {type(exc).__name__}: {exc}")
+
+    def test_a_real_message_still_decodes(self):
+        address, args = osc.decode(osc.encode("/live/clip/add/notes", 0, 1, 60, 0.0))
+        self.assertEqual(address, "/live/clip/add/notes")
+        self.assertEqual(args, [0, 1, 60, 0.0])
+
+
 class ReplySourceTest(unittest.TestCase):
     def test_a_reply_from_somewhere_else_is_ignored(self):
         reply_port = free_udp_port()

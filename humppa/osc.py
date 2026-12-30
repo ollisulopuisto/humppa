@@ -33,7 +33,23 @@ def encode(address: str, *args) -> bytes:
     return _pad(address.encode("utf-8")) + _pad(tags.encode("utf-8")) + payload
 
 
+class OscError(RuntimeError):
+    pass
+
+
 def decode(data: bytes) -> tuple[str, list]:
+    """Read one OSC message. Anything else is an OscError, not a ValueError.
+
+    The reply socket takes packets from the network, so a malformed one is
+    ordinary input rather than a bug in the caller.
+    """
+    try:
+        return _decode(data)
+    except (ValueError, IndexError, struct.error) as exc:
+        raise OscError(f"not an OSC message ({exc})") from None
+
+
+def _decode(data: bytes) -> tuple[str, list]:
     def read_string(offset):
         end = data.index(b"\x00", offset)
         text = data[offset:end].decode("utf-8", "replace")
@@ -61,10 +77,6 @@ def decode(data: bytes) -> tuple[str, list]:
         else:
             break
     return address, args
-
-
-class OscError(RuntimeError):
-    pass
 
 
 class Client:
