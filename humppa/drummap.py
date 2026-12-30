@@ -87,8 +87,21 @@ def load(name_or_path: str) -> DrumMap:
         if os.path.isfile(path):
             with open(path) as handle:
                 data = json.load(handle)
-            roles = {role: int(note) for role, note in data.get("roles", {}).items()
-                     if role in ROLES}
+            roles: dict[str, int] = {}
+            for role, note in data.get("roles", {}).items():
+                if role not in ROLES:
+                    continue
+                try:
+                    value = int(note)
+                except (TypeError, ValueError):
+                    raise ValueError(f"{path}: {role} is {note!r}, not a MIDI note")
+                if not 0 <= value <= 127:
+                    # the writer masks to seven bits, so 200 would quietly play
+                    # as 72 and the part would be wrong with nothing said
+                    raise ValueError(
+                        f"{path}: {role} is {value}, outside the 0 to 127 a MIDI "
+                        f"note has to be in")
+                roles[role] = value
             if not roles:
                 raise ValueError(f"{path}: no drum roles in this map")
             return DrumMap(data.get("name", os.path.basename(path)),

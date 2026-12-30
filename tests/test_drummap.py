@@ -69,6 +69,27 @@ class MapTest(unittest.TestCase):
             drummap.load(path)
 
 
+    def test_a_note_outside_the_midi_range_is_refused(self):
+        """The writer masks to seven bits: 200 would play as 72 and say nothing."""
+        folder = tempfile.mkdtemp()
+        for bad in (200, -1, "kick"):
+            path = os.path.join(folder, "bad.json")
+            with open(path, "w") as handle:
+                json.dump({"name": "bad", "roles": {"kick": bad}}, handle)
+            with self.assertRaises(ValueError, msg=str(bad)) as caught:
+                drummap.load(path)
+            self.assertIn("kick", str(caught.exception))
+
+    def test_the_edges_of_the_range_are_allowed(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "edges.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "edges", "roles": {"kick": 0, "snare": 127}}, handle)
+        loaded = drummap.load(path)
+        self.assertEqual(loaded.note_for("kick"), 0)
+        self.assertEqual(loaded.note_for("snare"), 127)
+
+
 class PadNameTest(unittest.TestCase):
     def test_pad_names_match_the_role_they_mean(self):
         for name, role in (("Kick 808", "kick"), ("BD", "kick"),
