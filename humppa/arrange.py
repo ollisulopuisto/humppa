@@ -114,7 +114,31 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     # feel last: the checks above describe the grid, this is how it is played
     part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
                                seed=seed, bar_len=plan.bar_len)
+    part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
     return plan, part, problems, findings, chosen_style
+
+
+def trim_to_piece(notes: list[fb.Note], limit: float) -> list[fb.Note]:
+    """Nothing starts after the piece ends, and nothing rings past it.
+
+    Feel moves notes by a few milliseconds after the checks, and a bar shorter
+    than the pattern it holds can leave a note a hair over the last bar line.
+    Both are the same defect: a note the piece has no room for.
+    """
+    out = []
+    for note in notes:
+        room = limit - note.start
+        if room < 1e-3:
+            # a note with less than a millisecond of the piece left has none
+            continue
+        if note.dur > room:
+            note = fb.Note(pitch=note.pitch, start=note.start, dur=room,
+                           string=note.string, fret=note.fret,
+                           finger=note.finger, position=note.position,
+                           velocity=note.velocity, role=note.role,
+                           source=note.source)
+        out.append(note)
+    return out
 
 
 def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,

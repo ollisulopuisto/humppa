@@ -50,6 +50,16 @@ class Plan:
         return self.sections[-1]
 
     def attacks(self, instrument: str, section: Section) -> tuple[float, ...]:
+        """The beats this part attacks on in a bar, inside this bar's length.
+
+        The patterns are written in four-four. A bar of three beats has no beat
+        3.5, and a pattern that kept it would put the note in the next bar and,
+        on the last bar, past the end of the piece.
+        """
+        return tuple(beat for beat in self._attacks(instrument, section)
+                     if beat < self.bar_len - 1e-9)
+
+    def _attacks(self, instrument: str, section: Section) -> tuple[float, ...]:
         energy = section.energy
         if instrument == "bass":
             if energy < 0.7:
