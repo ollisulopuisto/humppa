@@ -5,6 +5,7 @@ import random
 from dataclasses import dataclass, field
 
 from . import fretboard as fb
+from . import instruments as instrumentsmod
 from . import playability, pocket, positions, voicing
 
 # Drums are written as roles and the map decides the note, so the same part
@@ -400,8 +401,9 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
     for bar in range(plan.bars):
         section = plan.section_of(bar)
         bar_start = bar * plan.bar_len
+        loud = section.energy >= 0.7 and style.loud_pattern is not None
         pattern, note_dur = style.pattern, style.dur
-        if section.energy >= 0.7 and style.loud_pattern:
+        if loud:
             # the pa of an oom-pah: under a driving band the keys answer between
             # the beats instead of holding a chord through them
             pattern, note_dur = style.loud_pattern, style.loud_dur or style.dur
@@ -409,7 +411,11 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
                  else pattern[:max(1, len(pattern) // 2)])
         for index, beat in enumerate(beats):
             t = bar_start + beat
-            dur = note_dur if style.texture != "hold" else max(style.dur, plan.bar_len - 0.2)
+            # a held pad is what the quiet bars get. A loud pattern is played
+            # short whatever the texture says, or the organ would hold through
+            # the chorus it is supposed to be rocking
+            dur = (note_dur if loud or style.texture != "hold"
+                   else max(style.dur, plan.bar_len - 0.2))
             voices = 4 if section.energy < 0.7 else 3
             notes = voicing.lead(prev, plan.chord_at(t), klo, khi, voices)
             notes = _fit_register(notes, space, t, dur, klo, khi)
@@ -425,6 +431,10 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
                 notes = folded
             if style.texture == "arp":
                 notes = [notes[index % len(notes)]] if notes else []
+            # the registration is pulled before the clash check, so a doubled
+            # octave or fifth that lands on the singer is dropped like any other
+            notes = _registered(notes, plan.chord_at(t), instrument, khi,
+                                space, t, dur)
             notes = _take(space, notes, t, dur, (klo + khi) // 2, hi=khi)
             if not notes:
                 continue
@@ -433,7 +443,47 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
                                        velocity=instrument.vel(84 if section.energy >= 0.7 else 70),
                                        role="comp" if style.texture != "hold" else "pad"))
             prev = notes
+    pulled = _pulled(instrument)
+    if pulled is not None:
+        plan.decide("registration", f"the {part.name.lower()}", pulled.name,
+                    pulled.note or "the drawbar set the part is written for")
     return part
+
+
+def _pulled(instrument: Instrument):
+    """The drawbar set this instrument is pulled out to, if it has drawbars."""
+    if not instrument.drawbars:
+        return None
+    return instrumentsmod.REGISTRATIONS.get(instrument.registration)
+
+
+def _registered(notes: list[int], chord: Chord, instrument: Instrument,
+                hi: int, space: Space, start: float, dur: float) -> list[int]:
+    """What the chord sounds like through this registration.
+
+    The voice leading writes the chord; the drawbars decide how much of it is
+    heard. A full registration pulls the octave coupler and the fifth, which is
+    what makes a rock organ big without a fader to push.
+    """
+    pulled = _pulled(instrument)
+    if pulled is None or not notes:
+        return notes
+    out = sorted(set(notes))
+    if pulled.octave and out[-1] + 12 <= hi:
+        out.append(out[-1] + 12)
+    if pulled.fifth:
+        fifth = (chord.root + 7) % 12
+        above = [pitch for pitch in range(out[-1], hi + 1) if pitch % 12 == fifth]
+        if above:
+            out.append(above[0])
+    # a registration pushes notes into registers the voice leading never chose,
+    # so the ones that land on the singer are dropped here: the arrangement
+    # check would only complain about them afterwards
+    sung = [pitch for name, pitch in space.sounding(start, dur)
+            if name in ("line", "source")]
+    kept = [pitch for pitch in out
+            if not any(pitch >= 55 and abs(pitch - voice) <= 2 for voice in sung)]
+    return sorted(set(kept))
 
 
 # ---------------------------------------------------------------- melody

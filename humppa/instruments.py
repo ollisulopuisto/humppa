@@ -34,6 +34,8 @@ class Instrument:
     retrigger: bool = True    # can the same pitch be hit again while it rings
     span: int = 24            # widest interval inside one hand / one chord
     velocity: tuple[int, int] = (70, 105)
+    drawbars: bool = False    # the sound is a registration, not a velocity
+    registration: str = ""    # which drawbar set it is pulled out to
 
     def fits(self, pitch: int) -> bool:
         return self.lo <= pitch <= self.hi
@@ -106,7 +108,7 @@ INSTRUMENTS = {
     "organ": Instrument(
         "organ", "organ", "harmony", 36, 96, 10, 16, "keyboard",
         "Drawbar organ rack or Analog", min_dur=0.25, span=19,
-        velocity=(90, 90)),
+        velocity=(90, 90), drawbars=True, registration="full"),
     "strings": Instrument(
         "strings", "string section", "harmony", 48, 91, 5, 48, "bowed",
         "Orchestral Strings or String Ensemble", min_dur=1.0, min_gap=0.25,
@@ -137,6 +139,40 @@ SECTION = {
     "violin": VIOLIN,
 }
 
+@dataclass(frozen=True)
+class Registration:
+    """A drawbar set: what the same chord sounds like pulled out differently.
+
+    An organ has no dynamics to give it, so the registration is how a rock organ
+    gets big: the octave coupler puts the chord an octave up, and a pulled-out
+    fifth sits on top of it. The voice leading still writes the chord; the
+    registration only decides how much of it is heard.
+    """
+
+    slug: str
+    name: str
+    octave: bool = False      # the octave above the chord is pulled out
+    fifth: bool = False       # the fifth is added on top of the chord
+    note: str = ""
+
+
+REGISTRATIONS = {
+    "full": Registration("full", "full drawbars", octave=True, fifth=True,
+                         note="the octave coupler and the fifth on top: the rock setting"),
+    "jazz": Registration("jazz", "jazz drawbars",
+                         note="the chord as the voice leading wrote it, nothing doubled"),
+}
+
+
+def registration(instrument: Instrument, name: str) -> Instrument:
+    """The same instrument pulled out to another drawbar set."""
+    if not instrument.drawbars:
+        raise ValueError(f"the {instrument.name} has no drawbars, so it has no "
+                         f"registrations")
+    if name not in REGISTRATIONS:
+        raise ValueError(f"no registration called {name!r}: there is "
+                         f"{', '.join(REGISTRATIONS)}")
+    return replace(instrument, registration=name)
 ORDER = ["electric-guitar", "acoustic-guitar", "electric-bass", "five-string-bass",
          "double-bass", "cello", "drum-kit",
          "percussion", "piano", "electric-piano", "organ", "strings", "brass"]

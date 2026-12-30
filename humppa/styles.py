@@ -85,6 +85,12 @@ STYLES = {
     "organ": [
         Style("pad", "pad", (0.0,), 3.8, "hold", 1.0, "held chord, no dynamics"),
         Style("stab", "stab", (0.0, 2.0), 0.4, "block", 0.8, "swell on the beat"),
+        # a rock organ cannot get louder, so it gets busier: the chord bites on
+        # every eighth when the band is loud, and holds where it is quiet
+        Style("rock", "rock", (0.0, 2.0), 1.8, "hold", 1.0,
+              "held chords until the band is loud, then a chord on every eighth",
+              loud_pattern=(0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5),
+              loud_dur=0.22),
     ],
     "strings": [
         Style("pad", "pad", (0.0,), 3.5, "hold", 1.0, "one long bow a bar"),
