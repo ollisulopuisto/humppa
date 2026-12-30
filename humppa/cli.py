@@ -94,7 +94,11 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     if not line:
         raise SystemExit("the input has no notes")
     bpm = float(args.tempo or midi.tempo or 120.0)
-    bar_len = 4.0
+    # a bar is as wide as the file says it is, in quarter-note beats: 3/4 and
+    # 6/8 are both three, 7/8 is three and a half. A file with no signature
+    # event arrives as 4/4, which is what this used to assume for everything.
+    numerator, denominator = midi.signature
+    bar_len = numerator * 4.0 / denominator
     length = max(n.start + n.dur for n in line)
     bars = max(1, math.ceil(length / bar_len - 1e-6))
 
@@ -107,7 +111,8 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
 
     sections = build_sections(bars, line, bar_len)
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
-                sections=sections, chords=[Chord(tonic, "m" if mode == "minor" else "")] * bars)
+                sections=sections, signature=midi.signature,
+                chords=[Chord(tonic, "m" if mode == "minor" else "")] * bars)
     if args.key and harmony.parse_chord(args.key):
         plan.decide("key", "the arrangement", f"{PC_NAMES[tonic]} {mode}",
                     "it was asked for on the command line, not detected")
@@ -269,6 +274,14 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     guitar.notes = feel.offset(guitar.notes, guitar_style.microtiming)
     keys.notes = feel.offset(keys.notes, keys_style.microtiming)
     drums.notes = feel.offset(drums.notes, drums_style.microtiming)
+
+    # the piece ends at the last bar line of the metre the file stated: the
+    # patterns are written in four-four, and a three-beat bar has no beat 3.5.
+    # A note that rings over the line is a last chord; a note that starts after
+    # it is in a bar the piece does not have.
+    limit = plan.bars * plan.bar_len
+    for written in (bass, guitar, keys, drums):
+        written.notes = [n for n in written.notes if n.start < limit - 1e-3]
 
     bundle = {"line": line_notes, "bass": bass.notes, "guitar": guitar.notes,
               "keys": keys.notes, "drums": drums.notes}

@@ -51,6 +51,10 @@ class Plan:
     decisions: list[Decision] = field(default_factory=list)
     # the chord for the second half of a bar that carries two, or None
     halves: list = field(default_factory=list)
+    # the metre as the file or the set stated it: (numerator, denominator). The
+    # bar length in beats is derived from it, so a 6/8 bar is three quarter
+    # notes wide and the sheet can say 6/8 instead of 3/4.
+    signature: tuple[int, int] | None = None
 
     def section_of(self, bar: int) -> Section:
         for s in self.sections:
