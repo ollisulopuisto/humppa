@@ -126,6 +126,19 @@ small set of arrangement rules you can read and change.
 - each section names one rhythm driver (guitar or keys); the other holds texture
 - every note gets a string, fret, finger and hand position
 
+Each of those decisions is recorded with the reason the rule had for making
+it, and the plan sheet prints them as a `Why` table: one row per bar of chords,
+one per section, the key, the styles, and the notes that had to be moved out of
+another part's way. A chord says how many of the bar's melody notes it holds
+and, when another chord holds more and it won anyway, what decided it instead.
+The reason is built from the same numbers as the score, so it cannot drift from
+the arrangement it explains.
+
+The framing comes from Forsyth and Bello's FST harmonisation work (DAFx 2013),
+which writes harmonisation as inspectable if-melody-X-then-Y rules rather than a
+score, and from Ebcioğlu's CHORAL (1988), where the point of a rule set is that
+a musician can audit it.
+
 ## Ten instruments, and what each one will not do
 
 | instrument | range | voices | what it cannot do | load in Live |
@@ -239,7 +252,7 @@ Tested here: the hand model, the arranger for all five roles, all 28
 instrument-and-style combinations, the MIDI writer, the OSC client against a fake
 AbletonOSC, the command line end to end, and the device's Node script end to end
 (menu items, status line, a real write, and the band in one press) against the
-same fake. 133 tests, listed in the Tests section at the end.
+same fake. 169 tests, listed in the Tests section at the end.
 
 Not tested here, because there is no Live or Max in this environment: whether
 the `.amxd` container opens in Live (the format follows the published layout and
@@ -326,7 +339,7 @@ The suite needs nothing beyond Python; with matplotlib installed it also draws
 the piano roll and checks the picture, and without it those checks skip.
 
 No dependencies and no setup: the tests put the repository root on the path
-themselves. 133 of them:
+themselves. 169 of them:
 
 | file | what it holds |
 | --- | --- |

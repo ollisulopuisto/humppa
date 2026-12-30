@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import decisions as decisionsmod
+from . import form as formmod
+from .decisions import Decision
 from .harmony import Chord
 
 BANDS = {
@@ -25,6 +28,10 @@ class Section:
     bars: int
     energy: float
     driver: str = "guitar"      # who plays rhythm; the other holds texture
+    why: str = ""               # why this block is this long and this loud
+    driver_why: str = ""        # why this part drives and the other holds
+    state: str = "main"         # intro | main | break | ending
+    fill: bool = False          # the last bar is where the fill goes
 
     @property
     def end_bar(self) -> int:
@@ -41,7 +48,7 @@ class Plan:
     sections: list[Section]
     chords: list[Chord]
     bands: dict = field(default_factory=lambda: dict(BANDS))
-    decisions: list[str] = field(default_factory=list)
+    decisions: list[Decision] = field(default_factory=list)
 
     def section_of(self, bar: int) -> Section:
         for s in self.sections:
@@ -81,23 +88,71 @@ class Plan:
         return lo <= pitch <= hi
 
     def log(self, text: str) -> None:
-        self.decisions.append(text)
+        """A line of prose about the arrangement, kept with the decisions."""
+        self.decisions.append(decisionsmod.note(text))
+
+    def add_notes(self, lines: list[str]) -> None:
+        for line in lines:
+            self.log(line)
+
+    def decide(self, kind: str, where: str, choice: str, why: str,
+               source: str = "rules") -> Decision:
+        """Record a decision with the reason the rule that made it had."""
+        decision = Decision(kind=kind, where=where, choice=choice, why=why,
+                            source=source)
+        self.decisions.append(decision)
+        return decision
+
+    def whys(self) -> list[Decision]:
+        return [d for d in self.decisions if d.kind != decisionsmod.NOTE]
 
 
-def build_sections(bars: int) -> list[Section]:
+def build_sections(bars: int, line=None, bar_len: float = 4.0) -> list[Section]:
+    """The sections of the arrangement, read from the line when there is one.
+
+    Without a line there is nothing to read a form from, and the grid stands:
+    four-bar blocks with an energy per block. With a line, `form` names the
+    phrases, the states and the bar the fill goes on.
+    """
+    if line is None:
+        return _grid_sections(bars)
+    return [Section(f.label, f.start_bar, f.bars, f.energy, "guitar",
+                    why=f.why, state=f.state, fill=f.fill)
+            for f in formmod.build_form(line, bars, bar_len)]
+
+
+def _grid_sections(bars: int) -> list[Section]:
     if bars <= 4:
-        return [Section("A", 0, bars, 0.45, "guitar")]
+        return [Section("A", 0, bars, 0.45, "guitar",
+                        why=f"the line is {bars} bar(s), too short to split")]
     blocks: list[Section] = []
     names = ["A", "B", "A", "C"]
     index = 0
     bar = 0
     while bar < bars:
         size = min(4, bars - bar)
+        why = "four bars, the length the line repeats in"
         if bars - (bar + size) in (1, 2) and size == 4:
             size = bars - bar
-        energy = 0.45 if index == 0 else (0.85 if index % 2 == 1 else 0.6)
+            why = ("four bars plus the one or two left over, so the last "
+                   "section is not a stub")
+        if index == 0:
+            energy = 0.45
+            why += "; it opens at 0.45 and states the material"
+        elif index % 2 == 1:
+            energy = 0.85
+            why += "; it lifts to 0.85, which is where the arrangement opens up"
+        else:
+            energy = 0.6
+            why += "; it settles back to 0.60 after a lift"
         blocks.append(Section(names[min(index, len(names) - 1)], bar, size,
-                              energy, "guitar"))
+                              energy, "guitar", why=why))
         bar += size
         index += 1
+    # the grid has no phrases to read, so every block but the last leads into
+    # the next one and takes the fill on its last bar
+    for block in blocks[:-1]:
+        block.fill = True
+    if blocks:
+        blocks[-1].state = "ending" if len(blocks) > 1 else "main"
     return blocks

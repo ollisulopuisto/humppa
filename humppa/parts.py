@@ -488,7 +488,9 @@ def drums_part(plan: Plan, style: Style) -> Part:
         section = plan.section_of(bar)
         bar_start = bar * plan.bar_len
         hot = section.energy >= 0.7
-        last_bar = bar == section.end_bar - 1
+        # a fill belongs on the bar that leads into the next phrase, not on the
+        # last bar of the piece, which leads nowhere
+        last_bar = section.fill and bar == section.end_bar - 1
 
         for i in range(int(plan.bar_len / step)):
             beat = i * step
