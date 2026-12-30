@@ -43,7 +43,7 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         cached = (tonic, mode, chords, candidates, confidence)
     tonic, mode, chords, candidates, confidence = cached
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
-                sections=build_sections(bars), chords=list(chords))
+                sections=build_sections(bars, line, bar_len), chords=list(chords))
     record_reasons(plan, line, chords, candidates, confidence, bar_len)
     return plan
 

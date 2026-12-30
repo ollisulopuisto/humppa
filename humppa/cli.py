@@ -87,7 +87,7 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
             tonic = chord.root
             mode = "minor" if chord.quality.startswith("m") else "major"
 
-    sections = build_sections(bars)
+    sections = build_sections(bars, line, bar_len)
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
                 sections=sections, chords=[Chord(tonic, "m" if mode == "minor" else "")] * bars)
     if args.key and harmony.parse_chord(args.key):
@@ -99,7 +99,9 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     plan.log(f"read {len(line)} notes, {bars} bars at {bpm:g} bpm")
     for section in sections:
         plan.decide("section", decisionsmod.section_label(section),
-                    f"{section.bars} bars at energy {section.energy:.2f}",
+                    f"{section.state}, {section.bars} bars at energy "
+                    f"{section.energy:.2f}"
+                    + (", fill on its last bar" if section.fill else ""),
                     section.why)
 
     chooser = Chooser(None if args.llm == "off" else Model(

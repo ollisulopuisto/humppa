@@ -37,14 +37,27 @@ class DrumTest(unittest.TestCase):
                                  f"{key} hit twice in {energies}")
                 seen[key] = note.velocity
 
-    def test_the_fill_still_ends_every_section(self):
+    def test_the_fill_ends_every_section_but_the_last(self):
+        """A fill leads somewhere. The last bar of the piece leads nowhere."""
         part = drum_part((0.45, 0.85))
-        for section in (build_sections(BARS)[0], build_sections(BARS)[1]):
+        sections = build_sections(BARS)
+        for section in sections[:-1]:
+            self.assertTrue(section.fill, f"section {section.name} has no fill")
             last = (section.end_bar - 1) * BAR_LEN
             hits = sorted(n.start - last for n in part.notes
                           if last <= n.start < last + BAR_LEN)
             fill = [beat for beat in hits if 3.0 <= beat < 4.0]
             self.assertGreaterEqual(len(set(fill)), 4, fill)
+        ending = sections[-1]
+        self.assertFalse(ending.fill, "the last section ends with a fill")
+        self.assertEqual(ending.state, "ending")
+        last = (ending.end_bar - 1) * BAR_LEN
+        # the backbeat still plays there; what a fill adds is the sixteenths
+        # between the beats, which nothing else in the bar puts a hit on
+        sixteenths = [n for n in part.notes
+                      if last <= n.start < last + BAR_LEN
+                      and round((n.start - last) % 0.5, 4) not in (0.0,)]
+        self.assertEqual(sixteenths, [], "the last bar still fills")
 
     def test_a_bar_that_is_not_a_section_end_keeps_its_backbeat(self):
         part = drum_part((0.45, 0.85))

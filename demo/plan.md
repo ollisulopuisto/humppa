@@ -6,12 +6,12 @@
 
 ## Sections
 
-| section | bars | energy | rhythm driver | texture |
-| --- | --- | --- | --- | --- |
-| A | 1-4 | 0.45 | guitar | keys |
-| B | 5-8 | 0.85 | guitar | keys |
-| A | 9-12 | 0.60 | guitar | keys |
-| C | 13-16 | 0.85 | guitar | keys |
+| section | state | bars | energy | rhythm driver | texture | fill |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | main | 1-4 | 0.45 | guitar | keys | last bar |
+| B | main | 5-8 | 0.85 | guitar | keys | last bar |
+| A | main | 9-12 | 0.60 | guitar | keys | last bar |
+| B | ending | 13-16 | 0.85 | guitar | keys | - |
 
 ## Chords
 
@@ -29,10 +29,10 @@
 | 10 | F | A |
 | 11 | Dm | A |
 | 12 | Am | A |
-| 13 | Am | C |
-| 14 | G | C |
-| 15 | Dm | C |
-| 16 | Em | C |
+| 13 | Am | B |
+| 14 | G | B |
+| 15 | Dm | B |
+| 16 | Em | B |
 
 ## Why
 
@@ -41,14 +41,14 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | where | what | why | decided by |
 | --- | --- | --- | --- |
 | the arrangement | A minor | the line's notes weigh toward it (confidence 0.96) | rules |
-| section A (bars 1-4) | 4 bars at energy 0.45 | four bars, the length the line repeats in; it opens at 0.45 and states the material | rules |
-| section B (bars 5-8) | 4 bars at energy 0.85 | four bars, the length the line repeats in; it lifts to 0.85, which is where the arrangement opens up | rules |
-| section A (bars 9-12) | 4 bars at energy 0.60 | four bars, the length the line repeats in; it settles back to 0.60 after a lift | rules |
-| section C (bars 13-16) | 4 bars at energy 0.85 | four bars, the length the line repeats in; it lifts to 0.85, which is where the arrangement opens up | rules |
+| section A (bars 1-4) | main, 4 bars at energy 0.45, fill on its last bar | phrase A of 4 bars, the first; its last bar is the transition into the next phrase | rules |
+| section B (bars 5-8) | main, 4 bars at energy 0.85, fill on its last bar | phrase B of 4 bars, number 2; its last bar is the transition into the next phrase | rules |
+| section A (bars 9-12) | main, 4 bars at energy 0.60, fill on its last bar | phrase A of 4 bars, number 3; its last bar is the transition into the next phrase | rules |
+| section B (bars 13-16) | ending, 4 bars at energy 0.85 | the last phrase of the piece, so nothing builds out of it: no fill on its last bar | rules |
 | section A (bars 1-4) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
 | section B (bars 5-8) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
 | section A (bars 9-12) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
-| section C (bars 13-16) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
+| section B (bars 13-16) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
 | bar 1 | Am | it holds 4 of the bar's 5 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
 | bar 2 | F | it holds 3 of the bar's 3 melody notes, Am holds 2 | rules |
 | bar 3 | Dm | it holds 3 of the bar's 5 melody notes, Am7 holds 4, but it keeps the bar's longest note, which Am7 drops | rules |

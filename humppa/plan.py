@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import decisions as decisionsmod
+from . import form as formmod
 from .decisions import Decision
 from .harmony import Chord
 
@@ -29,6 +30,8 @@ class Section:
     driver: str = "guitar"      # who plays rhythm; the other holds texture
     why: str = ""               # why this block is this long and this loud
     driver_why: str = ""        # why this part drives and the other holds
+    state: str = "main"         # intro | main | break | ending
+    fill: bool = False          # the last bar is where the fill goes
 
     @property
     def end_bar(self) -> int:
@@ -104,7 +107,21 @@ class Plan:
         return [d for d in self.decisions if d.kind != decisionsmod.NOTE]
 
 
-def build_sections(bars: int) -> list[Section]:
+def build_sections(bars: int, line=None, bar_len: float = 4.0) -> list[Section]:
+    """The sections of the arrangement, read from the line when there is one.
+
+    Without a line there is nothing to read a form from, and the grid stands:
+    four-bar blocks with an energy per block. With a line, `form` names the
+    phrases, the states and the bar the fill goes on.
+    """
+    if line is None:
+        return _grid_sections(bars)
+    return [Section(f.label, f.start_bar, f.bars, f.energy, "guitar",
+                    why=f.why, state=f.state, fill=f.fill)
+            for f in formmod.build_form(line, bars, bar_len)]
+
+
+def _grid_sections(bars: int) -> list[Section]:
     if bars <= 4:
         return [Section("A", 0, bars, 0.45, "guitar",
                         why=f"the line is {bars} bar(s), too short to split")]
@@ -132,4 +149,10 @@ def build_sections(bars: int) -> list[Section]:
                               energy, "guitar", why=why))
         bar += size
         index += 1
+    # the grid has no phrases to read, so every block but the last leads into
+    # the next one and takes the fill on its last bar
+    for block in blocks[:-1]:
+        block.fill = True
+    if blocks:
+        blocks[-1].state = "ending" if len(blocks) > 1 else "main"
     return blocks
