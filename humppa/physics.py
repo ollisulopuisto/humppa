@@ -56,17 +56,27 @@ def apply(notes: list[Note], instrument: Instrument, bpm: float) -> list[Note]:
                 if len(keep) < instrument.polyphony:
                     keep.append(pitch)
             pitches = sorted(keep[:instrument.polyphony])
-        available = {n.pitch: n for n in group}
+        available: dict[int, Note] = {}
+        for n in group:
+            available.setdefault(n.pitch, n)      # first wins, as min() would
         for pitch in pitches:
-            source = min(group, key=lambda n: abs(n.pitch - pitch))
+            # the note already at this pitch is the nearest one, when there is
+            # one; only a folded or dropped pitch needs the search
+            source = available.get(pitch) or min(group, key=lambda n: abs(n.pitch - pitch))
             same = source.pitch == pitch
+            velocity = instrument.vel(source.velocity)
+            if same and velocity == source.velocity:
+                # nothing about this note changes, so keep the one we were given
+                # rather than building an identical copy
+                kept.append(source)
+                continue
             kept.append(Note(
                 pitch=pitch, start=source.start, dur=source.dur,
                 string=source.string if same else -1,
                 fret=source.fret if same else -1,
                 finger=source.finger if same else -1,
                 position=source.position if same else -1,
-                velocity=instrument.vel(source.velocity),
+                velocity=velocity,
                 role=source.role, source=source.source))
 
     kept.sort(key=lambda n: (n.start, n.pitch))
