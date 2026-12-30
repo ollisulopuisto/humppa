@@ -18,10 +18,15 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from humppa import cli, meter, smf
+from humppa import fretboard as fb
 
 KICK, SNARE, HAT = 36, 38, 42
 NEAR = 0.05     # the kit sits a hair off the grid, by design
 BARS = 8
+
+
+def fb_note(pitch, start, dur, velocity=96):
+    return fb.Note(pitch=pitch, start=start, dur=dur, velocity=velocity)
 
 
 def write_line(path, bar_len, signature, bars=BARS):
@@ -50,6 +55,27 @@ class Metre(unittest.TestCase):
     def in_bar(self, track, bar, bar_len):
         return [n for n in track.notes
                 if bar * bar_len - 1e-6 <= n.start < (bar + 1) * bar_len - 1e-6]
+
+    def test_pulses_are_the_denominators_beat_not_always_a_quarter(self):
+        """3/2 is three half notes, so its pulses are 0, 2 and 4 quarter notes."""
+        self.assertEqual(meter.pulses(6.0, 3, 2), [0.0, 2.0, 4.0])
+        self.assertEqual(meter.pulses(1.5, 6, 16), [0.0, 0.25, 0.5, 0.75, 1.0, 1.25])
+        self.assertEqual(meter.pulses(4.5, 9, 8), [0.0, 1.5, 3.0])
+        self.assertEqual(meter.pulses(6.0, 12, 8), [0.0, 1.5, 3.0, 4.5])
+
+    def test_the_band_path_is_metre_aware_too(self):
+        """The device's band button goes through arrange_band, not the file path."""
+        from humppa import band as bandmod
+        line = [fb_note(pitch=69 + index % 3, start=bar * 4.5 + index, dur=0.5)
+                for bar in range(8) for index in range(3)]
+        arranged = bandmod.arrange_band(line, 104.0, 4.5, 8, metre=(9, 8))
+        drums = arranged.parts["drums"].part.notes
+        for bar in range(1, 7):
+            inside = [n for n in drums
+                      if bar * 4.5 - 1e-6 <= n.start < (bar + 1) * 4.5 - 1e-6]
+            kicks = [n.start - bar * 4.5 for n in inside if n.pitch == KICK]
+            self.assertTrue(any(abs(beat - 3.0) < NEAR for beat in kicks),
+                            f"bar {bar + 1}: 9/8 has no kick on its third pulse ({kicks})")
 
     def test_the_pulses_of_each_metre(self):
         self.assertEqual(meter.pulses(4.0, 4, 4), [0.0, 1.0, 2.0, 3.0])
