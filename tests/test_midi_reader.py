@@ -100,3 +100,23 @@ class ReaderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MetaEventTest(ReaderTest):
+    def test_a_tempo_of_zero_is_refused_not_divided_by(self):
+        """usec=0 means 60000000/0: a tempo nobody can play, and a crash."""
+        body = b"\x00\xff\x51\x03\x00\x00\x00\x00\xff\x2f\x00"
+        with self.assertRaises(ValueError) as caught:
+            self.read(header() + track(body))
+        self.assertIn("tempo", str(caught.exception).lower())
+
+    def test_a_meta_event_with_nothing_after_it_is_refused(self):
+        """A bare 0xFF at the end of a track has no type byte to read."""
+        body = b"\x00\xff"
+        with self.assertRaises(ValueError):
+            self.read(header() + track(body))
+
+    def test_a_meta_event_whose_length_runs_past_the_track_is_refused(self):
+        body = b"\x00\xff\x51\x03\x07\xa1"
+        with self.assertRaises(ValueError):
+            self.read(header() + track(body))
