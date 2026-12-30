@@ -40,10 +40,10 @@ WORDS = {
     "open_hat": ("open hat", "openhat", "oh", "open hh", "open"),
     "ride": ("ride", "rd"),
     "crash": ("crash", "cr", "china", "splash"),
-    "low_tom": ("low tom", "lowtom", "tom 1", "tom1", "lt"),
-    "mid_tom": ("mid tom", "midtom", "tom 2", "tom2", "mt"),
-    "high_tom": ("high tom", "hightom", "tom 3", "tom3", "ht", "tom"),
-    "floor_tom": ("floor tom", "floortom", "floor", "ft"),
+    "low_tom": ("low tom", "tom low", "lowtom", "tom 1", "tom1", "lt"),
+    "mid_tom": ("mid tom", "tom mid", "midtom", "tom 2", "tom2", "mt"),
+    "high_tom": ("high tom", "tom high", "hightom", "tom 3", "tom3", "ht", "tom"),
+    "floor_tom": ("floor tom", "tom floor", "floortom", "floor", "ft"),
     "clap": ("clap", "cp", "snap"),
 }
 
@@ -104,7 +104,7 @@ def _read(path: str) -> DrumMap:
     roles: dict[str, int] = {}
     for role, note in raw.items():
         if role not in ROLES:
-            continue
+            raise ValueError(f"{path}: unknown drum role {role!r}")
         roles[role] = _clean_note(path, role, note)
     if not roles:
         raise ValueError(f"{path}: no drum roles in this map")
@@ -144,6 +144,8 @@ def load(name_or_path: str) -> DrumMap:
 
 
 def save(drum_map: DrumMap, path: str) -> str:
+    for role, note in drum_map.roles.items():
+        _clean_note(path, role, note)
     folder = os.path.dirname(os.path.abspath(path))
     os.makedirs(folder, exist_ok=True)
     with open(path, "w") as handle:
@@ -153,26 +155,32 @@ def save(drum_map: DrumMap, path: str) -> str:
 
 
 def _words(text: str) -> str:
-    return " ".join(str(text).lower().replace("_", " ").replace("-", " ").split())
+    cleaned = str(text).lower()
+    for ch in "_-()[]{},.;:/\\":
+        cleaned = cleaned.replace(ch, " ")
+    return " ".join(cleaned.split())
 
 
 def match_pad(name: str) -> str | None:
     """The role a pad name belongs to, or None when it says nothing clear.
 
     Longest word first, so "open hat" is an open hat and not a hat, and "floor
-    tom" is a floor tom and not a tom.
+    tom" is a floor tom and not a tom. Ties go to the earlier match in the name.
     """
     text = _words(name)
     if not text:
         return None
-    best: tuple[int, str] | None = None
+    padded = f" {text} "
+    best: tuple[int, int, str] | None = None
     for role, words in WORDS.items():
         for word in words:
-            if word == text or text.startswith(word + " ") or text.endswith(" " + word) \
-                    or f" {word} " in f" {text} ":
-                if best is None or len(word) > best[0]:
-                    best = (len(word), role)
-    return best[1] if best else None
+            needle = f" {word} "
+            pos = padded.find(needle)
+            if pos >= 0:
+                score = (len(word), -pos, role)
+                if best is None or score > best:
+                    best = score
+    return best[2] if best else None
 
 
 def from_pad_names(names: list[str], name: str = "from the rack") -> tuple[DrumMap, list[str]]:
@@ -186,6 +194,10 @@ def from_pad_names(names: list[str], name: str = "from the rack") -> tuple[DrumM
     unmatched: list[str] = []
     for offset, pad in enumerate(names):
         note = 36 + offset          # the rack's first pad, C1, in GM numbers
+        if note > 127:
+            if str(pad).strip():
+                unmatched.append(f"{pad} (pad {offset + 1}, note {note} out of range)")
+            continue
         role = match_pad(pad)
         if role is None:
             if str(pad).strip():

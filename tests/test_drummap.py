@@ -163,8 +163,10 @@ class PadNameTest(unittest.TestCase):
         for name, role in (("Kick 808", "kick"), ("BD", "kick"),
                            ("Snare Tight", "snare"), ("Closed Hat", "hat"),
                            ("Open Hat", "open_hat"), ("OH", "open_hat"),
+                           ("Hat (Open)", "open_hat"),
                            ("Floor Tom", "floor_tom"), ("Ride 2", "ride"),
                            ("Crash Cymbal", "crash"), ("Tom 2", "mid_tom"),
+                           ("Tom Low", "low_tom"), ("Tom Mid", "mid_tom"),
                            ("Hi-Hat", "hat")):
             self.assertEqual(drummap.match_pad(name), role, name)
 
@@ -184,6 +186,27 @@ class PadNameTest(unittest.TestCase):
     def test_a_rack_with_nothing_recognisable_is_refused(self):
         with self.assertRaises(ValueError):
             drummap.from_pad_names(["Bongo", "Shaker"])
+
+    def test_save_refuses_invalid_notes(self):
+        folder = tempfile.mkdtemp()
+        bad = drummap.DrumMap("bad", {"kick": 200}, "out of range")
+        with self.assertRaises(ValueError):
+            drummap.save(bad, os.path.join(folder, "bad.json"))
+
+    def test_unknown_role_in_file_is_refused(self):
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "typo.json")
+        with open(path, "w") as handle:
+            json.dump({"name": "typo", "roles": {"kikc": 36}}, handle)
+        with self.assertRaises(ValueError):
+            drummap.load(path)
+
+    def test_pads_above_midi_127_are_reported_unmatched(self):
+        pads = ["Kick"] + [""] * 91 + ["Snare"]  # Snare at offset 92 -> note 128
+        built, unmatched = drummap.from_pad_names(pads)
+        self.assertEqual(built.note_for("kick"), 36)
+        self.assertEqual(built.note_for("snare"), drummap.GM_ROLES["snare"])
+        self.assertTrue(any("out of range" in item for item in unmatched), unmatched)
 
 
 class CommandLineTest(unittest.TestCase):
