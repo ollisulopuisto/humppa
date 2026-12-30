@@ -153,7 +153,7 @@ class ContrastTest(unittest.TestCase):
                           f"pitch {note.pitch} has no row of its own")
         rows = list(drums.get_yticks())
         self.assertEqual(len(set(rows)), len(rows), "two drums share a row height")
-        self.assertGreaterEqual(min(b - a for a, b in zip(rows, rows[1:])), 1.0,
+        self.assertGreaterEqual(min(b - a for a, b in zip(rows, rows[1:], strict=False)), 1.0,
                                 "the drum labels are drawn closer than a line height")
         # a hit has to land on the row its name is beside
         for patch in drums.patches:

@@ -43,7 +43,7 @@ class MapTest(unittest.TestCase):
         gm_part = drum_part()
         up_part = drum_part(shifted)
         self.assertEqual(len(gm_part.notes), len(up_part.notes))
-        for before, after in zip(gm_part.notes, up_part.notes):
+        for before, after in zip(gm_part.notes, up_part.notes, strict=False):
             self.assertEqual(after.pitch, before.pitch + 12)
             self.assertEqual((after.start, after.dur), (before.start, before.dur))
 

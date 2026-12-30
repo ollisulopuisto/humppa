@@ -61,7 +61,7 @@ def _distance(a: list[float], b: list[float]) -> float:
     total = sum(a) + sum(b)
     if total <= 0:
         return 0.0
-    return sum(abs(x - y) for x, y in zip(a, b)) / total
+    return sum(abs(x - y) for x, y in zip(a, b, strict=False)) / total
 
 
 def _hann(index: int, width: int) -> float:
@@ -132,7 +132,7 @@ def _similarity(a: list[float], b: list[float]) -> float:
     total = sum(a) + sum(b)
     if total <= 0:
         return 1.0
-    return 1.0 - sum(abs(x - y) for x, y in zip(a, b)) / total
+    return 1.0 - sum(abs(x - y) for x, y in zip(a, b, strict=False)) / total
 
 
 def _phrase_vector(vectors: list[list[float]], start: int, bars: int) -> list[float]:

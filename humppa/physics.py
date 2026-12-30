@@ -169,7 +169,7 @@ def check(notes: list[Note], instrument: Instrument, bpm: float) -> list[str]:
                             f"{max(pitches) - min(pitches)} semitone stretch is wider "
                             f"than one hand ({instrument.span})")
 
-    for previous, note in zip(ordered, ordered[1:]):
+    for previous, note in zip(ordered, ordered[1:], strict=False):
         if abs(note.start - previous.start) < EPS:
             continue                       # same chord, not two events
         if instrument.mono and note.start < previous.end - EPS:

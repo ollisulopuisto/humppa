@@ -92,7 +92,7 @@ def _take(space: Space, notes: list[int], start: float, dur: float,
           centre: int | None = None, need: int = 2, hi: int = 96) -> list[int]:
     """Keep the notes of a voicing that are not sitting on top of someone else."""
     kept = []
-    for pitch, gap in zip(notes, space.gaps(notes, start, dur)):
+    for pitch, gap in zip(notes, space.gaps(notes, start, dur), strict=False):
         if gap < 1:
             moved = pitch + 12
             if moved <= hi and space.gaps([moved], start, dur)[0] >= 1:
@@ -164,7 +164,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
             previous_pitch = pitch
 
     placements = positions.plan([(e[0], e[1], e[2]) for e in events], BASS, plan.bpm)
-    for event, placement in zip(events, placements):
+    for event, placement in zip(events, placements, strict=False):
         if placement is None:
             log.append(f"bar {int(event[0] // plan.bar_len) + 1} beat "
                        f"{event[0] % plan.bar_len:g}: nothing playable for the "

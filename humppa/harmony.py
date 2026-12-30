@@ -89,7 +89,7 @@ def detect_key(line: list[RawNote]) -> tuple[int, str, float]:
             rotated = [profile[(pc - tonic) % 12] for pc in range(12)]
             mu_p = sum(rotated) / 12
             mu_h = 1 / 12
-            num = sum((h - mu_h) * (p - mu_p) for h, p in zip(hist, rotated))
+            num = sum((h - mu_h) * (p - mu_p) for h, p in zip(hist, rotated, strict=False))
             den = (sum((h - mu_h) ** 2 for h in hist) ** 0.5) * \
                   (sum((p - mu_p) ** 2 for p in rotated) ** 0.5)
             score = num / den if den else 0.0

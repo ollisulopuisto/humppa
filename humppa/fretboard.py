@@ -96,7 +96,7 @@ class Fretboard:
                     gap_beats: float, bpm: float) -> list[Candidate] | None:
         """A stopped chord: same window for every note, barres allowed."""
         best_shape = None
-        for string, interval in zip(strings, intervals):
+        for string, interval in zip(strings, intervals, strict=False):
             pass
         for start_string in self.strings():
             shape = []
@@ -115,7 +115,7 @@ class Fretboard:
             frets = [f for _, f in shape if f > 0]
             if not frets:
                 cands = [Candidate("", root + iv, s, 0, 0, state.position, 0, 0.0)
-                         for (s, f), iv in zip(shape, intervals)]
+                         for (s, f), iv in zip(shape, intervals, strict=False)]
             else:
                 lo, hi = min(frets), max(frets)
                 if hi - lo > self.span:
@@ -128,7 +128,7 @@ class Fretboard:
                 if shift > budget:
                     continue
                 cands = []
-                for (s, f), iv in zip(shape, intervals):
+                for (s, f), iv in zip(shape, intervals, strict=False):
                     finger = 0 if f == 0 else self.finger_for(f, position)
                     cands.append(Candidate("", root + iv, s, f, finger, position,
                                            shift, shift * 2.0))
@@ -272,7 +272,7 @@ def validate(board: Fretboard, notes: list[Note], bpm: float) -> list[str]:
     # it from the whole part for every pair made this check quadratic.
     active: list[Note] = []
     cursor = 0
-    for prev, nxt in zip(ordered, ordered[1:]):
+    for prev, nxt in zip(ordered, ordered[1:], strict=False):
         while cursor < len(ordered) and ordered[cursor].start < nxt.start:
             active.append(ordered[cursor])
             cursor += 1

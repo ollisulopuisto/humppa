@@ -48,7 +48,7 @@ class PhraseTest(unittest.TestCase):
         found = form.phrases(line, 16, BAR)
         self.assertEqual(found[0].start_bar, 0)
         self.assertEqual(found[-1].end_bar, 16)
-        for earlier, later in zip(found, found[1:]):
+        for earlier, later in zip(found, found[1:], strict=False):
             self.assertEqual(earlier.end_bar, later.start_bar)
         for part in found:
             self.assertGreaterEqual(part.bars, 2, "a one-bar phrase is a stutter")

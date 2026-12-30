@@ -253,7 +253,7 @@ def melody_line(midi: MidiFile) -> list[RawNote]:
         line.append(RawNote(pitch=n.pitch, start=n.start, dur=n.dur,
                             velocity=n.velocity, channel=n.channel))
     line.sort(key=lambda n: n.start)
-    for a, b in zip(line, line[1:]):
+    for a, b in zip(line, line[1:], strict=False):
         if a.start + a.dur > b.start:
             a.dur = max(0.05, b.start - a.start)
     return line

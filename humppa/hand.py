@@ -224,7 +224,7 @@ def validate(notes: list[Note], bpm: float) -> list[str]:
                 problems.append(f"beat {b.start:g}: finger {a.finger} is already "
                                 f"holding {pitch_name(a.pitch)}")
 
-    for prev, nxt in zip(ordered, ordered[1:]):
+    for prev, nxt in zip(ordered, ordered[1:], strict=False):
         if nxt.fret == 0:
             continue
         ringing = [n for n in ordered

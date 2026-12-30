@@ -59,7 +59,7 @@ class PlanReasonTest(unittest.TestCase):
     def test_every_section_says_its_length_and_its_level(self):
         sections = self.kinds("section")
         self.assertEqual(len(sections), len(self.plan.sections))
-        for decision, section in zip(sections, self.plan.sections):
+        for decision, section in zip(sections, self.plan.sections, strict=False):
             self.assertIn(f"{section.bars} bars", decision.choice)
             self.assertIn(f"{section.energy:.2f}", decision.choice)
             self.assertTrue(decision.why, "a section with no reason")

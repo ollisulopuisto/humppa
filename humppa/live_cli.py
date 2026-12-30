@@ -213,7 +213,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
                    "parts": [{"role": role, "instrument": arranged.parts[role].instrument.name,
                               "notes": len(arranged.parts[role].part.notes),
                               "track": track + 1, "slot": args.slot}
-                             for role, track in zip(roles, targets)],
+                             for role, track in zip(roles, targets, strict=False)],
                    "clashes": [f.render() for f in arranged.findings],
                    "chords": [c.name() for c in arranged.plan.chords]}
         if args.json:
@@ -242,7 +242,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
         return 1
 
     written = []
-    for role, track in zip(roles, targets):
+    for role, track in zip(roles, targets, strict=False):
         if args.overwrite:
             names = live.clip_names(track)
             if slot < len(names) and names[slot]:
