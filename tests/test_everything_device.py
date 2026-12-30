@@ -107,7 +107,8 @@ class EverythingDevice(unittest.TestCase):
             env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         said = " ".join(str(part) for item in json.loads(result.stdout) for part in item)
-        self.assertIn("ready", said)
+        self.assertIn("humppa: band", said,
+                      "opening the set says nothing about the tool or the next step")
 
     def test_changing_the_interpreter_field_is_not_ignored(self):
         """A field that looks editable and does nothing is the worst kind."""
@@ -151,6 +152,70 @@ class EverythingDevice(unittest.TestCase):
         self.assertNotIn("--progression", built["args"])
         self.assertIn("--harmonize", built["args"])
         self.assertIn("1:1,2:2", built["args"])
+
+    def test_the_advice_names_the_first_thing_that_would_stop_a_press(self):
+        built = self.command({"tool": "ableton: drums", "humppa": "~/h",
+                              "ableton": "", "uv": "uv"})
+        # commandFor refuses it, and the advice says the same thing in words
+        self.assertIn("error", built)
+        script = ("const m = require('./device/everything.js');"
+                  "process.stdout.write(m.advice({tool: 'ableton: drums', "
+                  "humppa: '~/h', ableton: '', imagine: ''}));")
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+            env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        self.assertIn("ableton", result.stdout)
+        self.assertIn("folder", result.stdout)
+
+    def test_the_advice_says_what_the_press_will_do_once_nothing_is_missing(self):
+        script = ("const m = require('./device/everything.js');"
+                  "process.stdout.write(JSON.stringify(m.TOOLS.map((t) => "
+                  "m.advice({tool: t, humppa: '~/h', ableton: '~/a', imagine: '~/m'}))));")
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+            env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        said = json.loads(result.stdout)
+        self.assertEqual(len(said), 8)
+        for line in said:
+            self.assertIn("WRITE", line)
+            self.assertNotIn("set the", line)
+
+    def test_the_help_button_asks_the_panel_what_to_do_next(self):
+        script = ("const maxAPI = require('max-api'); require('./device/everything.js');"
+                  "maxAPI.handlers.help();"
+                  "process.stdout.write(JSON.stringify(maxAPI.out));")
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+            env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        said = " ".join(str(part) for item in json.loads(result.stdout) for part in item)
+        self.assertIn("humppa", said)
+        self.assertTrue("WRITE" in said or "folder" in said, said)
+
+    def test_the_humppa_device_names_a_folder_without_the_package_in_it(self):
+        """The first-run failure is a folder that does not hold humppa/."""
+        script = ("const m = require('./device/band.js');"
+                  "process.stdout.write(m.advice()); process.exit(0);")
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+            env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        self.assertIn("no humppa/", result.stdout)
+
+    def test_the_quick_start_is_in_the_repository_and_linked_from_the_readme(self):
+        guide = os.path.join(ROOT, "docs", "quick-start.md")
+        self.assertTrue(os.path.exists(guide), "no docs/quick-start.md")
+        with open(guide) as handle:
+            text = handle.read()
+        self.assertIn("WRITE", text)
+        self.assertIn("help", text)
+        self.assertIn("docs/quick-start.md", _read("README.md"))
 
     def test_the_device_container_carries_the_panel(self):
         """The .amxd is built by make_device.py; it has to be the panel, not a stub."""
