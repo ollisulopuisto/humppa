@@ -13,6 +13,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from humppa import render
 
 
+def _have_matplotlib():
+    try:
+        import matplotlib  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 class ContrastTest(unittest.TestCase):
     def test_every_text_colour_is_readable_on_its_background(self):
         for name, (ink, paper) in render.INK.items():
@@ -26,6 +34,7 @@ class ContrastTest(unittest.TestCase):
         self.assertAlmostEqual(render.contrast_ratio("#ffffff", "#ffffff"), 1.0, 2)
         self.assertAlmostEqual(render.contrast_ratio("#767676", "#ffffff"), 4.54, 1)
 
+    @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
     def test_the_picture_still_draws(self):
         import tempfile
         from humppa import cli, smf

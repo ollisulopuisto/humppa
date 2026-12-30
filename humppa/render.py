@@ -1,10 +1,11 @@
-"""Pictures and a plan sheet."""
-from __future__ import annotations
+"""Pictures and a plan sheet.
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
+The plan sheet is plain text and needs nothing. The piano roll needs
+matplotlib, so it is imported where the picture is drawn rather than at the top
+of the module: arranging a MIDI file must work on a machine that has only
+Python, and the README says so.
+"""
+from __future__ import annotations
 
 from . import fretboard as fb
 from .harmony import PC_NAMES
@@ -56,6 +57,11 @@ DRUM_NAMES = {36: "kick", 38: "snare", 42: "hat", 46: "open hat", 49: "crash",
 
 def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                line_label: str = "your line") -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+
     bars = plan.bars
     fig, axes = plt.subplots(len(LANES), 1, figsize=(15, 9.5), sharex=True,
                              gridspec_kw={"height_ratios": [h for _, _, h in LANES]})
