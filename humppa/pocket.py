@@ -18,8 +18,13 @@ FLAM = 1 / 16                  # closer than this but not on it is a flam
 
 
 def score(kicks: list[float], bass: list[float]) -> float:
-    """0 to 1: how much of the kick drum is in the pocket."""
-    if not kicks:
+    """0 to 1: how much of the kick drum is in the pocket.
+
+    A part with no bass has no pocket to be in: every kick would otherwise
+    count as an answer to a bass line that is not there, and a drums-only part
+    would claim half agreement with silence.
+    """
+    if not kicks or not bass:
         return 0.0
     shared = answers = flams = 0
     for kick in kicks:

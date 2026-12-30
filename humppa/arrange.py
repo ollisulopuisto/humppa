@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import random
 
-from . import collisions, drummap, feel, harmony, physics
+from . import collisions, drummap, feel, harmony, instruments, physics
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -114,7 +114,17 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                 chosen_style.note)
 
     if instrument.model == "drums":
-        part = partsmod.drums_part(plan, chosen_style, drum_map or drummap.GM)
+        # the drums are written against the bass, and the device arranges one
+        # role per button press: the bass is written here too, rules only, so
+        # the drums button and the band button write the same part
+        bass_space = Space()
+        bass_space.add("source", line)
+        bass_part, _ = partsmod.bass_part(plan, None, random.Random(seed), bass_space,
+                                          style_for("electric-bass", None))
+        bass_part.notes = physics.apply(bass_part.notes,
+                                        instruments.INSTRUMENTS["electric-bass"], bpm)
+        part = partsmod.drums_part(plan, chosen_style, drum_map or drummap.GM,
+                                   bass=bass_part.notes)
     elif instrument.model == "percussion":
         part = partsmod.perc_part(plan, space, chosen_style, rng)
     elif instrument.model == "fretboard":
