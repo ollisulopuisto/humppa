@@ -43,27 +43,27 @@ class Groove(unittest.TestCase):
     def test_the_kick_lands_on_a_bass_note_the_grid_does_not_have(self):
         # rock kicks on one and three; the bass plays on four, and the kick
         # follows the bass rather than the pattern
-        plan, part = drum_part([bass_note(0.0), bass_note(3.0)])
+        _plan, part = drum_part([bass_note(0.0), bass_note(3.0)])
         self.assertIn(3.0, kicks(part))
 
     def test_the_kick_is_not_doubled_where_the_bass_already_has_one(self):
-        plan, part = drum_part([bass_note(0.0), bass_note(2.0)])
+        _plan, part = drum_part([bass_note(0.0), bass_note(2.0)])
         self.assertEqual(kicks(part).count(0.0), 1)
         self.assertEqual(len(kicks(part)), len(set(kicks(part))))
 
     def test_a_syncopated_answer_goes_where_the_bass_leaves_a_gap(self):
         # the bass is silent on the and of two, so that is where the drums can
         # answer; on the and of three the bass plays, so they do not
-        plan, part = drum_part([bass_note(0.0), bass_note(3.5)])
+        _plan, part = drum_part([bass_note(0.0), bass_note(3.5)])
         self.assertIn(1.5, kicks(part))
         self.assertNotIn(2.5, kicks(part))
 
     def test_a_quiet_section_gets_no_answers(self):
-        plan, part = drum_part([bass_note(0.0), bass_note(3.5)], energy=0.4)
+        _plan, part = drum_part([bass_note(0.0), bass_note(3.5)], energy=0.4)
         self.assertNotIn(1.5, kicks(part))
 
     def test_the_part_says_which_rule_put_a_kick_there(self):
-        plan, part = drum_part([bass_note(0.0), bass_note(3.0)])
+        plan, _part = drum_part([bass_note(0.0), bass_note(3.0)])
         groove = [d for d in plan.decisions if d.kind == "groove"]
         self.assertTrue(groove)
         self.assertTrue(any("bass" in d.why for d in groove), [d.why for d in groove])

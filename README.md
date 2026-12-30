@@ -158,6 +158,26 @@ The physics is data in `humppa/instruments.py` and enforcement in
 `humppa/physics.py`: `apply` fixes a part, `check` verifies a finished one from
 scratch. Fretboard instruments get a second check, the hand model below.
 
+## Groove and pocket
+
+The drums are written against the bass, not against the bar grid. The kick
+lands on the bass notes that fall on a beat, so it follows a line that plays
+somewhere the pattern does not. In a loud section the drums answer once per bar
+in the first gap the bass leaves, and stay out of the way where the bass is
+playing. Quiet sections get no answers: a sparse part answers nothing.
+
+Pocket is scored rather than argued about. A kick that lands on a bass note is
+worth one, a kick in a gap the bass left is worth a half, and a kick a hair off
+a bass note is a flam and worth less than nothing. The plan sheet prints the
+number and what it is made of:
+
+```
+| the drums and the bass | 0.91 | pocket 0.91: the kick and the bass are the same player | rules |
+```
+
+The rule that placed a hit says so in the same sheet, bar by bar, next to the
+reason for every chord.
+
 ## Drum maps
 
 A drum kit has no pitch: the same kick is 36 in General MIDI, something else in

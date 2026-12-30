@@ -39,8 +39,9 @@ class ArrangeBandTest(unittest.TestCase):
         """The band is one arrangement, whether it goes to a file or to Live."""
         arranged = bandmod.arrange_band(demo_line(), 96.0, 4.0, 16, humanise=0.0)
         self.assertEqual([len(arranged.notes(role)) for role in bandmod.BAND],
-                         # the last bar of the piece no longer takes a fill
-                         [63, 170, 76, 211])
+                         # the last bar of the piece no longer takes a fill;
+                         # the drums now answer the bass in the loud bars
+                         [63, 170, 76, 218])
 
     def test_matches_the_band_the_file_command_writes(self):
         """The shipped demo is the reference: same notes, whichever way in."""

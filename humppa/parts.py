@@ -5,7 +5,7 @@ import random
 from dataclasses import dataclass, field
 
 from . import fretboard as fb
-from . import positions, voicing
+from . import pocket, positions, voicing
 
 # Drums are written as roles and the map decides the note, so the same part
 # plays into a GM kit or into a rack whose pads are somewhere else entirely.
@@ -19,6 +19,7 @@ from .plan import Plan
 from .space import Space
 from .styles import Style
 
+EPS = 1e-6
 SHAKER, TAMBOURINE = 70, 54
 
 
@@ -484,7 +485,56 @@ DRUM_PATTERNS = {
 }
 
 
-def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS) -> Part:
+def _follow_the_bass(plan: Plan, bar: int, bar_start: float, bar_len: float,
+                     kick_beats: list[float], bass: list[Note], hot: bool,
+                     fill_bar: bool) -> tuple[list[float], set[float]]:
+    """Put the kick on the bass, and the answers where the bass is not.
+
+    A kick on every downbeat of the bar is a grid. The kick drum and the bass
+    are the pair a listener feels, so the kick follows the bass line: it lands
+    on the bass notes that fall on a beat, and it answers in the first gap the
+    bass leaves, once per bar, and only when the section is loud enough to
+    carry an answer.
+    """
+    onsets = sorted(n.start - bar_start for n in bass
+                    if bar_start - EPS <= n.start < bar_start + bar_len - EPS)
+    out = list(kick_beats)
+    followed = 0
+    for onset in onsets:
+        if abs(onset - round(onset)) > pocket.SAME_MOMENT:
+            continue                  # an off-beat bass note is answered, not doubled
+        if any(abs(onset - beat) < pocket.SAME_MOMENT for beat in out):
+            continue                  # the pattern already has this one
+        if fill_bar and onset >= 3.0:
+            continue                  # the fill owns the last beat of a section
+        out.append(onset)
+        followed += 1
+    answer: float | None = None
+    if hot and not fill_bar:
+        for slot in (1.5, 2.5):
+            if slot >= bar_len:
+                continue
+            if any(abs(slot - beat) < pocket.SAME_MOMENT for beat in out):
+                continue
+            if any(abs(slot - onset) <= pocket.FLAM for onset in onsets):
+                continue              # the bass is there, so it is not a gap
+            answer = slot
+            break
+    if answer is not None:
+        out.append(answer)
+    if followed or answer is not None:
+        said = []
+        if followed:
+            said.append(f"kick on {followed} of the bass's own beats")
+        if answer is not None:
+            said.append(f"answer in the gap at beat {bar_start + answer:g}")
+        plan.decide("groove", f"the kick, bar {bar + 1}", ", ".join(said),
+                    "the kick follows the bass line, not the bar grid")
+    return out, ({answer} if answer is not None else set())
+
+
+def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
+               bass: list[Note] | None = None) -> Part:
     part = Part("Drums", "drums", channel=9, program=None, drum=True)
     kick, snare = drum_map.note_for("kick"), drum_map.note_for("snare")
     hat, ohat = drum_map.note_for("hat"), drum_map.note_for("open_hat")
@@ -511,9 +561,14 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS) -> Part:
             float(b) for b in primary_beats(beats_per_bar))
         snares = pattern["snare"] if beats_per_bar == 4 else tuple(
             float(b) for b in backbeat(beats_per_bar))
-        for beat in kicks + ((3.5,) if hot and style.slug == "rock" else ()):
+        kick_beats = list(kicks) + ([3.5] if hot and style.slug == "rock" else [])
+        answers: set[float] = set()
+        if bass is not None:
+            kick_beats, answers = _follow_the_bass(plan, bar, bar_start, plan.bar_len,
+                                                   kick_beats, bass, hot, last_bar)
+        for beat in kick_beats:
             part.notes.append(Note(pitch=kick, start=bar_start + beat, dur=0.25,
-                                   velocity=104))
+                                   velocity=92 if beat in answers else 104))
         fill_beats = tuple(3.0 + i * 0.25 for i in range(4)) if last_bar else ()
         for beat in snares:
             if any(abs(beat - fill) < 1e-6 for fill in fill_beats):
