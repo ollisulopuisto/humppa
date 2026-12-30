@@ -170,6 +170,128 @@ def patcher() -> dict:
     }}
 
 
+# ---------------------------------------------------------------- everything
+#
+# The second device is the same trick over three engines: humppa arranges, the
+# ableton tools generate chords and drums, imagine-music generates material.
+# Nothing of theirs is in here; the panel runs their own commands.
+
+EVERYTHING = "HumppaEverything"
+
+TOOLS = ["humppa: band", "humppa: strings", "humppa: organ",
+         "ableton: chords", "ableton: drums", "ableton: harmonize",
+         "ableton: reharmonize", "imagine: generate"]
+
+FIELDS = [
+    ("tool", "menu", TOOLS, TOOLS[0]),
+    ("source", "numbox", None, 1.0),
+    ("target", "numbox", None, 2.0),
+    ("slot", "numbox", None, 1.0),
+    ("key", "text", None, ""),
+    ("scale", "text", None, ""),
+    ("progression", "text", None, ""),
+    ("time-signature", "text", None, ""),
+    ("style", "text", None, ""),
+    ("humppa", "text", None, "~/Music/Ableton/User Library/humppa"),
+    ("ableton", "text", None, "~/Documents/koodi/ableton"),
+    ("imagine", "text", None, "~/Documents/koodi/midi-thinker"),
+    ("python", "text", None, "python3"),
+    ("uv", "text", None, "uv"),
+]
+
+
+def everything_patcher() -> dict:
+    boxes = [
+        _box("obj-title", "comment", [10.0, 8.0, 220.0, 18.0], [8.0, 6.0, 300.0, 18.0],
+             text="HUMPPA EVERYTHING", fontsize=13.0),
+    ]
+    lines = []
+    for index, (name, kind, items, value) in enumerate(FIELDS):
+        y = 32.0 + index * 24.0
+        boxes.append(_box(f"obj-{name}-label", "comment", [10.0, y, 90.0, 16.0],
+                          [8.0, y - 2.0, 90.0, 16.0], text=name))
+        rect = [104.0, y, 200.0, 20.0]
+        present = [100.0, y - 2.0, 210.0, 20.0]
+        if kind == "menu":
+            boxes.append(_box(f"obj-{name}", "live.menu", rect, present,
+                              parameter_enable=0, numoutlets=1, outlettype=[""],
+                              items=list(items)))
+        elif kind == "numbox":
+            boxes.append(_box(f"obj-{name}", "live.numbox", rect, present,
+                              parameter_enable=0, numoutlets=1, outlettype=[""],
+                              minimum=1.0, maximum=99.0, value=float(value)))
+        else:
+            boxes.append(_box(f"obj-{name}", "live.textedit", rect, present,
+                              parameter_enable=0, numoutlets=1, outlettype=[""],
+                              text=str(value)))
+        boxes.append(_box(f"obj-pre-{name}", "newobj", [330.0, y, 110.0, 18.0],
+                          text=f"prepend {name}"))
+        lines.append(_line(f"obj-{name}", f"obj-pre-{name}"))
+        lines.append(_line(f"obj-pre-{name}", "obj-node"))
+
+    y = 32.0 + len(FIELDS) * 24.0
+    boxes.extend([
+        _box("obj-write", "live.button", [10.0, y, 60.0, 20.0], [8.0, y, 60.0, 24.0],
+             parameter_enable=0, numoutlets=1, outlettype=[""]),
+        _box("obj-write-label", "comment", [80.0, y, 80.0, 16.0], [72.0, y + 4.0, 80.0, 16.0],
+             text="WRITE", fontsize=12.0),
+        _box("obj-refresh", "live.button", [170.0, y, 30.0, 20.0],
+             [168.0, y, 30.0, 24.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
+        _box("obj-refresh-label", "comment", [205.0, y, 60.0, 16.0],
+             [200.0, y + 4.0, 60.0, 16.0], text="refresh"),
+        _box("obj-status", "comment", [10.0, y + 30.0, 400.0, 16.0],
+             [8.0, y + 30.0, 300.0, 16.0], text="ready"),
+        _box("obj-pre-write", "newobj", [330.0, y, 90.0, 18.0], text="prepend write"),
+        _box("obj-pre-refresh", "newobj", [330.0, y + 24.0, 90.0, 18.0],
+             text="prepend refresh"),
+        _box("obj-pre-load", "newobj", [430.0, y + 24.0, 90.0, 18.0], text="prepend load"),
+        _box("obj-set", "newobj", [430.0, y, 70.0, 18.0], text="prepend set"),
+        _box("obj-this", "live.thisdevice", [10.0, y + 60.0, 90.0, 18.0],
+             numoutlets=1, outlettype=[""]),
+        _box("obj-node", "newobj", [330.0, y + 60.0, 220.0, 18.0],
+             text="node.script everything.js @autostart 1",
+             numinlets=1, numoutlets=2, outlettype=["", ""]),
+        _line("obj-write", "obj-pre-write"),
+        _line("obj-refresh", "obj-pre-refresh"),
+        _line("obj-this", "obj-pre-load"),
+        _line("obj-pre-write", "obj-node"),
+        _line("obj-pre-refresh", "obj-node"),
+        _line("obj-pre-load", "obj-node"),
+        _line("obj-node", "obj-set", outlet=0),
+        _line("obj-set", "obj-status"),
+    ])
+    return {"patcher": {
+        "fileversion": 1,
+        "appversion": {"major": 8, "minor": 6, "revision": 2,
+                       "architecture": "x64", "modernui": 1},
+        "classnamespace": "box",
+        "rect": [40.0, 40.0, 560.0, 480.0],
+        "openrect": [0.0, 0.0, 0.0, 0.0],
+        "bglocked": 0,
+        "openinpresentation": 1,
+        "default_fontsize": 12.0,
+        "default_fontface": 0,
+        "default_fontname": "Arial",
+        "gridonopen": 1,
+        "gridsize": [8.0, 8.0],
+        "gridsnaponopen": 1,
+        "objectsnaponopen": 1,
+        "statusbarvisible": 0,
+        "toolbarvisible": 1,
+        "boxanimatetime": 500,
+        "enablehscroll": 1,
+        "enablevscroll": 1,
+        "devicewidth": 320.0,
+        "deviceheight": y + 100.0,
+        "description": "One panel over humppa, the ableton tools and imagine-music.",
+        "digest": "",
+        "tags": "",
+        "style": "",
+        "boxes": boxes,
+        "lines": lines,
+    }}
+
+
 def _outer(tag: bytes, payload: bytes) -> bytes:
     return tag + struct.pack("<I", len(payload)) + payload
 
@@ -245,12 +367,13 @@ def verify(blob: bytes) -> str:
 
 
 def main() -> int:
-    text = json.dumps(patcher(), indent="\t", ensure_ascii=False).encode("utf-8")
-    (HERE / f"{NAME}.maxpat").write_bytes(text)
-    blob = device(text)
-    (HERE / f"{NAME}.amxd").write_bytes(blob)
-    print(f"wrote {NAME}.maxpat ({len(text)} bytes) and {NAME}.amxd ({len(blob)} bytes)")
-    print("verified:", verify(blob))
+    for name, build in ((NAME, patcher), (EVERYTHING, everything_patcher)):
+        text = json.dumps(build(), indent="\t", ensure_ascii=False).encode("utf-8")
+        (HERE / f"{name}.maxpat").write_bytes(text)
+        blob = device(text, name)
+        (HERE / f"{name}.amxd").write_bytes(blob)
+        print(f"wrote {name}.maxpat ({len(text)} bytes) and {name}.amxd ({len(blob)} bytes)")
+        print("verified:", verify(blob))
     return 0
 
 

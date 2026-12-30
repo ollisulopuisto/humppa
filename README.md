@@ -57,6 +57,27 @@ If the device does not open, the same panel is in `device/Humppa.maxpat`:
 make an empty Max MIDI Effect in Live, open its editor, File > Open the
 `.maxpat`, and save the device.
 
+### The everything device
+
+`device/HumppaEverything.amxd` is the same idea as a panel over three engines,
+because the three are separate programs rather than libraries to merge: humppa
+here, the ableton tools (chords, drums, harmonize, reharmonize) in their own
+repository, and imagine-music (Gemini plus pretty_midi) in its own. The panel
+arranges and generates nothing itself: it collects the choices, runs one tool's
+own command, and reports what came back in the status line.
+
+| tool | what it runs | where |
+| --- | --- | --- |
+| `humppa: band`, `humppa: strings`, `humppa: organ` | `python3 -m humppa live ...` | the humppa folder |
+| `ableton: chords`, `drums`, `harmonize`, `reharmonize` | `uv run ableton_ui.py ... --to-live` | the ableton tools folder |
+| `imagine: generate` | `uv run imagine-music.py --generate` | the imagine-music folder |
+
+Nothing of the other two repositories is bundled with this one: the panel calls
+their commands, so their dependencies stay theirs. `imagine: generate` needs that
+project's model key and writes a file rather than a clip, and the ableton tools
+need their own `uv sync` the first time. `device/make_device.py` builds both
+devices from their descriptions and verifies both containers.
+
 ## In Ableton, from a terminal
 
 It talks to [AbletonOSC](https://github.com/ideoforms/AbletonOSC), a remote
