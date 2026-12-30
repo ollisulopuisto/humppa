@@ -54,9 +54,12 @@ class Groove(unittest.TestCase):
     def test_a_syncopated_answer_goes_where_the_bass_leaves_a_gap(self):
         # the bass is silent on the and of two, so that is where the drums can
         # answer; on the and of three the bass plays, so they do not
+        # a loud bar now plays the busy pattern, which already has a kick on the
+        # and of two, so the answer takes the next gap the bass leaves rather
+        # than doubling a kick the pattern already has
         _plan, part = drum_part([bass_note(0.0), bass_note(3.5)])
-        self.assertIn(1.5, kicks(part))
-        self.assertNotIn(2.5, kicks(part))
+        self.assertIn(2.5, kicks(part))
+        self.assertEqual(kicks(part).count(1.5), 1)
 
     def test_a_quiet_section_gets_no_answers(self):
         _plan, part = drum_part([bass_note(0.0), bass_note(3.5)], energy=0.4)

@@ -11,23 +11,19 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import arrange, drummap
+from humppa import arrange, drummap, parts, styles
 from humppa import fretboard as fb
-from humppa import parts, styles
 from humppa.instruments import INSTRUMENTS
 from humppa.space import Space
 
 
 def line(bars=8):
     """Four quiet bars, then four loud ones, the shape the contrast is for."""
-    notes = []
-    for bar in range(bars):
-        loud = bar >= bars // 2
-        for step in range(8 if loud else 4):
-            notes.append(fb.Note(pitch=64 + (step % 4) * 2,
-                                 start=bar * 4.0 + step * (0.5 if loud else 1.0),
-                                 dur=0.4, velocity=112 if loud else 84))
-    return notes
+    return [fb.Note(pitch=64 + (step % 4) * 2,
+                    start=bar * 4.0 + step * (0.5 if bar >= bars // 2 else 1.0),
+                    dur=0.4, velocity=112 if bar >= bars // 2 else 84)
+            for bar in range(bars)
+            for step in range(8 if bar >= bars // 2 else 4)]
 
 
 class Fixture(unittest.TestCase):
@@ -70,7 +66,7 @@ class Drums(Fixture):
     def test_the_plan_says_the_kit_changed_pattern(self):
         self.drums()
         said = [d for d in self.plan.decisions
-                if d.kind == "groove" and "busy" in d.choice]
+                if d.kind == "contrast" and "busy" in d.choice]
         self.assertTrue(said, "the drums changed pattern and did not say so")
 
 
@@ -81,11 +77,11 @@ class Guitar(Fixture):
         return parts.guitar_part(self.plan, Space(), instrument, style,
                                  __import__("random").Random(7)).notes
 
-    def test_the_guitar_chugs_between_the_beats_in_a_loud_section(self):
-        """On the beat in the quiet bars, on the beat and off it in the loud ones."""
+    def test_the_guitar_pushes_the_beat_in_a_loud_section(self):
+        """On the beat in the quiet bars, on the beat and ahead of it when loud."""
         notes = self.guitar()
         loud = self.starts(notes, self.loud)
-        self.assertTrue([beat for beat in loud if abs(beat % 1.0 - 0.5) < 1e-6],
+        self.assertTrue([beat for beat in loud if abs(beat % 1.0) > 1e-6],
                         f"nothing off the beat in the loud bar: {loud}")
 
     def test_a_quiet_bar_stays_on_the_beat(self):
