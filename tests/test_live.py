@@ -79,10 +79,17 @@ class LiveRoundTrip(unittest.TestCase):
         code, text = run(["--role", "harmony", "--from-track", "1", "--to-track", "1",
                           "--overwrite"])
         self.assertEqual(code, 0, text)
-        self.assertTrue(wait_for(
-            lambda: self.live.tracks[0]["clips"][0]["notes"]
-            and self.live.tracks[0]["clips"][0]["notes"] != [tuple(n) for n in MELODY]),
-            "the clip was not replaced")
+
+        def replaced():
+            # overwriting deletes the clip before writing the new one, so the
+            # slot is empty for a moment; a loaded machine catches that moment
+            clip = self.live.tracks[0]["clips"].get(0)
+            if clip is None:
+                return False
+            notes = clip["notes"]
+            return bool(notes) and notes != [tuple(n) for n in MELODY]
+
+        self.assertTrue(wait_for(replaced), "the clip was not replaced")
         notes = self.live.tracks[0]["clips"][0]["notes"]
         self.assertNotEqual([tuple(n) for n in notes], [tuple(n) for n in MELODY])
 
