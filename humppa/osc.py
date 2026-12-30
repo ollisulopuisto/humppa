@@ -91,12 +91,18 @@ class Client:
         # packets from the address we asked are believed. A set with a remote
         # AbletonOSC binds every interface, and anything on the network could
         # otherwise answer for it.
-        try:
-            self._allowed = {socket.gethostbyname(host)}
-        except OSError:
-            self._allowed = set()
         if host in ("127.0.0.1", "localhost"):
-            self._allowed |= {"127.0.0.1", "::1"}
+            # the loopback pair is what localhost means, and needs no lookup
+            self._allowed = {"127.0.0.1", "::1"}
+        else:
+            try:
+                self._allowed = {socket.gethostbyname(host)}
+            except OSError as exc:
+                # no address to check a reply against means every packet on the
+                # reply port would be believed, so the client does not exist
+                raise OscError(
+                    f"cannot resolve {host!r}, so there is no way to tell its "
+                    f"replies from anyone else's ({exc})") from exc
         self._replies: queue.Queue = queue.Queue()
         try:
             self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -121,7 +127,7 @@ class Client:
                 continue
             except OSError:
                 break
-            if self._allowed and address[0] not in self._allowed:
+            if address[0] not in self._allowed:
                 continue
             try:
                 self._replies.put(decode(data))
