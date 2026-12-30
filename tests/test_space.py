@@ -59,5 +59,19 @@ class SpaceTest(unittest.TestCase):
         self.assertEqual(space.clearance(60, 0.0, 4.0), 99)
 
 
+    def test_replacing_a_part_with_nothing_takes_it_out(self):
+        """A part the division emptied is not sounding, so the space must forget it."""
+        space = Space()
+        space.add("keys", [note(64, 0.0, 4.0)])
+        space.replace("keys", [])
+        self.assertEqual(space.sounding(0.0, 4.0), [])
+
+    def test_replace_takes_the_new_notes(self):
+        space = Space()
+        space.add("keys", [note(64, 0.0, 4.0)])
+        space.replace("keys", [note(67, 0.0, 4.0)])
+        self.assertEqual(space.sounding(0.0, 4.0), [("keys", 67)])
+
+
 if __name__ == "__main__":
     unittest.main()

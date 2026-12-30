@@ -158,6 +158,101 @@ class ThePowerChordQuestion(unittest.TestCase):
             division.YIELDS = original
 
 
+class TheKeysKeepTheirChord(unittest.TestCase):
+    """Moving a note is not worth losing the chord: a triad is three tones."""
+
+    def keys(self):
+        return band().notes("harmony")
+
+    def test_no_two_keys_notes_at_one_onset_are_the_same_pitch(self):
+        """Two keys notes on one pitch at one moment is one note played twice."""
+        onsets = {}
+        for n in self.keys():
+            onsets.setdefault(round(n.start, 4), []).append(n.pitch)
+        doubled = {start: sorted(pitches) for start, pitches in onsets.items()
+                   if len(pitches) != len(set(pitches))}
+        self.assertEqual(doubled, {}, f"the keys play one pitch twice at {sorted(doubled)}")
+
+    def test_no_onset_collapses_onto_one_pitch_class(self):
+        """The base voicing never holds one class at an onset; moving must not make it."""
+        onsets = {}
+        for n in self.keys():
+            onsets.setdefault(round(n.start, 4), []).append(n.pitch % 12)
+        collapsed = {start: classes for start, classes in onsets.items()
+                     if len(classes) > 1 and len(set(classes)) == 1}
+        self.assertEqual(collapsed, {},
+                         f"the keys' chord collapses onto one pitch class at {sorted(collapsed)}")
+
+    def test_the_keys_never_double_themselves(self):
+        """Two keys notes at the same pitch, overlapping in time, is a unison."""
+        keys = self.keys()
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
+                if a.pitch != b.pitch:
+                    continue
+                overlap = min(a.start + a.dur, b.start + b.dur) - max(a.start, b.start)
+                self.assertLessEqual(
+                    overlap, FLAM,
+                    f"the keys hold {fb.pitch_name(a.pitch)} twice at {a.start} and {b.start}")
+
+
+class TheOtherAnswerTakesTheFifth(unittest.TestCase):
+    """`YIELDS = "bass"` says the bass takes the fifth, so it has to play one."""
+
+    def setUp(self):
+        self.original = division.YIELDS
+        division.YIELDS = "bass"
+
+    def tearDown(self):
+        division.YIELDS = self.original
+
+    def test_the_bass_keeps_playing(self):
+        arranged = band()
+        bass = arranged.notes("bass")
+        self.assertEqual(len(bass), 63, "the bass moved, so it should have lost nothing")
+        for bar in range(arranged.plan.bars):
+            in_bar = [n for n in bass if bar * 4.0 <= n.start < (bar + 1) * 4.0]
+            self.assertTrue(in_bar, f"bar {bar + 1} has no bass at all")
+
+    def test_the_bass_takes_the_fifth_where_the_guitar_holds_the_root(self):
+        arranged = band()
+        for n in arranged.notes("bass"):
+            root = arranged.plan.chord_at(n.start).root
+            guitar = {g.pitch % 12 for g in arranged.notes("rhythm")
+                      if g.start < n.start + n.dur and n.start < g.start + g.dur}
+            if root not in guitar:
+                continue
+            self.assertNotEqual(n.pitch % 12, root,
+                                f"the bass plays the root at {n.start} while the guitar has it")
+
+
+class NothingSurvivesDoubled(unittest.TestCase):
+    """Every pair of pitched parts, not only the two the first tests happened to cover."""
+
+    def test_no_two_parts_share_a_pitch_class(self):
+        arranged = band()
+        parts = {"bass": arranged.notes("bass"),
+                 "guitar": arranged.notes("rhythm"),
+                 "keys": arranged.notes("harmony"),
+                 "line": arrange.melody_of(demo_notes())}
+        for left, right in (("bass", "guitar"), ("bass", "keys"), ("guitar", "keys"),
+                            ("guitar", "line"), ("keys", "line")):
+            self.assertEqual(doubled(parts[left], parts[right]), set(),
+                             f"{left} and {right} both play the same pitch class")
+
+
+class TheBarKeepsItsRoot(unittest.TestCase):
+    def test_every_bar_has_the_root_in_the_band(self):
+        """The melody is not the band: a root only the line plays is a missing root."""
+        arranged = band()
+        for bar in range(arranged.plan.bars):
+            chord = arranged.plan.chords[bar]
+            played = {n.pitch % 12 for role in ("bass", "rhythm", "harmony")
+                      for n in arranged.notes(role)
+                      if bar * 4.0 <= n.start < (bar + 1) * 4.0}
+            self.assertIn(chord.root, played, f"bar {bar + 1} has no root in the band")
+
+
 class _Space:
     """The smallest thing division needs: what is already sounding."""
 
