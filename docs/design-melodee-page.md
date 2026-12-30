@@ -9,8 +9,10 @@ laptop.
 
 ## What exists, as code rather than as claims
 
-**humppa (this repository, MIT).** 6,337 lines of standard-library Python, 351
-tests, no packages, no network, no model. `humppa/band.py` writes a whole band
+**humppa (this repository, MIT).** 6,133 lines of standard-library Python, 340
+tests, and on the default path no packages, no network and no model: `--png`
+needs matplotlib for the piano roll, and the optional local model is off unless
+it is asked for. `humppa/band.py` writes a whole band
 around one played line in one call: `arrange_band(line, bpm, bar_len, bars,
 tonic, mode, seed, swing, humanise, drum_map)` takes a list of notes and gives
 back a bass, a guitar, a keys part and drums, each checked against the others.
@@ -22,7 +24,7 @@ that runs on the MPC Sample in place of the stock app, started from the
 microSD card. C++ on JUCE, over the sample-base runtime. Its engine, model and
 file formats are the `ellic-core` submodule (MIT), shared with melodee-move and
 carrying a "no UI, no hardware" rule; its screens, pages and the MPC shell are
-`src/melodee/` in this repository. Firmware 1.3.0.12, 1.4.0.7 and 1.4.0.8
+`src/melodee/` in Melodee's repository. Firmware 1.3.0.12, 1.4.0.7 and 1.4.0.8
 only. On 1.4 it needs **Developer Mode** on, and asks at each boot whether to
 run the card's autorun script. Nothing on the MPC itself changes: delete
 `autorun` and `autorun.sh` and the stock app is back.
@@ -65,8 +67,8 @@ The fork adds `pages/humppa_page.cpp`, and humppa's rules become C++ inside
 - Good: one artifact. No Python on the card, no 43 MB, no 160 MB, no process
   boundary, no startup wait. It obeys the render thread's rules by
   construction, and it ships with the app's own update path.
-- Bad, and it is the decisive one: 6,337 lines of rules would be rewritten,
-  and the value is in the rules and in the 351 tests that pin them, not in the
+- Bad, and it is the decisive one: 6,133 lines of rules would be rewritten,
+  and the value is in the rules and in the 340 tests that pin them, not in the
   syntax they are written in. A port is a second implementation that has to be
   kept equal to the first by hand, or the Python one dies. Two engines that
   drift is worse than one engine that is slow.
@@ -88,8 +90,9 @@ module Python already works, and talks to it over a pipe or a socket.
 
 ### (c) No Melodee code at all: the file seam
 
-humppa writes a `.mid` per part, the card carries them, Melodee imports them
-one track at a time.
+humppa writes the arrangement to one `.mid`, a three-line snippet splits it into
+one file per part, the card carries them, and Melodee imports them one track at
+a time.
 
 - Good: it works today, with no fork, no license question and no code. It is
   the only option that can be tried this week.
@@ -221,10 +224,19 @@ precedent to copy inside a fork, not a door that is open.
    `autorun` replaces it.
 3. Install Melodee from its release zip, per its quickstart. On 1.4, turn
    Developer Mode on first (stock app, Settings, DEV ENHANCEMENTS (BETA)).
-4. On the computer, arrange one clip with humppa and write one `.mid` per part.
-   The demo writes a single file with five tracks, the sung line and the four
-   parts; the trial needs four files, one for each part, because an import puts
-   every note of a file onto one track. The line stays where it already is.
+4. On the computer, arrange one clip with humppa and split the result into one
+   file per part. The demo writes a single file with five tracks, the sung line
+   and the four parts; the trial needs four files, one for each part, because an
+   import puts every note of a file onto one track. The line stays where it
+   already is. The split is three lines against humppa's own MIDI reader and
+   writer:
+
+   ```
+   python3 -m humppa --demo --out band.mid
+   python3 -c "from humppa import smf; m = smf.read('band.mid')
+   for t in m.tracks[1:]:
+       smf.write(t.name.lower() + '.mid', smf.MidiFile(ppq=m.ppq, tempo=m.tempo, tracks=[t]))"
+   ```
 5. Copy them to the card, into a folder the browser shows.
 6. In Melodee, pick a free track and import each file with Push. Four imports,
    four tracks.
