@@ -84,6 +84,11 @@ class Pocket(unittest.TestCase):
     def test_no_kicks_is_not_a_perfect_score(self):
         self.assertEqual(pocket.score([], [0.0, 2.0]), 0.0)
 
+    def test_a_part_with_no_bass_at_all_scores_nothing(self):
+        # a kick with no bass near it is an answer only when there is a bass to
+        # answer; with no bass in the part there is no pocket to claim
+        self.assertEqual(pocket.score([0.0, 2.0], []), 0.0)
+
     def test_the_score_has_words_for_the_plan_sheet(self):
         self.assertIn("pocket", pocket.words(0.9))
         self.assertIn("0.90", pocket.words(0.9))

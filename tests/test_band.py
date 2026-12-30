@@ -56,6 +56,15 @@ class ArrangeBandTest(unittest.TestCase):
                           for n in arranged.notes(role))
             self.assertEqual(mine, written[name], role)
 
+    def test_the_drums_button_writes_the_same_part_as_the_band(self):
+        """The device arranges one role at a time; the drums cannot depend on
+        which button was pressed."""
+        from humppa import arrange, instruments
+        arranged = bandmod.arrange_band(demo_line(), 96.0, 4.0, 16, humanise=0.0)
+        _plan, part, _problems, _findings, _style = arrange.arrange_for_role(
+            demo_line(), 96.0, 4.0, 16, "drums", instruments.INSTRUMENTS["drum-kit"])
+        self.assertEqual(len(part.notes), len(arranged.notes("drums")))
+
     def test_the_parts_do_not_compete(self):
         arranged = bandmod.arrange_band(demo_line(), 96.0, 4.0, 16, humanise=0.0)
         self.assertEqual([f.render() for f in arranged.findings], [])
