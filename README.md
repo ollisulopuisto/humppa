@@ -239,7 +239,7 @@ Tested here: the hand model, the arranger for all five roles, all 28
 instrument-and-style combinations, the MIDI writer, the OSC client against a fake
 AbletonOSC, the command line end to end, and the device's Node script end to end
 (menu items, status line, a real write, and the band in one press) against the
-same fake. Sixty-three tests, listed in the Tests section at the end.
+same fake. Ninety-three tests, listed in the Tests section at the end.
 
 Not tested here, because there is no Live or Max in this environment: whether
 the `.amxd` container opens in Live (the format follows the published layout and
@@ -326,7 +326,7 @@ The suite needs nothing beyond Python; with matplotlib installed it also draws
 the piano roll and checks the picture, and without it those checks skip.
 
 No dependencies and no setup: the tests put the repository root on the path
-themselves. Sixty-three of them:
+themselves. Ninety-three of them:
 
 | file | what it holds |
 | --- | --- |
@@ -346,4 +346,5 @@ themselves. Sixty-three of them:
 matters: an occupied clip slot is refused rather than layered over. The device
 test needs the real ports 11000 and 11001, so it skips itself when something is
 already listening there, as a running Live would be. The
-`.github/workflows/tests.yml` workflow runs the suite on every push.
+`.github/workflows/tests.yml` workflow runs the suite on every pull request
+and on every push to main.
