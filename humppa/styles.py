@@ -18,6 +18,10 @@ class Style:
     texture: str                 # block | single | arp | hold
     density: float = 1.0         # how full the loud sections get
     note: str = ""
+    # beats this instrument sits off the grid, for pocket: the kick a hair
+    # ahead, the bass a hair behind. Applied after the checks, like everything
+    # else that is about playing rather than about the notes.
+    microtiming: float = 0.0
 
 
 STYLES = {
@@ -39,7 +43,7 @@ STYLES = {
     ],
     "electric-bass": [
         Style("driving", "driving", (0.0, 1.0, 2.0, 3.0, 3.5), 0.9, "single", 1.0,
-              "root and fifth under the kick"),
+              "root and fifth under the kick", microtiming=0.008),
         Style("sparse", "sparse", (0.0, 2.0), 1.8, "single", 0.6,
               "long notes, one per half bar"),
         Style("walking", "walking", (0.0, 1.0, 2.0, 3.5), 0.9, "single", 1.0,
@@ -47,11 +51,12 @@ STYLES = {
     ],
     "drum-kit": [
         Style("rock", "rock", (0.0, 1.0, 2.0, 3.0), 0.25, "block", 1.0,
-              "kick, snare, eighth hats"),
+              "kick, snare, eighth hats", microtiming=-0.008),
         Style("halftime", "half-time", (0.0, 2.0), 0.25, "block", 0.7,
               "snare on three, half the motion"),
         Style("busy", "busy", (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5), 0.2,
-              "block", 1.0, "sixteenth hats, open hat on the and of four"),
+              "block", 1.0, "sixteenth hats, open hat on the and of four",
+              microtiming=-0.008),
     ],
     "percussion": [
         Style("shaker", "shaker", (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5), 0.12,

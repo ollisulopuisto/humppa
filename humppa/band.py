@@ -15,10 +15,10 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from . import collisions, drummap, feel, physics
+from . import arrange, collisions, drummap, feel
 from . import fretboard as fb
 from . import parts as partsmod
-from .arrange import _avoid, make_plan
+from .arrange import make_plan
 from .instruments import INSTRUMENTS, Instrument
 from .plan import Plan
 from .space import Space
@@ -70,15 +70,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     band = Band(plan=plan, line=line)
 
     def finish(role: str, instrument: Instrument, notes: list[fb.Note]) -> list[fb.Note]:
-        notes = physics.apply(notes, instrument, bpm)
-        notes = _avoid(notes, space, instrument,
-                       allow_move=instrument.board is None,
-                       band=plan.bands.get(role, (instrument.lo, instrument.hi)),
-                       plan=plan, part=role)
-        notes = physics.apply(notes, instrument, bpm)
-        return _avoid(notes, space, instrument, allow_move=False,
-                      band=plan.bands.get(role, (instrument.lo, instrument.hi)),
-                      plan=plan, part=role)
+        return arrange.finish_part(notes, instrument, space, plan, role, bpm)
 
     bass_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["bass"]]
     bass_style = style_for(bass_inst.slug, None)
@@ -110,7 +102,12 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums_style = style_for(drums_inst.slug, None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
     drums = partsmod.drums_part(plan, drums_style, drum_map or drummap.GM,
-                                bass=bass.notes)
+                                bass=bass.notes, line=line)
+    # pocket: the offset is a style parameter, applied after the checks
+    bass.notes = feel.offset(bass.notes, bass_style.microtiming)
+    guitar.notes = feel.offset(guitar.notes, guitar_style.microtiming)
+    keys.notes = feel.offset(keys.notes, keys_style.microtiming)
+    drums.notes = feel.offset(drums.notes, drums_style.microtiming)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
     band.findings = collisions.check(plan, {
