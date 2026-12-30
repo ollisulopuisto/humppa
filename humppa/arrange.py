@@ -140,13 +140,17 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     else:                                   # keyboard, comping
         part = partsmod.keys_part(plan, space, instrument, chosen_style, rng)
 
-    part.notes = physics.apply(part.notes, instrument, bpm)
-    part.notes = _avoid(part.notes, space, instrument,
-                        allow_move=instrument.board is None, band=plan.bands[key],
-                        plan=plan, part=key)
-    part.notes = physics.apply(part.notes, instrument, bpm)
-    part.notes = _avoid(part.notes, space, instrument, allow_move=False,
-                        band=plan.bands[key], plan=plan, part=key)
+    if instrument.model not in ("drums", "percussion"):
+        # a drum kit has no pitch to fold and no register to avoid: its part is
+        # written hit by hit and the band path does not touch it either. Physics
+        # still checks it below, and a kit that cannot be played says so.
+        part.notes = physics.apply(part.notes, instrument, bpm)
+        part.notes = _avoid(part.notes, space, instrument,
+                            allow_move=instrument.board is None, band=plan.bands[key],
+                            plan=plan, part=key)
+        part.notes = physics.apply(part.notes, instrument, bpm)
+        part.notes = _avoid(part.notes, space, instrument, allow_move=False,
+                            band=plan.bands[key], plan=plan, part=key)
     part.name, part.program = instrument.name.title(), instrument.program
     problems = physics.check(part.notes, instrument, bpm)
     if instrument.board is not None:
@@ -163,9 +167,14 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                                   max(n.pitch for n in existing))
         bundle["existing"] = existing
     findings = collisions.check(plan, bundle)
-    # feel last: the checks above describe the grid, this is how it is played
-    part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
-                               seed=seed, bar_len=plan.bar_len)
+    # feel last: the checks above describe the grid, this is how it is played.
+    # The drums are left alone: a drummer's dynamics are already written into
+    # the part, hit by hit, and a velocity curve over them flattens the accents
+    # the writing put there. The band path leaves them alone for the same
+    # reason, and the two have to agree.
+    if instrument.model not in ("drums", "percussion"):
+        part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
+                                   seed=seed, bar_len=plan.bar_len)
     part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
     return plan, part, problems, findings, chosen_style
 
