@@ -1,11 +1,15 @@
 name: tests
 
-# The repository is public, so these runs cost nothing; the workflow runs on
-# every push and pull request. The job is standard library only, so there is
-# nothing to install.
+# The repository is public, so these runs cost nothing. The push trigger is
+# limited to main so that a branch with an open pull request runs the matrix
+# once, on the pull request, rather than twice.
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -19,6 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      # the package is standard library only, so there is nothing to install
       - name: run the suite
         run: python -m unittest discover -s tests -v
       - name: build the device

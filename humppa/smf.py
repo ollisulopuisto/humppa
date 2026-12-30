@@ -1,6 +1,7 @@
 """A small Standard MIDI File reader and writer. No dependencies."""
 from __future__ import annotations
 
+import math
 import struct
 from dataclasses import dataclass, field
 from typing import Optional
@@ -29,6 +30,7 @@ class Track:
 class MidiFile:
     ppq: int = 480
     tempo: float = 120.0
+    signature: tuple[int, int] = (4, 4)
     tracks: list[Track] = field(default_factory=list)
     markers: list[tuple[float, str]] = field(default_factory=list)
 
@@ -108,6 +110,8 @@ def read(path: str) -> MidiFile:
                 if mtype == 0x51 and length == 3 and first_tempo is None:
                     usec = int.from_bytes(payload, "big")
                     first_tempo = 60_000_000 / usec
+                elif mtype == 0x58 and length >= 2 and midi.signature == (4, 4):
+                    midi.signature = (payload[0], 2 ** payload[1])
                 elif mtype == 0x03:
                     track.name = payload.decode("latin-1").strip("\x00")
                 elif mtype in (0x06, 0x01):
@@ -159,27 +163,37 @@ def read(path: str) -> MidiFile:
 def write(path: str, midi: MidiFile) -> None:
     ppq = midi.ppq
     chunks = []
-    for track in midi.tracks:
+    for index, track in enumerate(midi.tracks):
         events: list[tuple[int, int, bytes]] = []
-        usec = int(60_000_000 / midi.tempo)
-        events.append((0, 0, b"\xff\x51\x03" + usec.to_bytes(3, "big")))
+        # Tempo and time signature belong to the first track of a format-1 file;
+        # repeating the tempo in every track gives some importers duplicates.
+        if index == 0:
+            usec = int(60_000_000 / midi.tempo)
+            events.append((0, 0, b"\xff\x51\x03" + usec.to_bytes(3, "big")))
+            numerator, denominator = midi.signature
+            power = int(round(math.log2(denominator))) if denominator else 2
+            events.append((0, 1, b"\xff\x58\x04" +
+                           bytes([numerator & 0x7F, max(0, power) & 0x7F, 24, 8])))
         if track.name:
             raw = track.name.encode("latin-1", "replace")
-            events.append((0, 1, b"\xff\x03" + _varint(len(raw)) + raw))
+            events.append((0, 2, b"\xff\x03" + _varint(len(raw)) + raw))
         for beat, text in track.markers:
             raw = text.encode("latin-1", "replace")
-            events.append((int(round(beat * ppq)), 2,
+            events.append((int(round(beat * ppq)), 3,
                            b"\xff\x06" + _varint(len(raw)) + raw))
         channel = 9 if track.drum else track.channel
         if track.program is not None and not track.drum:
-            events.append((0, 3, bytes([0xC0 | channel, track.program & 0x7F])))
+            events.append((0, 4, bytes([0xC0 | channel, track.program & 0x7F])))
         for n in track.notes:
             start = int(round(n.start * ppq))
             end = int(round((n.start + n.dur) * ppq))
-            events.append((start, 4, bytes([0x90 | channel, n.pitch & 0x7F,
-                                            max(1, min(127, n.velocity))])))
+            # At one tick the off is written before the on: a retriggered pitch
+            # has to be released before it is struck again, or a player that
+            # stops the pitch on any note-off cuts the note that just started.
             events.append((max(start + 1, end), 5,
                            bytes([0x80 | channel, n.pitch & 0x7F, 0x40])))
+            events.append((start, 6, bytes([0x90 | channel, n.pitch & 0x7F,
+                                            max(1, min(127, n.velocity))])))
         events.sort(key=lambda e: (e[0], e[1]))
         body = bytearray()
         last = 0

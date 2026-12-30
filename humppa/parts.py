@@ -468,14 +468,17 @@ def drums_part(plan: Plan, style: Style) -> Part:
         for beat in kicks + ((3.5,) if hot and style.slug == "rock" else ()):
             part.notes.append(Note(pitch=KICK, start=bar_start + beat, dur=0.25,
                                    velocity=104))
+        fill_beats = tuple(3.0 + i * 0.25 for i in range(4)) if last_bar else ()
         for beat in snares:
+            if any(abs(beat - fill) < 1e-6 for fill in fill_beats):
+                continue      # the fill takes the backbeat, it does not double it
             part.notes.append(Note(pitch=SNARE, start=bar_start + beat, dur=0.25,
                                    velocity=100 if hot else 88))
         if bar == section.start_bar and hot:
             part.notes.append(Note(pitch=CRASH, start=bar_start, dur=1.0, velocity=96))
         if last_bar:
-            for i in range(4):
+            for i, beat in enumerate(fill_beats):
                 pitch = [SNARE, MID, LOW, FLOOR][i]
-                part.notes.append(Note(pitch=pitch, start=bar_start + 3.0 + i * 0.25,
+                part.notes.append(Note(pitch=pitch, start=bar_start + beat,
                                        dur=0.2, velocity=96 - i * 4))
     return part

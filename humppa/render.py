@@ -162,4 +162,5 @@ def plan_sheet(plan: Plan, path: str, validation: dict[str, list[str]],
     else:
         lines.append("- no clashes found")
     lines.append("")
-    open(path, "w").write("\n".join(lines))
+    with open(path, "w") as handle:
+        handle.write("\n".join(lines))

@@ -48,6 +48,7 @@ class Llm(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()
+        cls.server.server_close()
 
     def test_picks_an_option_from_the_menu(self):
         model = Model(endpoint=self.endpoint)

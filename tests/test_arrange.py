@@ -16,7 +16,8 @@ class Arrangement(unittest.TestCase):
                          "--plan-md", plan, "--png", os.path.join(out, "b.png"),
                          "--tab", os.path.join(out, "b.tab")])
         self.assertEqual(code, 0)
-        sheet = open(plan).read()
+        with open(plan) as handle:
+            sheet = handle.read()
         self.assertIn("bass: every note playable", sheet)
         self.assertIn("guitar: every note playable", sheet)
         self.assertIn("keys: every note playable", sheet)

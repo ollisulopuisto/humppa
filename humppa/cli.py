@@ -264,7 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.tab or args.print_tab:
         tab = render.ascii_tab(part_objects["bass"].notes, plan.bars, plan.bar_len, fb.BASS)
         if args.tab:
-            open(args.tab, "w").write(tab + "\n")
+            with open(args.tab, "w") as handle:
+                handle.write(tab + "\n")
         if args.print_tab:
             print(tab)
 
