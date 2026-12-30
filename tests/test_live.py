@@ -58,6 +58,9 @@ class LiveRoundTrip(unittest.TestCase):
         self.assertIn("14 notes", text)
 
     def test_writes_a_playable_bass_into_the_new_track(self):
+        # the clip lands first and its notes a moment later, which is what a
+        # loaded machine does and what this test used to read as an empty clip
+        self.live.note_delay = 0.2
         code, text = run(["--role", "bass", "--from-track", "1", "--to-track", "2"])
         self.assertEqual(code, 0, text)
         self.assertTrue(wait_for(lambda: 0 in self.live.tracks[1]["clips"]),

@@ -1,6 +1,7 @@
 """A stand-in for AbletonOSC: enough of the OSC surface to test against."""
 import socket
 import threading
+import time
 
 from humppa import osc
 
@@ -27,6 +28,11 @@ class FakeLive:
         self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._socket.bind(("127.0.0.1", send_port))
         self._socket.settimeout(0.2)
+        # A loaded machine creates the clip and then takes its time delivering
+        # the notes that fill it. A test that wants that moment on purpose sets
+        # this, so the race is a case rather than an accident.
+        self.note_delay = 0.0
+        self._delayed = False
         self._running = True
         self._thread = threading.Thread(target=self._serve)
         self._thread.daemon = True
@@ -96,6 +102,9 @@ class FakeLive:
             self.writes.append((message, args))
             return None
         if message == "/live/clip/add/notes":
+            if self.note_delay and not self._delayed:
+                self._delayed = True
+                time.sleep(self.note_delay)
             track = self.tracks[args[0]]
             clip = track["clips"].setdefault(args[1], {"notes": [], "length": 4.0,
                                                        "name": ""})
