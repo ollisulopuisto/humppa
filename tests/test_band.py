@@ -12,8 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fake_live import FakeLive, free_udp_port
 from test_live import wait_for
 
+from humppa import arrange, cli, smf
 from humppa import band as bandmod
-from humppa import cli, smf
 from humppa import fretboard as fb
 from humppa.live_cli import main
 
@@ -29,9 +29,16 @@ MELODY = [(57, 0.0, 1.0, 96), (60, 1.0, 0.5, 96), (59, 1.5, 0.5, 96),
 
 
 def demo_line():
-    raw = cli.demo_line().tracks[0].notes
-    return [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
-            for n in raw]
+    """The demo as the band is handed it: a line, not the raw track.
+
+    Both ways in reduce first: the file command through `smf.melody_line`,
+    the device through `arrange.melody_of`. The band is never given a clip whose
+    notes overlap. Feeding it the raw track here made the two paths disagree the
+    moment a pass cared how long a line note lasts.
+    """
+    raw = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
+           for n in cli.demo_line().tracks[0].notes]
+    return arrange.melody_of(raw)
 
 
 class ArrangeBandTest(unittest.TestCase):
@@ -49,7 +56,11 @@ class ArrangeBandTest(unittest.TestCase):
                          # the guitar pushes the beat in the loud half, and the
                          # kit plays its busy pattern there: a loud section is a
                          # different pattern, not a louder one
-                         [63, 226, 120, 290])
+                         #
+                         # the guitar is also lighter now: its doubled roots go to
+                         # the bass, which already has them, so the chord is divided
+                         # between the parts instead of played by all of them
+                         [63, 148, 120, 290])
 
     def test_matches_the_band_the_file_command_writes(self):
         """The shipped demo is the reference: same notes, whichever way in."""

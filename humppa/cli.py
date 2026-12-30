@@ -5,7 +5,19 @@ import argparse
 import math
 import random
 
-from . import collisions, controls, drummap, feel, harmony, physics, pocket, render, smf, techniques
+from . import (
+    collisions,
+    controls,
+    division,
+    drummap,
+    feel,
+    harmony,
+    physics,
+    pocket,
+    render,
+    smf,
+    techniques,
+)
 from . import counter as countermod
 from . import decisions as decisionsmod
 from . import fretboard as fb
@@ -209,6 +221,18 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     keys.notes = physics.apply(keys.notes, keys_inst, plan.bpm)
     keys.notes = _avoid(keys.notes, space, keys_inst, allow_move=False,
                         band=plan.bands["keys"], plan=plan, part="keys")
+    space.add("keys", keys.notes)
+
+    # one chord, divided: the part that yields moves off the tones the others
+    # are already sounding
+    divided = division.reconcile(
+        {"bass": bass.notes, "guitar": guitar.notes, "keys": keys.notes,
+         "line": line_notes}, plan,
+        {"bass": bass_inst, "guitar": guitar_inst, "keys": keys_inst})
+    bass.notes, guitar.notes, keys.notes = (divided["bass"], divided["guitar"],
+                                            divided["keys"])
+    space.add("bass", bass.notes)
+    space.add("guitar", guitar.notes)
     space.add("keys", keys.notes)
 
     # a bassline leaves the top empty: the counter answers it in the gaps
