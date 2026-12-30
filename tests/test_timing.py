@@ -111,6 +111,14 @@ class Microtiming(unittest.TestCase):
             feel.offset(notes, -100.0)
         self.assertIn("-100", str(caught.exception))
 
+    def test_an_offset_that_is_not_a_number_is_refused(self):
+        # NaN passes every comparison, so the bound let it through and the part
+        # collapsed onto beat zero
+        notes = [Note(pitch=36, start=4.0, dur=0.25)]
+        with self.assertRaises(ValueError) as caught:
+            feel.offset(notes, float("nan"))
+        self.assertIn("nan", str(caught.exception).lower())
+
     def test_a_negative_offset_does_not_put_a_note_before_the_piece(self):
         notes = [Note(pitch=36, start=0.0, dur=0.25)]
         self.assertEqual(feel.offset(notes, -0.02)[0].start, 0.0)
