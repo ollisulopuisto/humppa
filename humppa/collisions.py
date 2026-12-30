@@ -49,11 +49,28 @@ def check(plan: Plan, parts: dict[str, list[fb.Note]]) -> list[Finding]:
                                         f"outside its band {plan.bands[name]}"))
 
     names = [k for k in pitched if k not in ("line", "existing")]
+    # Each part is walked in time order, and the second part of a pair only from
+    # the first note that can still be sounding: comparing every note of one
+    # part with every note of the other was quadratic in the length of the band.
+    starts: dict[str, list[float]] = {}
+    longest: dict[str, float] = {}
+    for name in names:
+        starts[name] = [n.start for n in pitched[name]]
+        longest[name] = max((n.dur for n in pitched[name]), default=0.0)
     for i, a_name in enumerate(names):
         for b_name in [n for n in names[i + 1:] if not (a_name == "line" and n == "existing")]:
+            b_notes = pitched[b_name]
+            b_starts = starts[b_name]
+            earliest = b_starts[0] - longest[b_name] if b_starts else 0.0
+            low = 0
             for a in pitched[a_name]:
-                for b in pitched[b_name]:
-                    if b.start >= a.end or a.start >= b.end:
+                while low < len(b_starts) and b_starts[low] < a.start - longest[b_name]:
+                    low += 1
+                for index in range(low, len(b_notes)):
+                    b = b_notes[index]
+                    if b.start >= a.end:
+                        break
+                    if a.start >= b.end:
                         continue
                     gap = abs(a.pitch - b.pitch)
                     if 1 <= gap <= 2:
