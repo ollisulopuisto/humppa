@@ -87,6 +87,32 @@ class ContrastTest(unittest.TestCase):
         self.assertEqual(overlaps, [], f"{len(overlaps)} chord names sit on notes")
 
     @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
+    def test_no_section_name_is_drawn_on_top_of_a_note(self):
+        """The section letters used to sit on the kick row at the lane's edge."""
+        import tempfile
+        from humppa import cli, render
+        plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
+        path = os.path.join(tempfile.mkdtemp(), "roll.png")
+        figure = render.piano_roll(plan, bundle, path)
+        figure.canvas.draw()
+        renderer = figure.canvas.get_renderer()
+        sections = []
+        for axes in figure.axes:
+            for text in axes.texts:
+                if text.get_gid() == "section":
+                    sections.append((text.get_text(), text.get_window_extent(renderer)))
+        self.assertEqual(len(sections), len(plan.sections),
+                         "every section needs its name in the strip")
+        for axes in figure.axes:
+            for patch in axes.patches:
+                if patch.get_gid() != "note":
+                    continue
+                box = patch.get_window_extent(renderer)
+                for name, section_box in sections:
+                    self.assertFalse(box.overlaps(section_box),
+                                     f"section {name} is drawn on a note")
+
+    @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
     def test_no_label_is_cut_off_by_the_edge(self):
         """A lane label half outside the figure is a label nobody can read."""
         import tempfile

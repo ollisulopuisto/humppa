@@ -85,17 +85,12 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
             if bar % 2 == 0:
                 ax.add_patch(Rectangle((bar * plan.bar_len, 0), plan.bar_len, 200,
                                        color="#ffffff", alpha=0.03, lw=0))
-            section = plan.section_of(bar)
             # above the axes, not inside them: a chord name drawn inside the
             # lane lands on whatever the part plays in its top register
             label = ax.text(bar * plan.bar_len + 0.08, 1.01, plan.chords[bar].name(),
                             transform=ax.get_xaxis_transform(), color=INK["chord"][0],
                             fontsize=8, va="bottom", clip_on=False)
             label.set_gid("chord")
-            if bar == section.start_bar:
-                ax.text(bar * plan.bar_len + 0.08, 0.02, section.name,
-                        transform=ax.get_xaxis_transform(), color=INK["section"][0],
-                        fontsize=9, va="bottom", weight="bold")
         if name == "drums":
             for n in notes:
                 y = DRUM_ROW_OF.get(n.pitch, 4)
@@ -143,6 +138,24 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
         for spine in ax.spines.values():
             spine.set_color("#333333")
         ax.grid(axis="x", color="#262626", lw=0.6)
+
+    # Section names get a strip of their own above the top lane, the way a bar
+    # ruler does: inside a lane they sat on the lowest notes (the kick row, the
+    # bottom of the bass) and were cut off by the lane's own edge.
+    top = axes[0]
+    for section in plan.sections:
+        left = section.start_bar * plan.bar_len
+        right = min(bars, section.end_bar) * plan.bar_len
+        name = top.text(left + 0.08, 1.115, section.name,
+                        transform=top.get_xaxis_transform(),
+                        color=INK["section"][0], fontsize=9, va="bottom",
+                        weight="bold", clip_on=False)
+        name.set_gid("section")
+        rule = top.plot([left, right], [1.10, 1.10],
+                        transform=top.get_xaxis_transform(),
+                        color=INK["section"][0], lw=0.8, alpha=0.55,
+                        clip_on=False, solid_capstyle="butt")[0]
+        rule.set_gid("section rule")
 
     axes[-1].set_xticks([b * plan.bar_len for b in range(bars + 1)])
     axes[-1].set_xticklabels([str(b + 1) for b in range(bars + 1)],
