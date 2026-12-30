@@ -154,10 +154,13 @@ def ascii_tab(notes, bars: int, bar_len: float, board) -> str:
     """Four strings, fret numbers, one line per bar. Print it and play it."""
     blocks = []
     for start in range(0, bars, 4):
-        rows = []
+        system = list(range(start, min(start + 4, bars)))
+        # a ruler over each system: a tab with no bar numbers does not say where
+        # you are, and the numbers line up with the bar lines below them
+        rows = ["   " + "".join(f"|{bar + 1:<32}" for bar in system) + "|"]
         for string in reversed(range(len(board.tuning))):
             row = ""
-            for bar in range(start, min(start + 4, bars)):
+            for bar in system:
                 cells = ["--"] * 16
                 for n in notes:
                     if n.string != string:

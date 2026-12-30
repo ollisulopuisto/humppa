@@ -21,6 +21,36 @@ def _have_matplotlib():
         return False
 
 
+class TabTest(unittest.TestCase):
+    def tab(self, bars=8):
+        from humppa import cli, render, fretboard as fb
+        plan, bundle, parts, _ = cli.arrange(cli.demo_line(), _args())
+        return render.ascii_tab(parts["bass"].notes, bars, plan.bar_len, fb.BASS)
+
+    def test_every_system_is_ruled_with_its_bar_numbers(self):
+        """A tab with no bar numbers does not say which bar you are in."""
+        text = self.tab(8)
+        systems = text.split("\n\n")
+        self.assertEqual(len(systems), 2, systems)
+        for index, system in enumerate(systems):
+            lines = system.split("\n")
+            ruler, strings = lines[0], lines[1:]
+            first_bar = index * 4 + 1
+            for bar in range(first_bar, first_bar + 4):
+                self.assertIn(str(bar), ruler)
+            self.assertEqual(ruler.count("|"), 5, ruler)
+            for line in strings:
+                self.assertEqual(line.count("|"), 5, line)
+
+    def test_the_ruler_lines_up_with_the_strings(self):
+        text = self.tab(4)
+        lines = text.split("\n")
+        ruler = lines[0]
+        bar_marks = [i for i, ch in enumerate(ruler) if ch == "|"]
+        for line in lines[1:]:
+            self.assertEqual([i for i, ch in enumerate(line) if ch == "|"], bar_marks)
+
+
 class ContrastTest(unittest.TestCase):
     def test_every_text_colour_is_readable_on_its_background(self):
         for name, (ink, paper) in render.INK.items():
