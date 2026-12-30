@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import os
 import struct
 from dataclasses import dataclass, field
 from typing import Optional
@@ -66,7 +67,17 @@ def _read_varint(data: bytes, i: int) -> tuple[int, int]:
             return value, i
 
 
+# A MIDI file from anywhere can be a memory bomb: a 64 MB file is not a
+# performance, and nothing this arranger writes comes close. The size is checked
+# before the bytes are read, so the refusal costs nothing either.
+MAX_BYTES = 32 * 1024 * 1024
+
+
 def read(path: str) -> MidiFile:
+    size = os.path.getsize(path)
+    if size > MAX_BYTES:
+        raise ValueError(f"file is {size} bytes, more than the {MAX_BYTES} this "
+                         f"reader accepts")
     with open(path, "rb") as handle:
         data = handle.read()
     # A file from anywhere is untrusted input: everything below either reads it

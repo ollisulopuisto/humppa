@@ -69,6 +69,16 @@ class ReaderTest(unittest.TestCase):
     def test_a_truncated_event_is_refused(self):
         self.assert_refused(header() + track(b"\x00\x90\x3c"), "truncated")
 
+    def test_an_absurdly_large_file_is_refused_before_it_is_read(self):
+        """A file from anywhere can be a memory bomb; refuse it by its size."""
+        path = os.path.join(self.dir, "huge.mid")
+        with open(path, "wb") as handle:
+            handle.write(header() + track(NOTE))
+            handle.truncate(64 * 1024 * 1024)      # sparse, so it costs nothing
+        with self.assertRaises(ValueError) as caught:
+            smf.read(path)
+        self.assertIn("bytes", str(caught.exception).lower())
+
     def test_a_good_file_still_reads(self):
         midi = self.read(header() + track(NOTE))
         self.assertEqual(len(midi.tracks), 1)
