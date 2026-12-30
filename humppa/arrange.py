@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import random
 
-from . import (collisions, decisions as decisionsmod, feel,
+from . import (collisions, decisions as decisionsmod, drummap, feel,
                fretboard as fb, harmony, parts as partsmod, physics)
 from .space import Space
 from .styles import style_for
@@ -94,7 +94,8 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      existing: list[fb.Note] | None = None,
                      tonic: int | None = None, mode: str | None = None,
                      seed: int = 7, style: str | None = None,
-                     swing: float = 0.0, humanise: float = 0.12
+                     swing: float = 0.0, humanise: float = 0.12,
+                     drum_map=None
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
@@ -112,7 +113,7 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
 
     log: list[str] = []
     if instrument.model == "drums":
-        part = partsmod.drums_part(plan, chosen_style)
+        part = partsmod.drums_part(plan, chosen_style, drum_map or drummap.GM)
     elif instrument.model == "percussion":
         part = partsmod.perc_part(plan, space, chosen_style, rng)
     elif instrument.model == "fretboard":

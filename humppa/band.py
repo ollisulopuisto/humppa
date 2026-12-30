@@ -16,6 +16,7 @@ import random
 from dataclasses import dataclass, field
 
 from . import collisions, feel, fretboard as fb, parts as partsmod, physics
+from . import drummap
 from .arrange import _avoid, make_plan
 from .instruments import INSTRUMENTS, Instrument
 from .plan import Plan
@@ -58,6 +59,7 @@ class Band:
 def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  tonic: int | None = None, mode: str | None = None,
                  seed: int = 7, swing: float = 0.0, humanise: float = 0.12,
+                 drum_map=None,
                  ) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network."""
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
@@ -106,7 +108,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["drums"]]
     drums_style = style_for(drums_inst.slug, None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
-    drums = partsmod.drums_part(plan, drums_style)
+    drums = partsmod.drums_part(plan, drums_style, drum_map or drummap.GM)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
     band.findings = collisions.check(plan, {

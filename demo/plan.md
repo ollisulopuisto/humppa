@@ -69,6 +69,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | the guitar | heavy | power chords only, on the beat | rules |
 | the keys | comp | block chords | rules |
 | the drums | rock | kick, snare, eighth hats | rules |
+| the drums | gm | General MIDI percussion, the map every drum machine is described against | rules |
 
 ## Notes
 

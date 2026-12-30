@@ -158,6 +158,26 @@ The physics is data in `humppa/instruments.py` and enforcement in
 `humppa/physics.py`: `apply` fixes a part, `check` verifies a finished one from
 scratch. Fretboard instruments get a second check, the hand model below.
 
+## Drum maps
+
+A drum kit has no pitch: the same kick is 36 in General MIDI, something else in
+a sample pack, something else again on a hardware machine. humppa writes drums
+as roles, kick and snare and hat and the rest, and a map decides which note each
+role is written to. GM is the default.
+
+```
+python3 -m humppa --demo --drum-map "my kit" --out band.mid
+```
+
+A map is plain data, in `~/.humppa/drummaps/<name>.json` or at a path:
+
+```json
+{"name": "my kit", "note": "kick and snare swapped", "roles": {"kick": 40, "snare": 38}}
+```
+
+Only the roles you name are overridden; everything else stays GM. A map read
+from a Drum Rack is the same file, written from the pad names.
+
 ## Styles
 
 A style is a rhythm and an articulation, not a sound. Heavy guitar is power

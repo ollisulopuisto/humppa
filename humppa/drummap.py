@@ -1,0 +1,153 @@
+"""Drum maps: which MIDI note each drum of the kit is on.
+
+A drum kit has no pitch. The same part played into a GM kit, a Drum Rack with a
+sample pack loaded, or a hardware drum machine lands on different notes for the
+same drum, so a part written in GM numbers plays the wrong kit the moment the
+generator changes.
+
+humppa writes drums as roles, kick and snare and hat and the rest, and the map
+decides which note each role is written to. GM is the default and the shipped
+map. A map is plain data, so another kit is a file, not code:
+
+    {"name": "my kit", "note": "where it came from", "roles": {"kick": 36, ...}}
+
+A user map lives beside the shipped ones and is chosen by name or by path.
+"""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+
+ROLES = ("kick", "snare", "hat", "open_hat", "ride", "crash",
+         "low_tom", "mid_tom", "high_tom", "floor_tom", "clap")
+
+# General MIDI percussion, the map every drum machine and sample pack is
+# described against, and the one humppa wrote before there were maps.
+GM_ROLES = {
+    "kick": 36, "snare": 38, "hat": 42, "open_hat": 46, "ride": 51,
+    "crash": 49, "low_tom": 45, "mid_tom": 47, "high_tom": 50,
+    "floor_tom": 43, "clap": 39,
+}
+
+# What a pad is called in the wild, matched against a role. A Drum Rack loaded
+# with a sample pack says "Kick 808", "Snare Tight", "Closed Hat", "OH", and the
+# map has to survive that without a list of every pack ever made.
+WORDS = {
+    "kick": ("kick", "bd", "bassdrum", "bass drum", "kik"),
+    "snare": ("snare", "sd", "snr", "rim"),
+    "hat": ("hat", "hh", "ch", "closed hat", "closedhat", "hihat", "hi-hat"),
+    "open_hat": ("open hat", "openhat", "oh", "open hh", "open"),
+    "ride": ("ride", "rd"),
+    "crash": ("crash", "cr", "china", "splash"),
+    "low_tom": ("low tom", "lowtom", "tom 1", "tom1", "lt"),
+    "mid_tom": ("mid tom", "midtom", "tom 2", "tom2", "mt"),
+    "high_tom": ("high tom", "hightom", "tom 3", "tom3", "ht", "tom"),
+    "floor_tom": ("floor tom", "floortom", "floor", "ft"),
+    "clap": ("clap", "cp", "snap"),
+}
+
+
+@dataclass(frozen=True)
+class DrumMap:
+    name: str
+    roles: dict[str, int] = field(default_factory=lambda: dict(GM_ROLES))
+    note: str = ""
+
+    def note_for(self, role: str) -> int:
+        return self.roles.get(role, GM_ROLES.get(role, 36))
+
+    def as_json(self) -> dict:
+        return {"name": self.name, "note": self.note, "roles": dict(self.roles)}
+
+    def missing(self) -> list[str]:
+        return [role for role in ROLES if role not in self.roles]
+
+
+GM = DrumMap("gm", dict(GM_ROLES), "General MIDI percussion, the map every "
+                                   "drum machine is described against")
+
+SHIPPED = {"gm": GM}
+
+
+def search_paths() -> list[str]:
+    """Where a user's own maps are looked for, in order."""
+    home = os.path.expanduser("~")
+    return [os.path.join(home, ".humppa", "drummaps")]
+
+
+def load(name_or_path: str) -> DrumMap:
+    """A map by shipped name, by path, or by name in the user's own folder."""
+    if name_or_path in SHIPPED:
+        return SHIPPED[name_or_path]
+    candidates = [name_or_path]
+    for folder in search_paths():
+        candidates.append(os.path.join(folder, f"{name_or_path}.json"))
+    for path in candidates:
+        if os.path.isfile(path):
+            with open(path) as handle:
+                data = json.load(handle)
+            roles = {role: int(note) for role, note in data.get("roles", {}).items()
+                     if role in ROLES}
+            if not roles:
+                raise ValueError(f"{path}: no drum roles in this map")
+            return DrumMap(data.get("name", os.path.basename(path)),
+                           {**GM_ROLES, **roles}, data.get("note", ""))
+    raise FileNotFoundError(
+        f"no drum map called {name_or_path!r}: tried {', '.join(candidates)}")
+
+
+def save(drum_map: DrumMap, path: str) -> str:
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, exist_ok=True)
+    with open(path, "w") as handle:
+        json.dump(drum_map.as_json(), handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    return path
+
+
+def _words(text: str) -> str:
+    return " ".join(str(text).lower().replace("_", " ").replace("-", " ").split())
+
+
+def match_pad(name: str) -> str | None:
+    """The role a pad name belongs to, or None when it says nothing clear.
+
+    Longest word first, so "open hat" is an open hat and not a hat, and "floor
+    tom" is a floor tom and not a tom.
+    """
+    text = _words(name)
+    if not text:
+        return None
+    best: tuple[int, str] | None = None
+    for role, words in WORDS.items():
+        for word in words:
+            if word == text or text.startswith(word + " ") or text.endswith(" " + word) \
+                    or f" {word} " in f" {text} ":
+                if best is None or len(word) > best[0]:
+                    best = (len(word), role)
+    return best[1] if best else None
+
+
+def from_pad_names(names: list[str], name: str = "from the rack") -> tuple[DrumMap, list[str]]:
+    """A map built from what the pads are called, plus the pads that said nothing.
+
+    Pad `i` of the rack is written to note `i` from the bottom, which is how a
+    Drum Rack assigns them: the first pad is C1 on the rack's own octave, and
+    every pad above it is the next note.
+    """
+    roles: dict[str, int] = {}
+    unmatched: list[str] = []
+    for offset, pad in enumerate(names):
+        note = 36 + offset          # the rack's first pad, C1, in GM numbers
+        role = match_pad(pad)
+        if role is None:
+            if str(pad).strip():
+                unmatched.append(f"{pad} (pad {offset + 1}, note {note})")
+            continue
+        roles.setdefault(role, note)
+    if not roles:
+        raise ValueError("none of the pad names matched a drum role")
+    return DrumMap(name, {**GM_ROLES, **roles},
+                   f"read from {len(names)} pad names, "
+                   f"{len(unmatched)} of them matched nothing"), unmatched
