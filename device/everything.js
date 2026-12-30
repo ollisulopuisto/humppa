@@ -226,13 +226,46 @@ maxAPI.addHandler('uv', (v) => {
     resolvedUv = null;
 });
 maxAPI.addHandler('write', write);
+// What to do next, said in the panel rather than in a manual: the first thing
+// that would stop a press, and when nothing would, what the press will do.
+function nextStep(tool) {
+    if (tool === 'humppa: band') {
+        return 'WRITE writes bass, guitar, keys and drums; it needs four free '
+            + 'tracks after the source';
+    }
+    if (tool.indexOf('humppa') === 0) {
+        return 'WRITE writes one part into the target track and slot';
+    }
+    if (tool === 'ableton: harmonize') {
+        return 'set clips to the pair to infer from, like 1:1,2:2, then WRITE';
+    }
+    if (tool.indexOf('ableton') === 0) {
+        return 'WRITE writes into the target track and slot, matching the set';
+    }
+    return 'WRITE generates a file in the imagine folder; it does not write a clip';
+}
+
+function advice(chosen) {
+    const tool = String(chosen.tool);
+    if (!String(chosen.humppa || '').trim()) {
+        return 'set the humppa folder: the one that holds humppa/__main__.py';
+    }
+    const needs = tool.indexOf('humppa') === 0 ? 'humppa'
+        : (tool.indexOf('ableton') === 0 ? 'ableton' : 'imagine');
+    if (!String(chosen[needs] || '').trim()) {
+        return 'set the ' + needs + ' folder first (INSTALL.md, step 4)';
+    }
+    return nextStep(tool);
+}
+
 function ready() {
-    say('ready: ' + settings.tool);
+    say(settings.tool + ': ' + advice(settings));
 }
 
 maxAPI.addHandler('refresh', ready);
+maxAPI.addHandler('help', ready);
 // the patcher sends this when the set opens, the way the humppa device does
 maxAPI.addHandler('load', ready);
 
-module.exports = { commandFor, TOOLS,
+module.exports = { commandFor, advice, TOOLS,
     state: () => ({ settings, resolvedPython, resolvedUv }) };

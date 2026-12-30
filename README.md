@@ -9,7 +9,8 @@ exception is the piano roll picture: `--png` needs matplotlib, and everything
 else works without it.
 
 Three ways in: a Max for Live device inside Live, a terminal command over OSC,
-or plain MIDI files.
+or plain MIDI files. New here: `docs/quick-start.md` is the five-minute path,
+and the device's **help** button says what to do next.
 
 The name is from the Finnish dance band music: it plays the rest of the band
 around your line.

@@ -1158,6 +1158,54 @@
 			},
 			{
 				"box": {
+					"id": "obj-help",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						250.0,
+						392.0,
+						30.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						236.0,
+						392.0,
+						30.0,
+						24.0
+					],
+					"parameter_enable": 0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-help-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						285.0,
+						392.0,
+						60.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						270.0,
+						396.0,
+						60.0,
+						16.0
+					],
+					"text": "help"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-status",
 					"maxclass": "comment",
 					"numinlets": 1,
@@ -1209,6 +1257,22 @@
 						18.0
 					],
 					"text": "prepend refresh"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-help",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						330.0,
+						440.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend help"
 				}
 			},
 			{
@@ -1299,6 +1363,30 @@
 					],
 					"destination": [
 						"obj-pre-refresh",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-help",
+						0
+					],
+					"destination": [
+						"obj-pre-help",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-help",
+						0
+					],
+					"destination": [
+						"obj-node",
 						0
 					]
 				}

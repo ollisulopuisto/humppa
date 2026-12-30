@@ -3,7 +3,9 @@
 // choices, runs `python3 -m humppa live ...` and reports what came back.
 const maxAPI = require('max-api');
 const { execFile } = require('child_process');
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 
 // 'band' arranges every part in one press; the rest write one part each.
 const ROLES = ['band', 'bass', 'rhythm', 'harmony', 'melody', 'drums'];
@@ -176,7 +178,29 @@ function write() {
     });
 }
 
-maxAPI.addHandler('load', refresh);
+// What to do next, said in the panel: the first thing that would stop a press.
+// It looks at the disk, because the two failures on a first run are a folder
+// without the package in it and an interpreter the device cannot find.
+function advice() {
+    const main = path.join(folderPath(), 'humppa', '__main__.py');
+    if (!fs.existsSync(main)) {
+        return 'no humppa/ in ' + folderPath() + ': unzip the package there, or '
+            + 'set the folder';
+    }
+    if (!resolved) {
+        return 'no python3 found: put an absolute path in the python field';
+    }
+    return '';
+}
+
+function load() {
+    const problem = advice();
+    if (problem) maxAPI.outlet(0, problem);
+    else refresh();
+}
+
+maxAPI.addHandler('load', load);
+maxAPI.addHandler('help', load);
 maxAPI.addHandler('refresh', refresh);
 maxAPI.addHandler('write', write);
 maxAPI.addHandler('source', (v) => { settings.source = Number(v) || settings.source; });
@@ -195,4 +219,6 @@ maxAPI.addHandler('folder', (v) => { settings.folder = String(v); });
 maxAPI.addHandler('python', (v) => { settings.python = String(v); resolved = null; });
 
 // The set is not always ready the instant the device loads.
-setTimeout(refresh, 1500);
+setTimeout(load, 1500);
+
+module.exports = { advice };
