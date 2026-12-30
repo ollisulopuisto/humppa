@@ -496,6 +496,8 @@ def _follow_the_bass(plan: Plan, bar: int, bar_start: float, bar_len: float,
     bass leaves, once per bar, and only when the section is loud enough to
     carry an answer.
     """
+    if not bass:
+        return list(kick_beats), set()      # no bass is not a bass full of gaps
     onsets = sorted(n.start - bar_start for n in bass
                     if bar_start - EPS <= n.start < bar_start + bar_len - EPS)
     out = list(kick_beats)

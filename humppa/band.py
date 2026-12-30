@@ -15,10 +15,10 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from . import collisions, drummap, feel, physics
+from . import arrange, collisions, drummap, feel
 from . import fretboard as fb
 from . import parts as partsmod
-from .arrange import _avoid, make_plan
+from .arrange import make_plan
 from .instruments import INSTRUMENTS, Instrument
 from .plan import Plan
 from .space import Space
@@ -70,15 +70,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     band = Band(plan=plan, line=line)
 
     def finish(role: str, instrument: Instrument, notes: list[fb.Note]) -> list[fb.Note]:
-        notes = physics.apply(notes, instrument, bpm)
-        notes = _avoid(notes, space, instrument,
-                       allow_move=instrument.board is None,
-                       band=plan.bands.get(role, (instrument.lo, instrument.hi)),
-                       plan=plan, part=role)
-        notes = physics.apply(notes, instrument, bpm)
-        return _avoid(notes, space, instrument, allow_move=False,
-                      band=plan.bands.get(role, (instrument.lo, instrument.hi)),
-                      plan=plan, part=role)
+        return arrange.finish_part(notes, instrument, space, plan, role, bpm)
 
     bass_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["bass"]]
     bass_style = style_for(bass_inst.slug, None)
