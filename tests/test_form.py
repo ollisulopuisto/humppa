@@ -105,6 +105,35 @@ class StateTest(unittest.TestCase):
         self.assertEqual(covered, list(range(16)))
 
 
+class EdgeCaseTest(unittest.TestCase):
+    def test_a_silent_bar_at_the_start_of_a_phrase_is_a_break_not_an_empty_section(self):
+        """A section of zero bars is not a state, it is a bug with a label."""
+        line = [Note(pitch=60, start=bar * BAR + beat, dur=0.5, velocity=96)
+                for bar in range(16) for beat in range(4) if bar != 4]
+        states = form.build_form(line, 16, BAR)
+        for state in states:
+            self.assertGreater(state.bars, 0, [(s.state, s.start_bar, s.bars)
+                                               for s in states])
+        self.assertIn("break", [s.state for s in states],
+                      [(s.state, s.start_bar, s.bars) for s in states])
+        covered = [bar for state in states
+                   for bar in range(state.start_bar, state.end_bar)]
+        self.assertEqual(covered, list(range(16)))
+
+    def test_more_than_four_different_phrases_get_their_own_letters(self):
+        """Six different phrases are six phrases, not four and two more Ds."""
+        line = []
+        for phrase in range(6):
+            for bar in range(4):
+                count = 1 + (phrase + bar) % 4
+                for beat in range(count):
+                    line.append(Note(pitch=60 + phrase, start=(phrase * 4 + bar) * BAR + beat,
+                                     dur=0.5, velocity=80 + 5 * phrase))
+        found = form.phrases(line, 24, BAR)
+        labels = [p.label for p in found]
+        self.assertEqual(len(set(labels)), len(found), labels)
+
+
 class GridFallbackTest(unittest.TestCase):
     def test_without_a_line_the_grid_still_stands(self):
         sections = build_sections(16)
