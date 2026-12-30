@@ -53,6 +53,44 @@ class Roster(unittest.TestCase):
             self.assertIn(slug, instruments.INSTRUMENTS)
 
 
+class Articulations(unittest.TestCase):
+    def test_the_cello_can_bow_two_strings_at_once(self):
+        cello = instruments.INSTRUMENTS["cello"]
+        self.assertEqual(cello.articulation("bowed").polyphony, 2)
+
+    def test_the_cello_can_also_pluck_one_note(self):
+        # pizzicato is the other mode: a single plucked note instead of the bow
+        cello = instruments.INSTRUMENTS["cello"]
+        self.assertEqual(cello.articulation("pizzicato").polyphony, 1)
+
+    def test_a_plucked_note_is_shorter_than_a_bowed_one(self):
+        cello = instruments.INSTRUMENTS["cello"]
+        self.assertLess(cello.articulation("pizzicato").min_dur,
+                        cello.articulation("bowed").min_dur)
+
+    def test_a_plucked_note_needs_no_room_to_change_bow_direction(self):
+        cello = instruments.INSTRUMENTS["cello"]
+        self.assertEqual(cello.articulation("pizzicato").min_gap, 0.0)
+        self.assertGreater(cello.articulation("bowed").min_gap, 0.0)
+
+    def test_the_articulation_is_named_in_the_same_place_as_the_instrument(self):
+        cello = instruments.INSTRUMENTS["cello"]
+        self.assertEqual(cello.articulation("pizzicato").name, "cello, pizzicato")
+
+    def test_an_instrument_that_is_not_bowed_has_no_articulations(self):
+        bass = instruments.INSTRUMENTS["electric-bass"]
+        with self.assertRaises(ValueError) as caught:
+            bass.articulation("pizzicato")
+        self.assertIn("electric bass", str(caught.exception))
+
+    def test_an_unknown_articulation_says_what_there_is(self):
+        cello = instruments.INSTRUMENTS["cello"]
+        with self.assertRaises(ValueError) as caught:
+            cello.articulation("col legno")
+        self.assertIn("bowed", str(caught.exception))
+        self.assertIn("pizzicato", str(caught.exception))
+
+
 class Ranges(unittest.TestCase):
     def test_the_low_b_is_playable_and_kept(self):
         bass5 = instruments.INSTRUMENTS["five-string-bass"]
