@@ -145,6 +145,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
 
         for beat, dur, role in pattern:
             t = bar_start + beat
+            here = plan.chord_at(t)      # a busy bar can carry two chords
             if role == "flourish":
                 flourishes.append((t, dur, bar))
                 continue
@@ -153,17 +154,32 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
                 pitch = nearest([target - 1, target + 1, target - 2, target],
                                 previous_pitch)
             elif role == "root":
-                pitch = nearest(octaves(chord.root), previous_pitch)
+                pitch = nearest(octaves(here.root), previous_pitch)
             elif role == "fifth":
-                fifth_pc = chord.pcs[2] if len(chord.pcs) >= 3 else (chord.root + 7) % 12
+                fifth_pc = here.pcs[2] if len(here.pcs) >= 3 else (here.root + 7) % 12
                 pitch = nearest(octaves(fifth_pc), previous_pitch)
             else:
-                fifth_pc = chord.pcs[2] if len(chord.pcs) >= 3 else (chord.root + 7) % 12
-                high = [p for p in octaves(chord.root) if p <= 40]
+                fifth_pc = here.pcs[2] if len(here.pcs) >= 3 else (here.root + 7) % 12
+                high = [p for p in octaves(here.root) if p <= 40]
                 pitch = nearest(high + octaves(fifth_pc), previous_pitch)
             velocity = 96 if beat == 0 else (88 if loud else 84)
             events.append((t, dur, pitch, velocity, role))
             previous_pitch = pitch
+
+    # a bar that changes chord halfway needs the new root under it, or the second
+    # chord lives only in the keys and the bass never arrives anywhere
+    stated: set[int] = set()
+    for index, (t, dur, pitch, velocity, role) in enumerate(events):
+        bar = int(t // plan.bar_len)
+        if bar in stated or bar >= len(plan.halves) or plan.halves[bar] is None:
+            continue
+        if role in ("approach", "flourish"):
+            continue
+        if t - bar * plan.bar_len < plan.bar_len / 2 - 1e-9:
+            continue
+        half = plan.halves[bar]
+        events[index] = (t, dur, nearest(octaves(half.root), pitch), velocity, role)
+        stated.add(bar)
 
     placements = positions.plan([(e[0], e[1], e[2]) for e in events], board, plan.bpm)
     for event, placement in zip(events, placements, strict=False):
@@ -367,7 +383,6 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
     prev: list[int] = []
     for bar in range(plan.bars):
         section = plan.section_of(bar)
-        chord = plan.chords[bar]
         bar_start = bar * plan.bar_len
         pattern, note_dur = style.pattern, style.dur
         if section.energy >= 0.7 and style.loud_pattern:
@@ -380,7 +395,7 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
             t = bar_start + beat
             dur = note_dur if style.texture != "hold" else max(style.dur, plan.bar_len - 0.2)
             voices = 4 if section.energy < 0.7 else 3
-            notes = voicing.lead(prev, chord, klo, khi, voices)
+            notes = voicing.lead(prev, plan.chord_at(t), klo, khi, voices)
             notes = _fit_register(notes, space, t, dur, klo, khi)
             folded = playability.fold_into_span(notes)
             if folded != notes:

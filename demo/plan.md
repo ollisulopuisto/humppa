@@ -65,6 +65,9 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | bar 14 | G | it holds 2 of the bar's 3 melody notes, Bdim puts a melody note a semitone over its root | rules |
 | bar 15 | Dm | it holds 2 of the bar's 3 melody notes, a fifth up from the bar before | rules |
 | bar 16 | Em | it holds 3 of the bar's 3 melody notes, Am7 holds 2 | rules |
+| bar 7, second half | B7 | the fifth of E in the second half, so the Em of the next bar lands instead of arriving | rules |
+| bar 8, second half | E7 | the fifth of A in the second half, so the Am of the next bar lands instead of arriving | rules |
+| bar 15, second half | B7 | the fifth of E in the second half, so the Em of the next bar lands instead of arriving | rules |
 | the bass | driving | root and fifth under the kick | rules |
 | the guitar | heavy | power chords only, on the beat | rules |
 | the keys | comp | block chords, stabbing the off-beats when the band is loud | rules |
@@ -92,7 +95,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 - bar 5 beat 1.5: flourish E2 2:2 f2
 - bar 6 beat 1.5: flourish D2 2:0 f0
 - bar 7 beat 1.5: flourish A2 3:2 f2
-- bar 8 beat 1.5: flourish B1 1:2 f2
+- bar 8 beat 1.5: flourish G2 3:0 f0
 - bar 9 beat 1.5: flourish E2 2:2 f2
 - bar 10 beat 1.5: flourish C2 1:3 f3
 - bar 11 beat 1.5: flourish A2 3:2 f2
@@ -100,7 +103,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 - bar 13 beat 1.5: flourish E2 2:2 f2
 - bar 14 beat 1.5: flourish D2 2:0 f0
 - bar 15 beat 1.5: flourish A2 3:2 f2
-- bar 16 beat 1.5: flourish B1 1:2 f2
+- bar 16 beat 1.5: flourish G2 3:0 f0
 
 ## Playability
 

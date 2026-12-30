@@ -256,6 +256,23 @@ def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: f
     return explain_chord(chord, notes, bar_start, bar_len, previous, inside).total
 
 
+def second_chord(current: Chord, nxt: Chord) -> tuple[Chord, str] | None:
+    """The chord for the second half of a bar whose next bar lands somewhere new.
+
+    The dominant of the chord the next bar lands on: the fifth above its root, as
+    a seventh. It is the oldest preparation there is, and it is what makes an
+    arrival sound earned instead of stepped to. None when the bar is not going
+    anywhere, or when the chord that would prepare it is the one already playing.
+    """
+    if nxt.name() == current.name():
+        return None
+    dominant = Chord((nxt.root + 7) % 12, "7")
+    if dominant.name() == current.name():
+        return None
+    return dominant, (f"the fifth of {PC_NAMES[nxt.root]} in the second half, so "
+                      f"the {nxt.name()} of the next bar lands instead of arriving")
+
+
 def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
               bar_len: float, seed_hint: list[Chord] | None = None
               ) -> list[list[tuple[Chord, float]]]:
