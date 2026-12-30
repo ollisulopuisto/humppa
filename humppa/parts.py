@@ -168,11 +168,27 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
         part.notes.append(placement.note(event[0], event[1], role=event[4],
                                          velocity=event[3]))
 
+    # The flourishes run in time order, so what has started by each one is a
+    # growing prefix of the part. Scanning the whole part again for every
+    # flourish made the bass quadratic in the length of the arrangement.
+    cursor = 0
+    started_end = 0.0
+    last_note = None
+    ringing: list = []
     for t, dur, bar in flourishes:
+        while cursor < len(part.notes) and part.notes[cursor].start <= t:
+            note = part.notes[cursor]
+            cursor += 1
+            last_note = note
+            started_end = max(started_end, note.end)
+            if note.end > t:
+                ringing.append(note)
+        ringing = [n for n in ringing if n.end > t]
         chord = plan.chords[bar]
         nxt = plan.chords[bar + 1] if bar + 1 < plan.bars else chord
-        state = state_at(part.notes, t)
-        gap = t - max((n.end for n in part.notes if n.start <= t), default=0.0)
+        state = HandState(position=last_note.position if last_note else 5,
+                          held=tuple(n for n in ringing if n.start < t))
+        gap = t - started_end if last_note is not None else t
         pitches = [p for p in range(band[0], band[1] + 1)
                    if (p % 12) in chord.pcs or (p % 12) == (nxt.root - 1) % 12]
         last = [n for n in part.notes if n.start <= t]
