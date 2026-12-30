@@ -27,3 +27,29 @@ class Arrangement(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MeterTest(unittest.TestCase):
+    """A bar of three beats is three beats, not four with the last one hanging."""
+
+    def line(self):
+        from humppa import fretboard as fb
+        return [fb.Note(pitch=p, start=i * 1.5, dur=1.0, velocity=96)
+                for i, p in enumerate([57, 60, 59, 57, 52, 53, 57, 60,
+                                       62, 60, 57, 55, 57, 52, 52, 52])]
+
+    def test_no_part_plays_past_the_end_of_the_piece(self):
+        from humppa import arrange, instruments
+        for bar_len in (3.0, 5.0):
+            for role, slug in (("bass", "electric-bass"), ("rhythm", "electric-guitar"),
+                               ("harmony", "piano"), ("melody", "brass"),
+                               ("drums", "drum-kit")):
+                plan, part, _, _, _ = arrange.arrange_for_role(
+                    self.line(), 96.0, bar_len, 8, role, instruments.INSTRUMENTS[slug])
+                limit = plan.bars * plan.bar_len
+                for note in part.notes:
+                    self.assertLess(note.start, limit,
+                                    f"{role} in {bar_len}/4 starts at {note.start}, "
+                                    f"past the {limit} the piece lasts")
+                    self.assertLessEqual(round(note.start + note.dur, 6), limit,
+                                         f"{role} in {bar_len}/4 rings past the end")
