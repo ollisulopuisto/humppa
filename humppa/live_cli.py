@@ -202,11 +202,13 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
     All the slots are checked before anything is written: half a band in a Live
     set is worse than none, because the other half is now in the way.
     """
+    numerator, denominator = song["signature"]
     arranged = bandmod.arrange_band(
         line, song["tempo"], bar_len, bars,
         tonic=song_scale[0] if song_scale else None,
         mode=song_scale[1] if song_scale else None,
-        seed=args.seed, swing=args.swing, humanise=args.humanise)
+        seed=args.seed, swing=args.swing, humanise=args.humanise,
+        metre=(numerator, denominator))
     roles = list(bandmod.BAND)
     first = (args.to_track - 1) if args.to_track else source.index + 1
     targets = [first + offset for offset in range(len(roles))]

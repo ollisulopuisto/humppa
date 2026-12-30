@@ -18,12 +18,14 @@ def pulses(bar_len: float, numerator: int | None = None,
     """
     if numerator and denominator:
         if denominator == 8:
+            # eighths are felt in groups of three where the metre says so
             if numerator in (6, 9, 12):
                 return [1.5 * index for index in range(numerator // 3)]
             if numerator == 7:
                 return [0.0, 1.0, 2.0]
             return [0.0]
-        return [float(index) for index in range(numerator)]
+        step = 4.0 / denominator      # the denominator's beat, in quarter notes
+        return [step * index for index in range(numerator)]
     if abs(bar_len - 4.0) < 1e-9:
         return [0.0, 1.0, 2.0, 3.0]
     if bar_len >= 4.0:
