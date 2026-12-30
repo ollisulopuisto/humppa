@@ -16,6 +16,22 @@ def free_udp_port() -> int:
         probe.close()
 
 
+def wait_for_notes(live, track, slot=0, at_least=1, seconds=3.0):
+    """Wait until the clip is there *and* has its notes in it.
+
+    A clip is created by one message and filled by the ones after it, so waiting
+    for the slot alone reads an empty clip on a loaded machine: the clip is
+    there before the notes are, and the count that follows is zero.
+    """
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        clip = live.tracks[track]["clips"].get(slot)
+        if clip is not None and len(clip.get("notes", [])) >= at_least:
+            return True
+        time.sleep(0.02)
+    return False
+
+
 class FakeLive:
     def __init__(self, send_port, tempo=96.0, numerator=4, denominator=4):
         self.tempo = tempo
