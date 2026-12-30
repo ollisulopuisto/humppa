@@ -1,0 +1,167 @@
+# The everything device: humppa, the ableton tools and imagine-music
+
+One Max for Live device that runs three engines, each of which stays a program of
+its own. Nothing of the other two is copied into this folder: the device builds
+one command per press and runs it in that repository's own folder.
+
+This is the install note for the everything device, kept in the repository so it
+moves with the device it describes.
+The other two engines are your own repositories; section 4 says where they go.
+
+**Nothing here has ever been opened in a real Live or Max session.** The first
+press is the test.
+
+## What you need first
+
+- **Ableton Live 12 Suite.** Both devices are Max MIDI effects and they drive
+  their Node scripts through Node for Max, which ships with Suite.
+- **AbletonOSC.** All three engines write into Live through it, not through the
+  device. Without it they report that Live is not answering.
+- **Python 3.10 or newer** for humppa (it uses `zip(strict=...)`, which 3.9 does
+  not have), and **uv** for the other two, which manage their own environments.
+- **A Gemini API key** for `imagine: generate`, in that project's own `.env`.
+  Nothing else needs the network.
+
+## 1. humppa, where the device looks for it
+
+```zsh
+mkdir -p ~/Music/Ableton/"User Library"/humppa
+cd ~/Downloads
+unzip -o humppa-everything.zip -d /tmp/humppa-everything
+cp -R /tmp/humppa-everything/*/. ~/Music/Ableton/"User Library"/humppa/
+ls ~/Music/Ableton/"User Library"/humppa/humppa/__main__.py
+```
+
+## 2. The devices and their Node scripts, side by side
+
+Each device finds its script by relative path, so the files have to sit
+together in the User Library root:
+
+```zsh
+cd ~/Music/Ableton/"User Library"/humppa/device
+cp Humppa.amxd HumppaEverything.amxd band.js everything.js ~/Music/Ableton/"User Library"/
+ls ~/Music/Ableton/"User Library"/Humppa*.amxd ~/Music/Ableton/"User Library"/*.js
+```
+
+## 3. A Python humppa can run
+
+```zsh
+uv python install 3.12
+uv python find 3.12
+```
+
+That prints an absolute path. Both devices take it in their `python` field.
+
+## 4. The other two engines
+
+Your private `ableton` repo and the public `midi-thinker`. The device starts with
+these two folder fields **empty**, on purpose: a public repository should not
+name where your repositories live. Put them here and enter the same two paths in
+the panel, once per set:
+
+```zsh
+mkdir -p ~/Documents/koodi && cd ~/Documents/koodi
+gh repo clone ollisulopuisto/ableton ableton        # private, needs your gh auth
+git clone https://github.com/ollisulopuisto/midi-thinker midi-thinker
+```
+
+Each manages its own environment with uv, which prepares it on the first run:
+
+```zsh
+cd ~/Documents/koodi/ableton && uv sync
+cd ~/Documents/koodi/midi-thinker && uv sync
+```
+
+For `imagine: generate`, put your Gemini key in `~/Documents/koodi/midi-thinker/.env`
+as that project's README describes. Without it, that one tool fails and the other
+seven do not care.
+
+## 5. AbletonOSC, as a control surface
+
+```zsh
+mkdir -p ~/Music/Ableton/"User Library"/"Remote Scripts"
+git clone https://github.com/ideoforms/AbletonOSC ~/Music/Ableton/"User Library"/"Remote Scripts"/AbletonOSC
+```
+
+Then in Live: **Settings → Link, Tempo & MIDI → Control Surface → AbletonOSC**,
+Input and Output at None, and restart Live.
+
+## 6. Prove each engine without the device
+
+```zsh
+cd ~/Music/Ableton/"User Library"/humppa
+"$(uv python find 3.12)" -m humppa live --list          # humppa: the tracks in the set
+
+cd ~/Documents/koodi/ableton
+uv run ableton_ui.py --list-presets                     # the ableton tools: 19 progressions
+
+cd ~/Documents/koodi/midi-thinker
+uv run imagine-music.py --generate                      # imagine-music, from song_data.py
+```
+
+If one of those fails, the device would fail the same way, and it is easier to
+read here.
+
+## 7. The device
+
+**User Library → HumppaEverything**, dragged onto a MIDI track before the
+instrument. The fields:
+
+| field | what it is |
+| --- | --- |
+| `tool` | which engine and which of its jobs |
+| `source` | the track with your line (humppa, and the fallback for harmonize) |
+| `target`, `slot` | where the result goes, counted the way the Live window counts |
+| `key`, `scale`, `progression` | for the chord tools; `progression` takes Roman numerals (`I IV V vi`) or a preset name |
+| `clips` | for `ableton: harmonize`: the two clips the progression is inferred from, e.g. `1:1,2:2` |
+| `time-signature`, `style` | for the drums tool (`7/8`, `prog_metal_7_8`) |
+| `humppa`, `ableton`, `imagine` | the three folders from sections 1 and 4. `ableton` and `imagine` start empty and a press tells you which one is missing |
+| `python`, `uv` | the interpreters, run exactly as typed; Live has no shell PATH, so an absolute path is safest |
+
+WRITE runs the chosen tool and puts the last lines of its answer in the status
+line. A press that cannot run says why instead of guessing: a missing folder, or
+a field whose value starts with `-` (which the tool would read as an option).
+
+## What to try first
+
+1. **humppa: band** with four free tracks after your line: bass, guitar, keys,
+   drums in one press.
+2. **ableton: chords**, key `Bb`, scale `major`, progression `I IV V vi`, into a
+   free slot: the chord progression lands as a clip.
+3. **ableton: drums**, time signature `7/8`, style `prog_metal_7_8`: four
+   variations down the track.
+4. **humppa: strings** and **humppa: organ** on the same line, to hear the two
+   newest parts.
+5. **imagine: generate** last, because it needs the key: it writes a `.mid` file
+   in its own folder rather than a clip.
+
+## What is likely to break, and what to do
+
+- **Either device may not open.** `make_device.py` builds the `.amxd` from the
+  `.maxpat` and verifies the container round-trips, which is not the same as
+  Live opening it. Fallback: make an empty Max MIDI Effect, open its editor,
+  **File → Open** the matching `.maxpat`, and save it as a device.
+- **The panel may look wrong.** Neither presentation layout has been seen by a
+  human, only generated.
+- **`uv: command not found`-style failures.** Live launches without a shell
+  PATH; put the absolute path in the `uv` field (`which uv`).
+- **The ableton tools refuse an occupied slot** unless they are told to
+  overwrite, and they take tempo, time signature and key from the open set by
+  default, so their clips match what is playing.
+- **`imagine: generate` writes a file, not a clip.** It does not go through
+  AbletonOSC at all; the status line gives you the path.
+- **The counterpoint tool is not in the menu.** Its repository exposes it as an
+  interactive screen, not a command, so there is nothing for the device to run;
+  use it from the terminal in that repo.
+- **Two presses at once.** A second press waits for the first, because only one
+  helper can own AbletonOSC's reply port.
+
+## What is not in this folder
+
+- **The `ableton` repository.** It is private, so no copy of it is bundled here;
+  section 4 clones it into your own machine. Nothing of its code is in humppa's
+  repository either: the device only runs its command.
+- **`midi-thinker`.** Public, but the same rule applies: its own repository,
+  its own environment, its own key.
+- **Anything Melodee.** `docs/design-melodee-page.md` in this folder is a plan
+  for the MPC Sample. No code.
