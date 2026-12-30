@@ -127,6 +127,7 @@ class ChordReason:
     total: float
     name: str
     root: int
+    tones: int          # chord tones in the chord
     notes: int          # melody notes in the bar
     hits: int           # how many of them the chord holds
     outside: float      # weight of the notes it misses
@@ -144,6 +145,19 @@ class ChordReason:
         or it is not a reason at all.
         """
         bits = [f"it holds {self.hits} of the bar's {self.notes} melody notes"]
+        same_root = runner is not None and runner.root == self.root
+        if same_root and runner.hits == self.hits:
+            # the same chord with an extension on it: the extension adds a tone
+            # the bar never plays, and a chord should not claim a note nobody
+            # sang
+            if runner.tones > self.tones:
+                extra = runner.tones - self.tones
+                bits.append(f"{runner.name} says the same and adds "
+                            + ("one tone" if extra == 1 else f"{extra} tones")
+                            + " the bar never plays")
+            elif runner.tones == self.tones:
+                bits.append(f"{runner.name} scores the same, so the simpler "
+                            f"name wins the tie")
         rival = runner if runner is not None and runner.root != self.root else None
         if (rival is not None and rival.notes == self.notes
                 and rival.hits != self.hits):
@@ -179,9 +193,10 @@ def explain_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len:
     if inside is None:
         inside = [n for n in notes if bar_start - 1e-6 <= n.start < bar_start + bar_len - 1e-6]
     if not inside:
-        return ChordReason(total=-1.0, name=chord.name(), root=chord.root, notes=0,
-                           hits=0, outside=0.0, flat_nine=0.0, longest_in=True,
-                           motion="", motion_bonus=False)
+        return ChordReason(total=-1.0, name=chord.name(), root=chord.root,
+                           tones=len(chord.pcs), notes=0, hits=0, outside=0.0,
+                           flat_nine=0.0, longest_in=True, motion="",
+                           motion_bonus=False)
     pcs = chord.pcs
     root = chord.root
     score = 0.0
@@ -220,8 +235,9 @@ def explain_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len:
         elif chord.root == previous.root:
             score -= 0.4                 # sitting on one chord
             motion = "the same root as the bar before"
-    return ChordReason(total=score, name=chord.name(), root=root, notes=len(inside),
-                       hits=hits, outside=outside, flat_nine=flat_nine,
+    return ChordReason(total=score, name=chord.name(), root=root,
+                       tones=len(pcs), notes=len(inside), hits=hits,
+                       outside=outside, flat_nine=flat_nine,
                        longest_in=longest_in, motion=motion,
                        motion_bonus=motion_bonus)
 
@@ -257,7 +273,10 @@ def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
         else:
             scored = [(c, score_chord(c, line, start, bar_len, previous, inside))
                       for c in pool]
-            scored.sort(key=lambda item: (-item[1], item[0].name()))
+            # a tie goes to the chord with fewer tones, so a bar that does not use
+            # the seventh is not handed a seventh chord; the name is only there to
+            # make the order total
+            scored.sort(key=lambda item: (-item[1], len(item[0].pcs), item[0].name()))
         if seed_hint and bar < len(seed_hint) and seed_hint[bar] is not None:
             hinted = seed_hint[bar]
             scored = [(hinted, 99.0)] + [(c, s) for c, s in scored if c.name() != hinted.name()]

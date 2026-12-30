@@ -2,7 +2,7 @@
 
 - 96 bpm, 4/4, 16 bars, key A minor
 - line: your played line
-- arranger: off, every decision from the rules
+- arranger: local model at http://127.0.0.1:5801
 
 ## Sections
 
@@ -49,19 +49,19 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | section B (bars 5-8) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
 | section A (bars 9-12) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
 | section C (bars 13-16) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
-| bar 1 | Am | it holds 4 of the bar's 5 melody notes | rules |
+| bar 1 | Am | it holds 4 of the bar's 5 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
 | bar 2 | F | it holds 3 of the bar's 3 melody notes, Am holds 2 | rules |
 | bar 3 | Dm | it holds 3 of the bar's 5 melody notes, Am7 holds 4, but it keeps the bar's longest note, which Am7 drops | rules |
-| bar 4 | Am | it holds 1 of the bar's 1 melody notes, a fifth up from the bar before | rules |
-| bar 5 | Am | it holds 3 of the bar's 3 melody notes | rules |
+| bar 4 | Am | it holds 1 of the bar's 1 melody notes, Am7 says the same and adds one tone the bar never plays, a fifth up from the bar before | rules |
+| bar 5 | Am | it holds 3 of the bar's 3 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
 | bar 6 | G | it holds 2 of the bar's 3 melody notes, Bdim puts a melody note a semitone over its root | rules |
 | bar 7 | Dm | it holds 2 of the bar's 3 melody notes, a fifth up from the bar before | rules |
 | bar 8 | Em | it holds 3 of the bar's 3 melody notes, Am7 holds 2 | rules |
-| bar 9 | Am | it holds 4 of the bar's 5 melody notes, a fourth up from the bar before | rules |
+| bar 9 | Am | it holds 4 of the bar's 5 melody notes, Am7 says the same and adds one tone the bar never plays, a fourth up from the bar before | rules |
 | bar 10 | F | it holds 3 of the bar's 3 melody notes, Am holds 2 | rules |
 | bar 11 | Dm | it holds 3 of the bar's 5 melody notes, Am7 holds 4, but it keeps the bar's longest note, which Am7 drops | rules |
-| bar 12 | Am | it holds 1 of the bar's 1 melody notes, a fifth up from the bar before | rules |
-| bar 13 | Am | it holds 3 of the bar's 3 melody notes | rules |
+| bar 12 | Am | it holds 1 of the bar's 1 melody notes, Am7 says the same and adds one tone the bar never plays, a fifth up from the bar before | rules |
+| bar 13 | Am | it holds 3 of the bar's 3 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
 | bar 14 | G | it holds 2 of the bar's 3 melody notes, Bdim puts a melody note a semitone over its root | rules |
 | bar 15 | Dm | it holds 2 of the bar's 3 melody notes, a fifth up from the bar before | rules |
 | bar 16 | Em | it holds 3 of the bar's 3 melody notes, Am7 holds 2 | rules |
@@ -90,6 +90,8 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 - bar 14 beat 1.5: flourish D2 2:0 f0
 - bar 15 beat 1.5: flourish A2 3:2 f2
 - bar 16 beat 1.5: flourish B1 1:2 f2
+- model problems: discovery failed: <urlopen error [Errno 111] Connection refused>
+- model unreachable, everything decided by the rules
 
 ## Playability
 

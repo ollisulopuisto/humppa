@@ -98,6 +98,22 @@ class PlanReasonTest(unittest.TestCase):
                   "says so; the reasons are counts and nothing else")
 
 
+class TieTest(unittest.TestCase):
+    def test_a_tie_with_the_chords_own_extension_says_why_it_won(self):
+        """Am and Am7 hold the same melody; the reason has to say what decided it."""
+        plan = _plan()
+        chords = [d for d in plan.decisions if d.kind == "chord"]
+        explained = [d for d in chords if "never plays" in d.why or "tie" in d.why]
+        self.assertTrue(explained,
+                        "no chord that tied with its own extension says why it won")
+
+    def test_a_bar_that_does_not_use_the_seventh_is_not_handed_one(self):
+        plan = _plan()
+        for bar, decision in enumerate([d for d in plan.decisions if d.kind == "chord"]):
+            self.assertNotIn("7", decision.choice,
+                             f"bar {bar + 1} was given an extension")
+
+
 class ReasonAgreesWithScoreTest(unittest.TestCase):
     def test_the_reason_and_the_score_are_the_same_calculation(self):
         rng = random.Random(3)
