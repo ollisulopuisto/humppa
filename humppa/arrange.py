@@ -5,10 +5,10 @@ import math
 import random
 
 from . import collisions, drummap, feel, harmony, instruments, physics, positions
-from . import section as sectionmod
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
+from . import section as sectionmod
 from .harmony import PC_NAMES, Chord
 from .instruments import Instrument
 from .plan import Plan, build_sections
@@ -240,6 +240,11 @@ def _string_section(plan: Plan, space: Space, style, bpm: float):
     is added to the space before the next one is placed: that is what makes the
     viola sit above the cello and the violin above the viola instead of on them.
     """
+    # the section reaches the cello's C2 even though the pad it replaces does
+    # not: the band the clash check uses is the section's own, not the
+    # instrument's, so a melody-role pad is written exactly as it was before
+    plan.bands["keys"] = (sectionmod.MEMBERS["cello"].lo,
+                          sectionmod.MEMBERS["violin"].hi)
     written = sectionmod.write(plan, space, style, _line_of(space))
     problems: list[str] = []
     merged: list[fb.Note] = []

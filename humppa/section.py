@@ -8,9 +8,11 @@ bowed machinery on their own boards, and this writes all three against each
 other.
 
 The order is the band's order: the lowest voice goes first, because it is the
-one the others are placed above. Every voice is written into the shared space as
-it is finished, so the viola sees the cello and the violin sees both, and no
-voice is allowed within three semitones of the sung line it is playing under.
+one the others are placed above. `write` returns the three raw lines and puts
+nothing in the shared space itself: each voice is written against the ones
+already written and against the sung line, and the caller places the finished
+notes on their boards and adds them to the space one at a time. No voice is
+allowed within three semitones of the sung line it is playing under.
 
 The swell is the arrangement's, not a plugin's: the section's dynamic grows
 across the quiet bars and arrives at the lift, which is where the violin enters.

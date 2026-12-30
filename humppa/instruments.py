@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .fretboard import (BASS, BASS5, CELLO, DOUBLE_BASS, GUITAR,
-                        VIOLA as VIOLA_BOARD, VIOLIN as VIOLIN_BOARD, Fretboard)
+from .fretboard import BASS, BASS5, CELLO, DOUBLE_BASS, GUITAR, Fretboard
+from .fretboard import VIOLA as VIOLA_BOARD
+from .fretboard import VIOLIN as VIOLIN_BOARD
 
 
 @dataclass(frozen=True)
@@ -107,7 +108,7 @@ INSTRUMENTS = {
         "Drawbar organ rack or Analog", min_dur=0.25, span=19,
         velocity=(90, 90)),
     "strings": Instrument(
-        "strings", "string section", "harmony", 36, 91, 5, 48, "bowed",
+        "strings", "string section", "harmony", 48, 91, 5, 48, "bowed",
         "Orchestral Strings or String Ensemble", min_dur=1.0, min_gap=0.25,
         retrigger=False, span=24, velocity=(55, 95)),
     "brass": Instrument(
