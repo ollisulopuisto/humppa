@@ -365,6 +365,7 @@ humppa/          the package: one module per idea
   harmony.py       key detection, chords, harmonisation of the line
   plan.py          key, sections, register bands, who owns which beats
   parts.py         one writer per role
+  counter.py       the line that answers a bassline
   physics.py       what the instrument will and will not do
   instruments.py   the ten instruments, as data
   styles.py        the styles, as data
