@@ -49,6 +49,19 @@ class Device(unittest.TestCase):
                          "the menu and the script disagree about the styles")
         self.assertEqual(listed[0], "auto", "the menu starts with auto")
 
+    def test_opening_the_device_probes_and_reads_the_set(self):
+        """On open the panel refreshes; it must not decide there is no python first."""
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", os.path.join(ROOT, "device", "test", "load.js"), ROOT],
+            capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        outlet = json.loads(result.stdout.strip().split("\n")[-1])
+        said = " ".join(str(part) for item in outlet for part in item)
+        self.assertNotIn("no python3 found", said,
+                         "the device decided there was no python before probing")
+        self.assertIn("Live:", said, "opening the device did not read the set")
+
     def run_device(self, role_index="1"):
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
         result = subprocess.run(   # noqa: PLW1510  the return code is checked below
