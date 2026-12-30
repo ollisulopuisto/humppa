@@ -58,12 +58,23 @@ class ArrangeBandTest(unittest.TestCase):
 
     def test_the_drums_button_writes_the_same_part_as_the_band(self):
         """The device arranges one role at a time; the drums cannot depend on
-        which button was pressed."""
+        which button was pressed.
+
+        The notes are compared whole, velocity included: two parts with the same
+        hits and different dynamics are two different drummers.
+        """
         from humppa import arrange, instruments
         arranged = bandmod.arrange_band(demo_line(), 96.0, 4.0, 16, humanise=0.0)
         _plan, part, _problems, _findings, _style = arrange.arrange_for_role(
-            demo_line(), 96.0, 4.0, 16, "drums", instruments.INSTRUMENTS["drum-kit"])
-        self.assertEqual(len(part.notes), len(arranged.notes("drums")))
+            demo_line(), 96.0, 4.0, 16, "drums", instruments.INSTRUMENTS["drum-kit"],
+            humanise=0.0)
+        # sorted: which order a part's notes happen to be stored in is not a
+        # musical property, and the two paths do not have to agree on it
+        whole = sorted((n.pitch, round(n.start, 4), round(n.dur, 4), n.velocity)
+                       for n in part.notes)
+        expected = sorted((n.pitch, round(n.start, 4), round(n.dur, 4), n.velocity)
+                          for n in arranged.notes("drums"))
+        self.assertEqual(whole, expected)
 
     def test_the_parts_do_not_compete(self):
         arranged = bandmod.arrange_band(demo_line(), 96.0, 4.0, 16, humanise=0.0)
