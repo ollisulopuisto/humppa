@@ -1,0 +1,181 @@
+"""One chord, divided between the instruments instead of played by all of them.
+
+A bass, a guitar and a piano all playing the root is not harmony, it is the same
+note three times, louder. The division pass gives each part its own share of the
+chord: the bass keeps the root, and the guitar and the keys take the tones that
+are left, in their own registers, without doubling each other.
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from humppa import arrange, cli, division
+from humppa import band as bandmod
+from humppa import fretboard as fb
+from humppa.harmony import Chord
+
+
+def demo_notes():
+    raw = cli.demo_line().tracks[0].notes
+    return [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
+            for n in raw]
+
+
+def band(line=None, bars=16):
+    return bandmod.arrange_band(line or demo_notes(), 96.0, 4.0, bars, humanise=0.0)
+
+
+# Feel moves each part by a few milliseconds after the checks, so two parts can
+# overlap by that much without either of them doubling anything audible. A
+# sixteenth at this tempo is about 0.16 beats, so this is well under one.
+FLAM = 0.05
+
+
+def doubled(left, right):
+    """The pitch classes the two parts hold together for longer than a flam."""
+    shared = set()
+    for a in left:
+        for b in right:
+            if a.pitch % 12 != b.pitch % 12:
+                continue
+            overlap = min(a.start + a.dur, b.start + b.dur) - max(a.start, b.start)
+            if overlap > FLAM:
+                shared.add(a.pitch % 12)
+    return shared
+
+
+class NoUnison(unittest.TestCase):
+    def test_the_guitar_never_doubles_the_bass(self):
+        """The pair he named: the bass owns the bottom, the guitar takes what is left."""
+        arranged = band()
+        self.assertEqual(doubled(arranged.notes("bass"), arranged.notes("rhythm")),
+                         set())
+
+    def test_the_guitar_never_doubles_the_line(self):
+        """A guitar playing the note the singer sings is the same doubling."""
+        arranged = band()
+        self.assertEqual(doubled(arranged.notes("rhythm"), demo_notes()), set())
+
+    def test_every_bar_still_says_which_chord_it_is(self):
+        """Dividing is not thinning: the root and the third survive somewhere."""
+        arranged = band()
+        parts = {role: arranged.notes(role) for role in ("bass", "rhythm", "harmony")}
+        for bar in range(arranged.plan.bars):
+            start, end = bar * 4.0, (bar + 1) * 4.0
+            chord = arranged.plan.chord_at(start)
+            heard = {n.pitch % 12 for notes in parts.values() for n in notes
+                     if start <= n.start < end}
+            third = next((pc for pc in chord.pcs if pc != chord.root), None)
+            if third is not None:
+                self.assertIn(third, heard,
+                              f"bar {bar + 1} lost {chord.name()}'s third")
+
+    def test_the_bass_keeps_the_root(self):
+        """The bass is what says which chord it is, so it does not yield."""
+        arranged = band()
+        roots = [n for n in arranged.notes("bass") if n.role == "root"]
+        self.assertTrue(roots)
+        for note in roots:
+            self.assertEqual(note.pitch % 12,
+                             arranged.plan.chord_at(note.start).root,
+                             f"the bass plays {fb.pitch_name(note.pitch)} at "
+                             f"{note.start:g} over {arranged.plan.chord_at(note.start).name()}")
+
+
+class TheShare(unittest.TestCase):
+    def test_a_keys_note_moves_onto_a_tone_nobody_else_has(self):
+        """The keys keep their count: a keyboard moves, it does not go short."""
+        plan = arrange.make_plan(demo_notes(), 96.0, 4.0, 4)
+        plan.bands["keys"] = (60, 84)
+        space = _Space()
+        space.add("bass", [fb.Note(pitch=57, start=0.0, dur=4.0)])   # A3, the root
+        keys = [fb.Note(pitch=69, start=0.0, dur=1.0)]               # A4, the same pc
+        out = division.split(keys, _instrument("piano"), space, plan, "keys")
+        self.assertEqual(len(out), 1, "the note was dropped instead of moved")
+        self.assertNotEqual(out[0].pitch % 12, 9, "the keys still double the root")
+
+    def test_a_board_instrument_loses_the_doubled_note(self):
+        """A power chord without its root is still the chord, and still playable."""
+        plan = arrange.make_plan(demo_notes(), 96.0, 4.0, 4)
+        space = _Space()
+        space.add("bass", [fb.Note(pitch=57, start=0.0, dur=4.0)])
+        guitar = [fb.Note(pitch=57, start=0.0, dur=1.0, position=5)]
+        out = division.split(guitar, _instrument("electric-guitar"), space, plan,
+                             "guitar")
+        self.assertEqual(out, [])
+
+    def test_a_part_with_nothing_left_to_play_drops_the_note_and_says_so(self):
+        """A two-tone chord with both tones taken leaves nothing to move to."""
+        plan = arrange.make_plan(demo_notes(), 96.0, 4.0, 1)
+        plan.chords[0] = Chord(9, "5")           # A and E, nothing else
+        space = _Space()
+        space.add("bass", [fb.Note(pitch=57, start=0.0, dur=4.0)])
+        space.add("keys", [fb.Note(pitch=64, start=0.0, dur=4.0)])
+        out = division.split([fb.Note(pitch=57, start=0.0, dur=1.0)],
+                             _instrument("electric-guitar"), space, plan, "guitar")
+        self.assertEqual(out, [])
+
+    def test_the_keys_and_the_guitar_keep_the_chord_identifiable(self):
+        """Between them, the parts that are not the bass still play the third."""
+        arranged = band()
+        for bar in range(arranged.plan.bars):
+            chord = arranged.plan.chords[bar]
+            third = next(pc for pc in chord.pcs if pc != chord.root)
+            played = {n.pitch % 12 for role in ("rhythm", "harmony")
+                      for n in arranged.notes(role)
+                      if bar * 4.0 <= n.start < (bar + 1) * 4.0}
+            self.assertIn(third, played, f"bar {bar + 1} has no third above the bass")
+
+    def test_the_division_is_the_same_twice(self):
+        first = band().notes("harmony")
+        second = band().notes("harmony")
+        self.assertEqual([(n.pitch, n.start) for n in first],
+                         [(n.pitch, n.start) for n in second])
+
+
+class ThePowerChordQuestion(unittest.TestCase):
+    """Which part yields is still his to decide, so both answers are legal."""
+
+    def test_the_guitar_yields_by_default(self):
+        self.assertEqual(division.YIELDS, "guitar")
+
+    def test_either_answer_leaves_no_unison(self):
+        original = division.YIELDS
+        try:
+            for choice in ("guitar", "bass"):
+                division.YIELDS = choice
+                arranged = band(bars=8)
+                parts = {role: arranged.notes(role)
+                         for role in ("bass", "rhythm", "harmony")}
+                self.assertEqual(doubled(parts["bass"], parts["rhythm"]), set(),
+                                 f"{choice}: the bass and the guitar both play the "
+                                 f"same pitch class")
+                self.assertEqual(doubled(parts["rhythm"], demo_notes()), set(),
+                                 f"{choice}: the guitar doubles the line")
+        finally:
+            division.YIELDS = original
+
+
+class _Space:
+    """The smallest thing division needs: what is already sounding."""
+
+    def __init__(self):
+        self.notes = {}
+
+    def add(self, name, notes):
+        self.notes[name] = list(notes)
+
+    def sounding(self, start, dur):
+        return [(name, note.pitch) for name, notes in self.notes.items()
+                for note in notes if note.start < start + dur and start < note.start + note.dur]
+
+
+def _instrument(slug):
+    from humppa.instruments import INSTRUMENTS
+    return INSTRUMENTS[slug]
+
+
+if __name__ == "__main__":
+    unittest.main()
