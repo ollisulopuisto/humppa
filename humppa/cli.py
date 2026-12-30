@@ -6,6 +6,7 @@ import math
 import random
 
 from . import collisions, controls, drummap, feel, harmony, physics, pocket, render, smf, techniques
+from . import counter as countermod
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -204,6 +205,11 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
                         band=plan.bands["keys"], plan=plan, part="keys")
     space.add("keys", keys.notes)
 
+    # a bassline leaves the top empty: the counter answers it in the gaps
+    lead = countermod.write(plan, space, line_notes)
+    if lead.notes:
+        space.add("counter", lead.notes)
+
     drums_style = style_for("drum-kit", None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
     drum_map = getattr(args, "drum_map", None) or drummap.GM
@@ -236,8 +242,12 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
 
     bundle = {"line": line_notes, "bass": bass.notes, "guitar": guitar.notes,
               "keys": keys.notes, "drums": drums.notes}
-    return plan, bundle, {"bass": bass, "guitar": guitar, "keys": keys, "drums": drums,
-                          "line": line_notes}, line
+    parts_out = {"bass": bass, "guitar": guitar, "keys": keys, "drums": drums,
+                 "line": line_notes}
+    if lead.notes:
+        bundle["lead"] = lead.notes
+        parts_out["lead"] = lead
+    return plan, bundle, parts_out, line
 
 
 def check_keys(plan: Plan, notes: list[fb.Note]) -> list[str]:
@@ -355,6 +365,8 @@ def main(argv: list[str] | None = None) -> int:
                                plan.bpm))
     out.tracks.append(to_track(part_objects["guitar"], "Guitar"))
     out.tracks.append(to_track(part_objects["keys"], "Keys"))
+    if "lead" in part_objects:
+        out.tracks.append(to_track(part_objects["lead"], "Counter"))
     out.tracks.append(to_track(part_objects["drums"], "Drums"))
     for bar in range(plan.bars):
         out.markers.append((bar * plan.bar_len,

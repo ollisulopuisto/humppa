@@ -16,6 +16,7 @@ import random
 from dataclasses import dataclass, field
 
 from . import arrange, collisions, drummap, feel
+from . import counter as countermod
 from . import fretboard as fb
 from . import parts as partsmod
 from .arrange import make_plan
@@ -34,7 +35,7 @@ DEFAULT_INSTRUMENT = {"bass": "electric-bass", "rhythm": "electric-guitar",
 @dataclass
 class BandPart:
     role: str
-    instrument: Instrument
+    instrument: Instrument | None
     part: partsmod.Part
     style: object | None = None
 
@@ -98,6 +99,13 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     space.add("keys", keys.notes)
     band.parts["harmony"] = BandPart("harmony", keys_inst, keys, keys_style)
 
+    # a bassline leaves the top of the arrangement empty, so the counter
+    # answers it there; a sung line is already the tune and gets nothing
+    lead = countermod.write(plan, space, line)
+    if lead.notes:
+        space.add("counter", lead.notes)
+        band.parts["lead"] = BandPart("lead", None, lead)
+
     drums_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["drums"]]
     drums_style = style_for(drums_inst.slug, None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
@@ -110,9 +118,11 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums.notes = feel.offset(drums.notes, drums_style.microtiming)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
-    band.findings = collisions.check(plan, {
-        "line": line, "bass": bass.notes, "guitar": guitar.notes,
-        "keys": keys.notes, "drums": drums.notes})
+    checked = {"line": line, "bass": bass.notes, "guitar": guitar.notes,
+               "keys": keys.notes, "drums": drums.notes}
+    if "lead" in band.parts:
+        checked["lead"] = band.parts["lead"].part.notes
+    band.findings = collisions.check(plan, checked)
 
     # feel last, after the checks, like every other path: the checks above
     # describe the grid, this is how the part is played
