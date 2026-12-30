@@ -56,15 +56,17 @@ DRUM_NAMES = {36: "kick", 38: "snare", 42: "hat", 46: "open hat", 49: "crash",
 
 
 def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
-               line_label: str = "your line") -> None:
+               line_label: str = "your line"):
+    """Draw the piano roll to `path` and hand back the figure."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
     bars = plan.bars
-    fig, axes = plt.subplots(len(LANES), 1, figsize=(15, 9.5), sharex=True,
-                             gridspec_kw={"height_ratios": [h for _, _, h in LANES]})
+    fig, axes = plt.subplots(len(LANES), 1, figsize=(15, 10.5), sharex=True,
+                             gridspec_kw={"height_ratios": [h for _, _, h in LANES],
+                                          "hspace": 0.34})
     fig.patch.set_facecolor(FIGURE_PAPER)
 
     for index, (name, title, _) in enumerate(LANES):
@@ -76,9 +78,12 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                 ax.add_patch(Rectangle((bar * plan.bar_len, 0), plan.bar_len, 200,
                                        color="#ffffff", alpha=0.03, lw=0))
             section = plan.section_of(bar)
-            ax.text(bar * plan.bar_len + 0.08, 0.93, plan.chords[bar].name(),
-                    transform=ax.get_xaxis_transform(), color=INK["chord"][0],
-                    fontsize=8, va="top")
+            # above the axes, not inside them: a chord name drawn inside the
+            # lane lands on whatever the part plays in its top register
+            label = ax.text(bar * plan.bar_len + 0.08, 1.01, plan.chords[bar].name(),
+                            transform=ax.get_xaxis_transform(), color=INK["chord"][0],
+                            fontsize=8, va="bottom", clip_on=False)
+            label.set_gid("chord")
             if bar == section.start_bar:
                 ax.text(bar * plan.bar_len + 0.08, 0.02, section.name,
                         transform=ax.get_xaxis_transform(), color=INK["section"][0],
@@ -87,8 +92,10 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
             ys = {36: 1, 38: 3, 42: 5, 46: 5.5, 49: 6, 43: 2, 45: 2.5, 47: 2.8, 50: 3.1}
             for n in notes:
                 y = ys.get(n.pitch, 4)
-                ax.add_patch(Rectangle((n.start, y - 0.18), max(0.12, n.dur), 0.36,
-                                       color="#d0d0d0", alpha=0.85, lw=0))
+                patch = Rectangle((n.start, y - 0.18), max(0.12, n.dur), 0.36,
+                                  color="#d0d0d0", alpha=0.85, lw=0)
+                patch.set_gid("note")
+                ax.add_patch(patch)
             ax.set_ylim(0.4, 6.6)
             ax.set_yticks([])
         else:
@@ -105,8 +112,10 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                     colour, alpha = "#6bd1a0", 0.85
                 else:
                     colour, alpha = "#8ad6c0", 0.95
-                ax.add_patch(Rectangle((n.start, n.pitch - 0.35), max(0.08, n.dur), 0.7,
-                                       color=colour, alpha=alpha, lw=0))
+                patch = Rectangle((n.start, n.pitch - 0.35), max(0.08, n.dur), 0.7,
+                                  color=colour, alpha=alpha, lw=0)
+                patch.set_gid("note")
+                ax.add_patch(patch)
                 if name == "bass" and n.role == "flourish":
                     ax.text(n.start + 0.06, n.pitch + 0.55,
                             f"{fb.BASS.names[n.string]}{n.fret} f{n.finger}",
@@ -117,7 +126,7 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
             ax.set_yticklabels([fb.pitch_name(p) for p in range(lo - (lo % 12), hi + 1, 12)],
                                color=INK["bar number"][0], fontsize=7)
         ax.set_xlim(0, bars * plan.bar_len)
-        label = title if name != "bass" else "BASS\nyellow: string, fret, finger"
+        label = title if name != "bass" else "BASS\nyellow = string, fret"
         ax.set_ylabel(label, color=INK["lane label"][0],
                       fontsize=8 if name == "bass" else 9,
                       rotation=0, ha="right", va="center", labelpad=34)
@@ -133,8 +142,11 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
     fig.suptitle(f"band arranger — {plan.bpm:g} bpm, {PC_NAMES[plan.tonic]} "
                  f"{plan.mode}, {bars} bars", color=INK["title"][0], fontsize=12,
                  y=0.995)
-    fig.tight_layout(rect=(0.02, 0.01, 1, 0.97))
+    # not tight_layout: the chord names sit above their axes, and tight_layout
+    # would pull the lanes back together and drop them onto the notes again
+    fig.subplots_adjust(left=0.145, right=0.99, top=0.945, bottom=0.055, hspace=0.34)
     fig.savefig(path, dpi=150, facecolor=fig.get_facecolor())
+    return fig
     plt.close(fig)
 
 

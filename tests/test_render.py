@@ -35,6 +35,47 @@ class ContrastTest(unittest.TestCase):
         self.assertAlmostEqual(render.contrast_ratio("#767676", "#ffffff"), 4.54, 1)
 
     @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
+    def test_no_chord_name_is_drawn_on_top_of_a_note(self):
+        """A chord label that sits on the notes is a label nobody can read."""
+        import tempfile
+        from humppa import cli, render
+        plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
+        path = os.path.join(tempfile.mkdtemp(), "roll.png")
+        figure = render.piano_roll(plan, bundle, path)
+        figure.canvas.draw()
+        renderer = figure.canvas.get_renderer()
+        overlaps = []
+        for axes in figure.axes:
+            labels = [t for t in axes.texts if t.get_gid() == "chord"]
+            notes = [p for p in axes.patches if p.get_gid() == "note"]
+            for label in labels:
+                box = label.get_window_extent(renderer)
+                for note in notes:
+                    if box.overlaps(note.get_window_extent(renderer)):
+                        overlaps.append((label.get_text(), label.get_position()))
+                        break
+        self.assertEqual(overlaps, [], f"{len(overlaps)} chord names sit on notes")
+
+    @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
+    def test_no_label_is_cut_off_by_the_edge(self):
+        """A lane label half outside the figure is a label nobody can read."""
+        import tempfile
+        from humppa import cli, render
+        plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
+        path = os.path.join(tempfile.mkdtemp(), "roll.png")
+        figure = render.piano_roll(plan, bundle, path)
+        figure.canvas.draw()
+        renderer = figure.canvas.get_renderer()
+        width, height = figure.canvas.get_width_height()
+        cut = []
+        for axes in figure.axes:
+            label = axes.yaxis.label
+            box = label.get_window_extent(renderer)
+            if box.x0 < 0 or box.x1 > width or box.y0 < 0 or box.y1 > height:
+                cut.append((label.get_text(), round(box.x0)))
+        self.assertEqual(cut, [], f"{len(cut)} lane labels run off the figure")
+
+    @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
     def test_the_picture_still_draws(self):
         import tempfile
         from humppa import cli, smf
