@@ -76,36 +76,69 @@ def search_paths() -> list[str]:
     return [os.path.join(home, ".humppa", "drummaps")]
 
 
+def _clean_note(path: str, role: str, note) -> int:
+    """A MIDI note is a whole number between 0 and 127, and nothing else.
+
+    `int()` is not a check: it turns True into 1, 36.9 into 36 and "36" into 36,
+    and the writer would then play a note nobody wrote down.
+    """
+    if isinstance(note, bool) or not isinstance(note, int):
+        raise ValueError(f"{path}: {role} is {note!r}, not a whole MIDI note")
+    if not 0 <= note <= 127:
+        # the writer masks to seven bits, so 200 would quietly play as 72
+        raise ValueError(f"{path}: {role} is {note}, outside the 0 to 127 a "
+                         f"MIDI note has to be in")
+    return note
+
+
+def _read(path: str) -> DrumMap:
+    with open(path) as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: a drum map is an object with a roles object "
+                         f"in it, not {type(data).__name__}")
+    raw = data.get("roles", {})
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: roles is {type(raw).__name__}, not an object "
+                         f"of role to MIDI note")
+    roles: dict[str, int] = {}
+    for role, note in raw.items():
+        if role not in ROLES:
+            continue
+        roles[role] = _clean_note(path, role, note)
+    if not roles:
+        raise ValueError(f"{path}: no drum roles in this map")
+    name = data.get("name", os.path.basename(path))
+    note = data.get("note", "")
+    if not isinstance(name, str) or not isinstance(note, str):
+        raise ValueError(f"{path}: name and note have to be text")
+    return DrumMap(name, {**GM_ROLES, **roles}, note)
+
+
 def load(name_or_path: str) -> DrumMap:
-    """A map by shipped name, by path, or by name in the user's own folder."""
+    """A map by shipped name, by path, or by name in the user's own folder.
+
+    A name is a name. It is looked for in the map folder and nowhere else, so
+    `../somewhere` cannot read a file the user did not point at. A path is
+    taken as a path only when it looks like one, which is the user saying
+    "this file" rather than "this name".
+    """
     if name_or_path in SHIPPED:
         return SHIPPED[name_or_path]
-    candidates = [name_or_path]
-    for folder in search_paths():
-        candidates.append(os.path.join(folder, f"{name_or_path}.json"))
+    looks_like_a_path = (os.sep in name_or_path
+                         or (os.altsep and os.altsep in name_or_path)
+                         or os.path.isabs(name_or_path))
+    if looks_like_a_path:
+        if not os.path.isfile(name_or_path):
+            raise FileNotFoundError(f"no drum map at {name_or_path!r}")
+        return _read(name_or_path)
+    if name_or_path in ("", ".", "..") or name_or_path.startswith("."):
+        raise ValueError(f"{name_or_path!r} is not a drum map name")
+    candidates = [os.path.join(folder, f"{name_or_path}.json")
+                  for folder in search_paths()]
     for path in candidates:
         if os.path.isfile(path):
-            with open(path) as handle:
-                data = json.load(handle)
-            roles: dict[str, int] = {}
-            for role, note in data.get("roles", {}).items():
-                if role not in ROLES:
-                    continue
-                try:
-                    value = int(note)
-                except (TypeError, ValueError):
-                    raise ValueError(f"{path}: {role} is {note!r}, not a MIDI note")
-                if not 0 <= value <= 127:
-                    # the writer masks to seven bits, so 200 would quietly play
-                    # as 72 and the part would be wrong with nothing said
-                    raise ValueError(
-                        f"{path}: {role} is {value}, outside the 0 to 127 a MIDI "
-                        f"note has to be in")
-                roles[role] = value
-            if not roles:
-                raise ValueError(f"{path}: no drum roles in this map")
-            return DrumMap(data.get("name", os.path.basename(path)),
-                           {**GM_ROLES, **roles}, data.get("note", ""))
+            return _read(path)
     raise FileNotFoundError(
         f"no drum map called {name_or_path!r}: tried {', '.join(candidates)}")
 
