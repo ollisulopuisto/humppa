@@ -177,3 +177,33 @@ def _args():
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlanSheetCellTest(unittest.TestCase):
+    """The plan sheet is a document: one line per note, whatever came in."""
+
+    def sheet(self, text):
+        import tempfile
+        from humppa import cli, render
+        plan, _, _, _ = cli.arrange(cli.demo_line(), _args())
+        plan.log(text)
+        path = os.path.join(tempfile.mkdtemp(), "plan.md")
+        render.plan_sheet(plan, path, {"bass": []}, [], "rules only", "your line")
+        with open(path) as handle:
+            return handle.read()
+
+    def test_a_reason_with_a_newline_does_not_break_the_list(self):
+        """A model's answer is text from outside: it may not restructure the file."""
+        text = self.sheet("bar 1: model chose Am\nand the next line runs on")
+        self.assertFalse([line for line in text.split("\n")
+                          if line.startswith("and the next line")],
+                         "the newline started a line of its own")
+        self.assertTrue([line for line in text.split("\n")
+                         if line.startswith("- ") and "the next line runs on" in line],
+                        "the reason is not on one line")
+
+    def test_a_very_long_reason_is_cut_short(self):
+        text = self.sheet("bar 1: model chose Am because " + "and " * 400)
+        lines = [line for line in text.split("\n") if "model chose Am" in line]
+        self.assertEqual(len(lines), 1)
+        self.assertLess(len(lines[0]), 400, len(lines[0]))
