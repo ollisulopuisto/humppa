@@ -175,6 +175,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
     started_end = 0.0
     last_note = None
     ringing: list = []
+    written: list = []
     for t, dur, bar in flourishes:
         while cursor < len(part.notes) and part.notes[cursor].start <= t:
             note = part.notes[cursor]
@@ -184,16 +185,31 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
             if note.end > t:
                 ringing.append(note)
         ringing = [n for n in ringing if n.end > t]
+        # The flourishes already written sit at the end of the part until it is
+        # sorted after this loop, so they come after every event note in list
+        # order and the cursor never reaches them. They are few, so folding them
+        # in here is cheap, and the whole part is not walked again per flourish.
+        added = [n for n in written if n.start <= t]
+        held = [n for n in ringing if n.start < t]
+        held += [n for n in added if n.start < t < n.end]
+        held.sort(key=lambda n: n.start)
+        latest = last_note
+        for n in added:
+            if latest is None or n.start >= latest.start:
+                latest = n
+        end = started_end
+        for n in added:
+            end = max(end, n.end)
+        previous = added[-1] if added else last_note
         chord = plan.chords[bar]
         nxt = plan.chords[bar + 1] if bar + 1 < plan.bars else chord
-        state = HandState(position=last_note.position if last_note else 5,
-                          held=tuple(n for n in ringing if n.start < t))
-        gap = t - started_end if last_note is not None else t
+        state = HandState(position=latest.position if latest else 5,
+                          held=tuple(held))
+        gap = t - end if latest is not None else t
         pitches = [p for p in range(band[0], band[1] + 1)
                    if (p % 12) in chord.pcs or (p % 12) == (nxt.root - 1) % 12]
-        last = [n for n in part.notes if n.start <= t]
         options = BASS.menu(pitches, state, max(0.0, gap), plan.bpm,
-                            last[-1].string if last else None, limit=10)
+                            previous.string if previous else None, limit=10)
         if not options:
             continue
         pick = _pick_flourish(chooser, plan, bar, t - bar * plan.bar_len, chord,
@@ -206,6 +222,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
         note = cand.note(t, dur, role="flourish",
                          source="llm" if why else "code", velocity=84)
         part.notes.append(note)
+        written.append(note)
         log.append(f"bar {bar + 1} beat {t - bar * plan.bar_len:g}: flourish "
                    f"{note.label()}{' — ' + why if why else ''}")
 
