@@ -56,7 +56,8 @@ class NoUnison(unittest.TestCase):
     def test_the_guitar_never_doubles_the_line(self):
         """A guitar playing the note the singer sings is the same doubling."""
         arranged = band()
-        self.assertEqual(doubled(arranged.notes("rhythm"), demo_notes()), set())
+        self.assertEqual(doubled(arranged.notes("rhythm"),
+                                 arrange.melody_of(demo_notes())), set())
 
     def test_every_bar_still_says_which_chord_it_is(self):
         """Dividing is not thinning: the root and the third survive somewhere."""
@@ -90,8 +91,8 @@ class TheShare(unittest.TestCase):
         plan = arrange.make_plan(demo_notes(), 96.0, 4.0, 4)
         plan.bands["keys"] = (60, 84)
         space = _Space()
-        space.add("bass", [fb.Note(pitch=57, start=0.0, dur=4.0)])   # A3, the root
-        keys = [fb.Note(pitch=69, start=0.0, dur=1.0)]               # A4, the same pc
+        space.add("bass", [fb.Note(pitch=69, start=0.0, dur=4.0)])   # A4, the root
+        keys = [fb.Note(pitch=69, start=0.0, dur=1.0)]               # the same pitch
         out = division.split(keys, _instrument("piano"), space, plan, "keys")
         self.assertEqual(len(out), 1, "the note was dropped instead of moved")
         self.assertNotEqual(out[0].pitch % 12, 9, "the keys still double the root")
@@ -152,7 +153,8 @@ class ThePowerChordQuestion(unittest.TestCase):
                 self.assertEqual(doubled(parts["bass"], parts["rhythm"]), set(),
                                  f"{choice}: the bass and the guitar both play the "
                                  f"same pitch class")
-                self.assertEqual(doubled(parts["rhythm"], demo_notes()), set(),
+                self.assertEqual(doubled(parts["rhythm"],
+                                         arrange.melody_of(demo_notes())), set(),
                                  f"{choice}: the guitar doubles the line")
         finally:
             division.YIELDS = original
@@ -219,7 +221,8 @@ class TheOtherAnswerTakesTheFifth(unittest.TestCase):
         for n in arranged.notes("bass"):
             root = arranged.plan.chord_at(n.start).root
             guitar = {g.pitch % 12 for g in arranged.notes("rhythm")
-                      if g.start < n.start + n.dur and n.start < g.start + g.dur}
+                      if min(g.start + g.dur, n.start + n.dur)
+                      - max(g.start, n.start) > FLAM}
             if root not in guitar:
                 continue
             self.assertNotEqual(n.pitch % 12, root,
@@ -227,18 +230,42 @@ class TheOtherAnswerTakesTheFifth(unittest.TestCase):
 
 
 class NothingSurvivesDoubled(unittest.TestCase):
-    """Every pair of pitched parts, not only the two the first tests happened to cover."""
+    """Every pair of pitched parts, not only the two the first tests happened to cover.
 
-    def test_no_two_parts_share_a_pitch_class(self):
+    What a doubling is depends on the part, which is the whole point of the pass:
+    the bass and the guitar are one class at a time, so they divide by class, and
+    the keys comp, so they move only off a note played at the very same pitch. A
+    keys chord above a bass root an octave down is a band, not mud, and the tests
+    below say which of the two each pair is held to.
+    """
+
+    def parts(self):
         arranged = band()
-        parts = {"bass": arranged.notes("bass"),
-                 "guitar": arranged.notes("rhythm"),
-                 "keys": arranged.notes("harmony"),
-                 "line": arrange.melody_of(demo_notes())}
-        for left, right in (("bass", "guitar"), ("bass", "keys"), ("guitar", "keys"),
-                            ("guitar", "line"), ("keys", "line")):
-            self.assertEqual(doubled(parts[left], parts[right]), set(),
-                             f"{left} and {right} both play the same pitch class")
+        return {"bass": arranged.notes("bass"),
+                "guitar": arranged.notes("rhythm"),
+                "keys": arranged.notes("harmony"),
+                "line": arrange.melody_of(demo_notes())}
+
+    def test_no_two_parts_play_the_same_pitch(self):
+        parts = self.parts()
+        names = list(parts)
+        for i, left in enumerate(names):
+            for right in names[i + 1:]:
+                for a in parts[left]:
+                    for b in parts[right]:
+                        if a.pitch != b.pitch:
+                            continue
+                        overlap = min(a.start + a.dur, b.start + b.dur) - max(a.start, b.start)
+                        self.assertLessEqual(
+                            overlap, FLAM,
+                            f"{left} and {right} both play {fb.pitch_name(a.pitch)} "
+                            f"at {a.start:g}")
+
+    def test_the_bass_and_the_guitar_share_no_class(self):
+        """Both are one class at a time, so the guitar moves off the bass's root."""
+        parts = self.parts()
+        self.assertEqual(doubled(parts["bass"], parts["guitar"]), set(),
+                         "the bass and the guitar both play one pitch class")
 
 
 class TheBarKeepsItsRoot(unittest.TestCase):

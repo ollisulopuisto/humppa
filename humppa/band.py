@@ -64,6 +64,10 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  drum_map=None,
                  ) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network."""
+    # a line, whatever the caller handed over: a clip's raw notes overlap, and a
+    # pass that asks how long a note lasts would hear a different line from the
+    # one the file command reads
+    line = arrange.melody_of(line)
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
     rng = random.Random(seed)
     space = Space()
@@ -107,9 +111,9 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         {"bass": bass_inst, "guitar": guitar_inst, "keys": keys_inst})
     bass.notes, guitar.notes, keys.notes = (divided["bass"], divided["guitar"],
                                             divided["keys"])
-    space.add("bass", bass.notes)
-    space.add("guitar", guitar.notes)
-    space.add("keys", keys.notes)
+    for name, notes in (("bass", bass.notes), ("guitar", guitar.notes),
+                        ("keys", keys.notes)):
+        space.replace(name, notes)
 
     # a bassline leaves the top of the arrangement empty, so the counter
     # answers it there; a sung line is already the tune and gets nothing

@@ -37,6 +37,13 @@ class Space:
                     buckets.setdefault(index, []).append(note)
             self._buckets[name] = buckets
 
+    def replace(self, name: str, notes: list[Note]) -> None:
+        """Put a part in the space, or take it out when it has nothing left."""
+        self._cache.clear()
+        self.parts.pop(name, None)
+        self._buckets.pop(name, None)
+        self.add(name, notes)
+
     def names(self) -> list[str]:
         return sorted(self.parts)
 

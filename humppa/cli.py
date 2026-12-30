@@ -231,9 +231,9 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
         {"bass": bass_inst, "guitar": guitar_inst, "keys": keys_inst})
     bass.notes, guitar.notes, keys.notes = (divided["bass"], divided["guitar"],
                                             divided["keys"])
-    space.add("bass", bass.notes)
-    space.add("guitar", guitar.notes)
-    space.add("keys", keys.notes)
+    for name, notes in (("bass", bass.notes), ("guitar", guitar.notes),
+                        ("keys", keys.notes)):
+        space.replace(name, notes)
 
     # a bassline leaves the top empty: the counter answers it in the gaps
     lead = countermod.write(plan, space, line_notes)
