@@ -6,6 +6,31 @@ bare numerator, because the plan already knows its bar length in beats.
 """
 
 
+def pulses(bar_len: float, numerator: int | None = None,
+           denominator: int | None = None) -> list[float]:
+    """The beats a bar is felt in, counted in quarter-note beats.
+
+    This is what a pattern is written against. 3/4 is three pulses; 6/8 is two
+    groups of three eighths, so its pulses are 0 and 1.5 quarter notes; 7/8 is
+    2+2+3, so 0, 1 and 2; 9/8 and 12/8 follow the same grouping. A metre with a
+    denominator of 4 is one pulse per beat. Without a signature the bar length
+    is the only thing there is to go on.
+    """
+    if numerator and denominator:
+        if denominator == 8:
+            if numerator in (6, 9, 12):
+                return [1.5 * index for index in range(numerator // 3)]
+            if numerator == 7:
+                return [0.0, 1.0, 2.0]
+            return [0.0]
+        return [float(index) for index in range(numerator)]
+    if abs(bar_len - 4.0) < 1e-9:
+        return [0.0, 1.0, 2.0, 3.0]
+    if bar_len >= 4.0:
+        return [0.0, bar_len / 2]
+    return [float(index) for index in range(max(1, int(bar_len + 1e-9)))]
+
+
 def primary_beats(numerator: int) -> list[int]:
     """The beats a kick or a bass root belongs on."""
     if numerator >= 6:

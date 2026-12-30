@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from humppa import cli, meter, smf
 
 KICK, SNARE, HAT = 36, 38, 42
+NEAR = 0.05     # the kit sits a hair off the grid, by design
 BARS = 8
 
 
@@ -61,12 +62,13 @@ class Metre(unittest.TestCase):
         tracks = self.arrange(3.0, (6, 8), "six-eight.mid")
         drums = tracks["drums"]
         for bar in range(1, BARS - 1):          # the fill bar is its own business
-            kicks = sorted(round(n.start - bar * 3.0, 3) for n in self.in_bar(drums, bar, 3.0)
-                           if n.pitch == KICK)
-            self.assertIn(1.5, kicks, f"bar {bar + 1}: no kick on the second pulse")
-            snares = sorted(round(n.start - bar * 3.0, 3) for n in self.in_bar(drums, bar, 3.0)
-                            if n.pitch == SNARE)
-            self.assertTrue(all(beat >= 1.4 for beat in snares),
+            kicks = [n.start - bar * 3.0 for n in self.in_bar(drums, bar, 3.0)
+                     if n.pitch == KICK]
+            self.assertTrue(any(abs(beat - 1.5) < NEAR for beat in kicks),
+                            f"bar {bar + 1}: no kick on the second pulse ({kicks})")
+            snares = [n.start - bar * 3.0 for n in self.in_bar(drums, bar, 3.0)
+                      if n.pitch == SNARE]
+            self.assertTrue(all(beat > 1.5 - NEAR for beat in snares),
                             f"bar {bar + 1}: the backbeat is not on the second pulse")
 
     def test_seven_eight_is_two_two_three_not_four_and_a_half(self):
@@ -74,8 +76,9 @@ class Metre(unittest.TestCase):
         drums = tracks["drums"]
         for bar in range(1, BARS - 1):
             inside = self.in_bar(drums, bar, 3.5)
-            kicks = sorted(round(n.start - bar * 3.5, 3) for n in inside if n.pitch == KICK)
-            self.assertIn(2.0, kicks, f"bar {bar + 1}: the 2+2+3 grouping has no kick on 2")
+            kicks = [n.start - bar * 3.5 for n in inside if n.pitch == KICK]
+            self.assertTrue(any(abs(beat - 2.0) < NEAR for beat in kicks),
+                            f"bar {bar + 1}: the 2+2+3 grouping has no kick on 2 ({kicks})")
             hats = [n for n in inside if n.pitch == HAT]
             self.assertGreaterEqual(len(hats), 6,
                                     f"bar {bar + 1}: {len(hats)} hats in a seven-eighth bar")

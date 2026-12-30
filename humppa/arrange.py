@@ -35,8 +35,9 @@ LOUD = 0.7        # the energy a section has to reach to carry a second chord
 
 
 def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
-              tonic: int | None = None, mode: str | None = None) -> Plan:
-    signature = (bpm, bar_len, bars, tonic, mode, _line_signature(line))
+              tonic: int | None = None, mode: str | None = None,
+              metre: tuple[int, int] | None = None) -> Plan:
+    signature = (bpm, bar_len, bars, tonic, mode, metre, _line_signature(line))
     cached = _PLAN_CACHE.get(signature)
     if cached is None:
         confidence = None
@@ -49,7 +50,8 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         cached = (tonic, mode, chords, candidates, confidence)
     tonic, mode, chords, candidates, confidence = cached
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
-                sections=build_sections(bars, line, bar_len), chords=list(chords))
+                sections=build_sections(bars, line, bar_len), chords=list(chords),
+                signature=metre)
     record_reasons(plan, line, chords, candidates, confidence, bar_len)
     add_second_chords(plan, line)
     return plan
@@ -133,10 +135,10 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      tonic: int | None = None, mode: str | None = None,
                      seed: int = 7, style: str | None = None,
                      swing: float = 0.0, humanise: float = 0.12,
-                     drum_map=None
+                     drum_map=None, metre: tuple[int, int] | None = None
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
-    plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
+    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre)
     key = BAND_KEY.get(role, "keys")
     plan.bands[key] = (instrument.lo, instrument.hi)
     rng = random.Random(seed)
