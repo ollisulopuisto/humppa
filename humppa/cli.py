@@ -217,7 +217,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--print-tab", action="store_true", help="print the bass tab")
     parser.add_argument("--tempo", type=float, default=None)
     parser.add_argument("--key", default=None, help="force a key, e.g. Am")
-    parser.add_argument("--llm", choices=["auto", "off", "on"], default="auto")
+    # off by default: probing for a local model made the documented demo
+    # command write "model unreachable" into the plan sheet on a machine that
+    # never asked for a model, so the shipped plan could not be reproduced
+    parser.add_argument("--llm", choices=["auto", "off", "on"], default="off")
     parser.add_argument("--endpoint", default="http://127.0.0.1:5801")
     parser.add_argument("--model", default=None)
     parser.add_argument("--temperature", type=float, default=0.4)
