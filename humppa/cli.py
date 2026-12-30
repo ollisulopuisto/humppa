@@ -6,7 +6,8 @@ import math
 import random
 import sys
 
-from . import collisions, decisions as decisionsmod, fretboard as fb, harmony, parts as partsmod, physics, render, smf
+from . import (collisions, decisions as decisionsmod, drummap,
+               fretboard as fb, harmony, parts as partsmod, physics, render, smf)
 from .arrange import _avoid
 from .instruments import INSTRUMENTS
 from .space import Space
@@ -205,7 +206,10 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
 
     drums_style = style_for("drum-kit", None)
     plan.decide("style", "the drums", drums_style.name, drums_style.note)
-    drums = partsmod.drums_part(plan, drums_style)
+    drum_map = getattr(args, "drum_map", None) or drummap.GM
+    plan.decide("drum map", "the drums", drum_map.name,
+                drum_map.note or "the shipped map")
+    drums = partsmod.drums_part(plan, drums_style, drum_map)
     plan.add_notes(bass_log)
 
     if chooser.model is not None:
@@ -256,6 +260,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demo", action="store_true", help="use the built-in A minor line")
     parser.add_argument("--out", default="band.mid", help="where to write the arrangement")
     parser.add_argument("--plan-md", default=None, help="write the plan sheet here")
+    parser.add_argument("--drum-map", default="gm",
+                        help="which drum map to write the drums through: a "
+                             "shipped name, or a path to a map of your own")
     parser.add_argument("--png", default=None, help="write a piano roll here")
     parser.add_argument("--tab", default=None, help="write a bass tab here")
     parser.add_argument("--print-tab", action="store_true", help="print the bass tab")
@@ -286,6 +293,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.key is not None and harmony.parse_chord(args.key) is None:
         print(f"cannot read the key {args.key!r}: try something like Am, F or "
               f"C#m")
+        return 1
+
+    try:
+        args.drum_map = drummap.load(args.drum_map)
+    except (OSError, ValueError) as exc:
+        print(f"cannot use that drum map: {exc}")
         return 1
 
     if args.demo:

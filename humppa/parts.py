@@ -14,8 +14,9 @@ from .plan import Plan
 from .space import Space
 from .styles import Style
 
-KICK, SNARE, HAT, OHAT, CRASH = 36, 38, 42, 46, 49
-FLOOR, LOW, MID, HIGH = 43, 47, 50, 45
+# Drums are written as roles and the map decides the note, so the same part
+# plays into a GM kit or into a rack whose pads are somewhere else entirely.
+from .drummap import GM as GM_DRUMS, DrumMap
 SHAKER, TAMBOURINE = 70, 54
 
 
@@ -480,8 +481,13 @@ DRUM_PATTERNS = {
 }
 
 
-def drums_part(plan: Plan, style: Style) -> Part:
+def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS) -> Part:
     part = Part("Drums", "drums", channel=9, program=None, drum=True)
+    kick, snare = drum_map.note_for("kick"), drum_map.note_for("snare")
+    hat, ohat = drum_map.note_for("hat"), drum_map.note_for("open_hat")
+    crash = drum_map.note_for("crash")
+    fill_pitches = [drum_map.note_for(role) for role in
+                    ("snare", "high_tom", "mid_tom", "floor_tom")]
     pattern = DRUM_PATTERNS.get(style.slug, DRUM_PATTERNS["rock"])
     step = pattern["hats"][0]
     for bar in range(plan.bars):
@@ -494,28 +500,28 @@ def drums_part(plan: Plan, style: Style) -> Part:
 
         for i in range(int(plan.bar_len / step)):
             beat = i * step
-            pitch = OHAT if (hot and abs(beat - 3.5) < 1e-6) else HAT
+            pitch = ohat if (hot and abs(beat - 3.5) < 1e-6) else hat
             part.notes.append(Note(pitch=pitch, start=bar_start + beat, dur=0.2,
-                                   velocity=(70 if not hot else 86) - (6 if pitch == HAT else 0)))
+                                   velocity=(70 if not hot else 86) - (6 if pitch == hat else 0)))
         beats_per_bar = int(round(plan.bar_len))
         kicks = pattern["kick"] if beats_per_bar == 4 else tuple(
             float(b) for b in primary_beats(beats_per_bar))
         snares = pattern["snare"] if beats_per_bar == 4 else tuple(
             float(b) for b in backbeat(beats_per_bar))
         for beat in kicks + ((3.5,) if hot and style.slug == "rock" else ()):
-            part.notes.append(Note(pitch=KICK, start=bar_start + beat, dur=0.25,
+            part.notes.append(Note(pitch=kick, start=bar_start + beat, dur=0.25,
                                    velocity=104))
         fill_beats = tuple(3.0 + i * 0.25 for i in range(4)) if last_bar else ()
         for beat in snares:
             if any(abs(beat - fill) < 1e-6 for fill in fill_beats):
                 continue      # the fill takes the backbeat, it does not double it
-            part.notes.append(Note(pitch=SNARE, start=bar_start + beat, dur=0.25,
+            part.notes.append(Note(pitch=snare, start=bar_start + beat, dur=0.25,
                                    velocity=100 if hot else 88))
         if bar == section.start_bar and hot:
-            part.notes.append(Note(pitch=CRASH, start=bar_start, dur=1.0, velocity=96))
+            part.notes.append(Note(pitch=crash, start=bar_start, dur=1.0, velocity=96))
         if last_bar:
             for i, beat in enumerate(fill_beats):
-                pitch = [SNARE, MID, LOW, FLOOR][i]
+                pitch = fill_pitches[i]
                 part.notes.append(Note(pitch=pitch, start=bar_start + beat,
                                        dur=0.2, velocity=96 - i * 4))
     return part
