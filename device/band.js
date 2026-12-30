@@ -179,16 +179,14 @@ function write() {
 }
 
 // What to do next, said in the panel: the first thing that would stop a press.
-// It looks at the disk, because the two failures on a first run are a folder
-// without the package in it and an interpreter the device cannot find.
+// Only the folder is checked here, on the disk. The interpreter is not: nothing
+// has been probed when the set opens, so deciding it here would say "no python3"
+// on every open. `withPython` probes and reports it when a press actually runs.
 function advice() {
     const main = path.join(folderPath(), 'humppa', '__main__.py');
     if (!fs.existsSync(main)) {
         return 'no humppa/ in ' + folderPath() + ': unzip the package there, or '
             + 'set the folder';
-    }
-    if (!resolved) {
-        return 'no python3 found: put an absolute path in the python field';
     }
     return '';
 }

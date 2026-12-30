@@ -247,13 +247,10 @@ function nextStep(tool) {
 
 function advice(chosen) {
     const tool = String(chosen.tool);
-    if (!String(chosen.humppa || '').trim()) {
-        return 'set the humppa folder: the one that holds humppa/__main__.py';
-    }
     const needs = tool.indexOf('humppa') === 0 ? 'humppa'
         : (tool.indexOf('ableton') === 0 ? 'ableton' : 'imagine');
     if (!String(chosen[needs] || '').trim()) {
-        return 'set the ' + needs + ' folder first (INSTALL.md, step 4)';
+        return 'set the ' + needs + ' folder first: the install note says which one';
     }
     return nextStep(tool);
 }
