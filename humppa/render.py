@@ -27,6 +27,20 @@ PAPER = "#151515"
 FIGURE_PAPER = "#111111"
 
 
+def _one_line(text: str, limit: int = 240) -> str:
+    """Text from outside the arranger, made safe to put in a document.
+
+    A model's answer is free text: a newline turns one bullet into two and a
+    paragraph into a wall, and a pipe would add a column if this ever lands in a
+    table. One line, collapsed whitespace, cut to a length a reader will read.
+    """
+    flat = " ".join(str(text).split())
+    flat = flat.replace("|", "/")
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit - 1].rstrip() + "\u2026"
+
+
 def _channel(value: int) -> float:
     return value / 255.0
 
@@ -234,14 +248,15 @@ def plan_sheet(plan: Plan, path: str, validation: dict[str, list[str]],
         lines.append("| --- | --- | --- | --- |")
         for decision in whys:
             where, choice, why, source = decision.row()
-            lines.append(f"| {where} | {choice} | {why or '-'} | {source} |")
+            lines.append(f"| {_one_line(where)} | {_one_line(choice)} | "
+                         f"{_one_line(why) or '-'} | {_one_line(source)} |")
         lines.append("")
     notes = [d.render() for d in plan.decisions if d.kind == "note"]
     if notes:
         lines.append("## Notes")
         lines.append("")
         for item in notes:
-            lines.append(f"- {item}")
+            lines.append(f"- {_one_line(item)}")
         lines.append("")
     lines.append("## Playability")
     lines.append("")

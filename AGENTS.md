@@ -8,7 +8,7 @@ path, no network, no dependencies outside the Python standard library.
 ## Before you change anything
 
 ```
-python3 -m unittest discover -s tests     # 193 tests, about a minute
+python3 -m unittest discover -s tests     # 195 tests, about a minute
 python3 bench/bench.py                    # where the time goes
 ```
 

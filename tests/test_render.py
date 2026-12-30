@@ -194,16 +194,13 @@ class PlanSheetCellTest(unittest.TestCase):
 
     def test_a_reason_with_a_newline_does_not_break_the_list(self):
         """A model's answer is text from outside: it may not restructure the file."""
-        from humppa import cli
-        plan, _, _, _ = cli.arrange(cli.demo_line(), _args())
-        before = len(plan.decisions)
         text = self.sheet("bar 1: model chose Am\nand the next line runs on")
-        bullets = [line for line in text.split("\n") if line.startswith("- ")]
-        section = text.split("## Decisions")[-1]
-        bullets = [line for line in section.split("\n") if line.startswith("- ")]
-        self.assertEqual(len(bullets), before + 1, bullets[-3:])
-        self.assertTrue(any("model chose Am and the next line" in b for b in bullets),
-                        bullets[-2:])
+        self.assertFalse([line for line in text.split("\n")
+                          if line.startswith("and the next line")],
+                         "the newline started a line of its own")
+        self.assertTrue([line for line in text.split("\n")
+                         if line.startswith("- ") and "the next line runs on" in line],
+                        "the reason is not on one line")
 
     def test_a_very_long_reason_is_cut_short(self):
         text = self.sheet("bar 1: model chose Am because " + "and " * 400)
