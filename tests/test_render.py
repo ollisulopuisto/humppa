@@ -23,7 +23,8 @@ def _have_matplotlib():
 
 class TabTest(unittest.TestCase):
     def tab(self, bars=8):
-        from humppa import cli, render, fretboard as fb
+        from humppa import cli, render
+        from humppa import fretboard as fb
         plan, bundle, parts, _ = cli.arrange(cli.demo_line(), _args())
         return render.ascii_tab(parts["bass"].notes, bars, plan.bar_len, fb.BASS)
 
@@ -68,6 +69,7 @@ class ContrastTest(unittest.TestCase):
     def test_no_chord_name_is_drawn_on_top_of_a_note(self):
         """A chord label that sits on the notes is a label nobody can read."""
         import tempfile
+
         from humppa import cli, render
         plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
         path = os.path.join(tempfile.mkdtemp(), "roll.png")
@@ -90,6 +92,7 @@ class ContrastTest(unittest.TestCase):
     def test_no_section_name_is_drawn_on_top_of_a_note(self):
         """The section letters used to sit on the kick row at the lane's edge."""
         import tempfile
+
         from humppa import cli, render
         plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
         path = os.path.join(tempfile.mkdtemp(), "roll.png")
@@ -116,6 +119,7 @@ class ContrastTest(unittest.TestCase):
     def test_no_label_is_cut_off_by_the_edge(self):
         """A lane label half outside the figure is a label nobody can read."""
         import tempfile
+
         from humppa import cli, render
         plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
         path = os.path.join(tempfile.mkdtemp(), "roll.png")
@@ -135,6 +139,7 @@ class ContrastTest(unittest.TestCase):
     def test_the_drum_lane_names_its_rows(self):
         """A drum lane with unlabelled heights does not say which drum was hit."""
         import tempfile
+
         from humppa import cli, render
         plan, bundle, _, _ = cli.arrange(cli.demo_line(), _args())
         path = os.path.join(tempfile.mkdtemp(), "roll.png")
@@ -160,7 +165,8 @@ class ContrastTest(unittest.TestCase):
     @unittest.skipUnless(_have_matplotlib(), "matplotlib is not installed")
     def test_the_picture_still_draws(self):
         import tempfile
-        from humppa import cli, smf
+
+        from humppa import cli
         midi = cli.demo_line()
         path = os.path.join(tempfile.mkdtemp(), "roll.png")
         plan, bundle, _, _ = cli.arrange(midi, _args())
@@ -184,6 +190,7 @@ class PlanSheetCellTest(unittest.TestCase):
 
     def sheet(self, text):
         import tempfile
+
         from humppa import cli, render
         plan, _, _, _ = cli.arrange(cli.demo_line(), _args())
         plan.log(text)

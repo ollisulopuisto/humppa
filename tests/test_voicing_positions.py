@@ -4,8 +4,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import fretboard as fb, harmony, positions, voicing
-from humppa.fretboard import Note
+from humppa import fretboard as fb
+from humppa import harmony, positions, voicing
 
 PROGRESSION = ["Am7", "Dm7", "G7", "Cmaj7", "Fmaj7", "E7", "Am7", "Am7"]
 

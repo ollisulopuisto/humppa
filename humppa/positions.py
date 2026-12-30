@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .fretboard import Candidate, Fretboard, Note, HandState
+from .fretboard import Candidate, Fretboard, HandState, Note
 
 DROP_COST = 40.0        # cheaper to leave a note out than to play it impossible
 

@@ -43,7 +43,7 @@ class FakeLive:
         while self._running:
             try:
                 data, address = self._socket.recvfrom(65535)
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except OSError:
                 break

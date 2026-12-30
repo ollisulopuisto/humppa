@@ -40,7 +40,7 @@ class DecodeTest(unittest.TestCase):
                 osc.decode(data)
             except osc.OscError:
                 pass
-            except Exception as exc:                     # noqa: BLE001
+            except Exception as exc:
                 self.fail(f"{data!r} raised {type(exc).__name__}: {exc}")
 
     def test_a_real_message_still_decodes(self):

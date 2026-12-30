@@ -131,7 +131,8 @@ class WeightClaimTest(unittest.TestCase):
 class BandPathReasonTest(unittest.TestCase):
     def test_the_band_path_records_its_decisions_too(self):
         """The device arranges through make_plan; it has to explain itself too."""
-        from humppa import arrange, fretboard as fb
+        from humppa import arrange
+        from humppa import fretboard as fb
         line = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
                 for n in cli.demo_line().tracks[0].notes]
         plan = arrange.make_plan(line, 96.0, 4.0, 16)

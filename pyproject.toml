@@ -1,0 +1,58 @@
+[tool.ruff]
+# Strict, with the disagreements written down. Every rule that is turned off
+# here is turned off for a reason, and the reason is in the comment beside it:
+# a rule set nobody can read is a rule set nobody follows.
+target-version = "py310"
+line-length = 100
+extend-exclude = [".git", "demo"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",      # pycodestyle
+    "F",           # pyflakes
+    "I",           # import order
+    "UP",          # modern syntax
+    "B",           # bugbears
+    "SIM",         # simplifiable
+    "RUF",         # ruff's own
+    "PERF",        # performance
+    "PL",          # pylint's checks
+    "C4",          # comprehensions
+    "PIE",         # pie
+    "S",           # bandit
+    "RET",         # return statements
+    "TID",         # tidy imports
+    "ISC",         # implicit string concatenation
+    "ICN",         # import conventions
+    "PTH",         # pathlib
+    "T20",         # print statements
+]
+ignore = [
+    # Magic numbers are the music. A pitch of 60, a bar of four beats and a
+    # velocity of 96 are the vocabulary of this program, not unnamed constants.
+    "PLR2004",
+    # Imports inside functions are deliberate: matplotlib is imported where the
+    # picture is drawn so that arranging a MIDI file needs nothing but Python.
+    "PLC0415",
+    # The writers take the plan, the space, the instrument, the style and the
+    # rng. Splitting that into a parameter object would hide what a part needs.
+    "PLR0913", "PLR0917",
+    # An arranger is a long function by nature. The complexity limits here are
+    # the ones the code already lives inside.
+    "PLR0912", "PLR0915", "PLR0911",
+    # random is for feel and for picking among equals, never for a secret.
+    "S311",
+    # Paths are strings here on purpose: they go to subprocesses, to open() and
+    # to os.path in one call chain, and pathlib would mean str() at every edge.
+    "PTH",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are allowed to assert, to print, and to run node.
+"tests/*" = ["S101", "S603", "S607", "T20", "PLR2004"]
+# The command line and the bench print; that is their whole job.
+"bench/*" = ["T20"]
+"humppa/cli.py" = ["T20"]
+"humppa/live_cli.py" = ["T20"]
+# The device builder prints where it wrote the device.
+"device/make_device.py" = ["T20"]

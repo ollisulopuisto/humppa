@@ -15,8 +15,9 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from . import collisions, feel, fretboard as fb, parts as partsmod, physics
-from . import drummap
+from . import collisions, drummap, feel, physics
+from . import fretboard as fb
+from . import parts as partsmod
 from .arrange import _avoid, make_plan
 from .instruments import INSTRUMENTS, Instrument
 from .plan import Plan

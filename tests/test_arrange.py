@@ -61,6 +61,7 @@ class MeterTest(unittest.TestCase):
 class HarmonyAndBassRulesTest(unittest.TestCase):
     def test_diminished_chord_bass_uses_diminished_fifth(self):
         import random
+
         from humppa import harmony, parts, space, styles
         from humppa.cli import Chooser
         from humppa.plan import Plan, Section

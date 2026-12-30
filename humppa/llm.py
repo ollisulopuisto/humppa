@@ -39,7 +39,7 @@ class Model:
             items = data.get("data") or data.get("models") or []
             if items:
                 self.model = items[0].get("id") or items[0].get("name")
-        except Exception as exc:                      # noqa: BLE001
+        except Exception as exc:
             self.failures.append(f"discovery failed: {exc}")
             self.available = False
         return self.model
@@ -62,7 +62,7 @@ class Model:
         try:
             data = self._post("/v1/chat/completions", payload)
             self.calls += 1
-        except Exception as exc:                      # noqa: BLE001
+        except Exception as exc:
             self.failures.append(f"{kind}: {exc}")
             self.available = False
             return None

@@ -10,7 +10,6 @@ needs to breathe or change bow direction between notes.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from .fretboard import BASS, GUITAR, Fretboard
 
@@ -23,10 +22,10 @@ class Instrument:
     lo: int                   # lowest comfortable note
     hi: int                   # highest comfortable note
     polyphony: int            # notes it can sound at once
-    program: Optional[int]    # General MIDI program, for the MIDI files
+    program: int | None    # General MIDI program, for the MIDI files
     model: str                # fretboard | keyboard | drums | percussion | bowed | brass
     live_hint: str
-    board: Optional[Fretboard] = None
+    board: Fretboard | None = None
     mono: bool = False
     min_dur: float = 0.1      # beats
     min_gap: float = 0.0      # beats of silence needed between notes

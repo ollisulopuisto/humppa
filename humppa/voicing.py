@@ -10,7 +10,7 @@ from .harmony import Chord
 
 
 def _nearest(pitch: int, pcs: set[int], lo: int, hi: int) -> int | None:
-    for distance in range(0, 13):
+    for distance in range(13):
         for candidate in (pitch - distance, pitch + distance):
             if lo <= candidate <= hi and candidate % 12 in pcs:
                 return candidate

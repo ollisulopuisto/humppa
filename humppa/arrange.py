@@ -4,13 +4,15 @@ from __future__ import annotations
 import math
 import random
 
-from . import (collisions, decisions as decisionsmod, drummap, feel,
-               fretboard as fb, harmony, parts as partsmod, physics)
-from .space import Space
-from .styles import style_for
-from .harmony import Chord, PC_NAMES
+from . import collisions, drummap, feel, harmony, physics
+from . import decisions as decisionsmod
+from . import fretboard as fb
+from . import parts as partsmod
+from .harmony import PC_NAMES, Chord
 from .instruments import Instrument
 from .plan import Plan, build_sections
+from .space import Space
+from .styles import style_for
 
 BAND_KEY = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
             "melody": "line", "drums": "drums"}

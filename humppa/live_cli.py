@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import json
 
-from . import arrange, band as bandmod, fretboard as fb
+from . import arrange
+from . import band as bandmod
+from . import fretboard as fb
 from .instruments import ORDER, ROLES, instrument_for
 from .live_osc import Live
 from .osc import OscError

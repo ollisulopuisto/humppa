@@ -137,7 +137,7 @@ class ChordReason:
     motion: str         # what it does against the chord of the bar before
     motion_bonus: bool  # the root moved by a fourth or a fifth
 
-    def describe(self, runner: "ChordReason | None" = None) -> str:
+    def describe(self, runner: ChordReason | None = None) -> str:
         """One clause a reader can check against the bar, not a verdict.
 
         The count of melody notes the chord holds is the first thing the rule

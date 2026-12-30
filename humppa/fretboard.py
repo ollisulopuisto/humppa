@@ -6,8 +6,8 @@ a hand position the model did not get to invent.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, Optional
 
 SHIFT_FRETS_PER_SEC = 16.0      # how fast the whole hand travels, frets/second
 MIN_SHIFT_GAP_S = 0.08          # a move needs this much daylight
@@ -36,8 +36,8 @@ class Fretboard:
     def strings(self) -> range:
         return range(len(self.tuning))
 
-    def placements(self, pitch: int, state: "HandState", gap_beats: float,
-                   bpm: float, last_string: Optional[int] = None) -> list["Candidate"]:
+    def placements(self, pitch: int, state: HandState, gap_beats: float,
+                   bpm: float, last_string: int | None = None) -> list[Candidate]:
         out: list[Candidate] = []
         budget = state.shift_budget(gap_beats, bpm, self.shift_rate)
         busy = set(state.busy)
@@ -74,14 +74,14 @@ class Fretboard:
         out.sort(key=lambda c: (c.cost, c.fret))
         return out
 
-    def best(self, pitch: int, state: "HandState", gap_beats: float, bpm: float,
-             last_string: Optional[int] = None) -> Optional["Candidate"]:
+    def best(self, pitch: int, state: HandState, gap_beats: float, bpm: float,
+             last_string: int | None = None) -> Candidate | None:
         cands = self.placements(pitch, state, gap_beats, bpm, last_string)
         return cands[0] if cands else None
 
-    def menu(self, pitches: Iterable[int], state: "HandState", gap_beats: float,
-             bpm: float, last_string: Optional[int] = None,
-             limit: int = 12) -> list["Candidate"]:
+    def menu(self, pitches: Iterable[int], state: HandState, gap_beats: float,
+             bpm: float, last_string: int | None = None,
+             limit: int = 12) -> list[Candidate]:
         seen: dict[tuple[int, int], Candidate] = {}
         for pitch in sorted(set(pitches)):
             for cand in self.placements(pitch, state, gap_beats, bpm, last_string):
@@ -92,8 +92,8 @@ class Fretboard:
                 for i, c in enumerate(ranked)]
 
     def chord_shape(self, root: int, strings: tuple[int, ...],
-                    intervals: tuple[int, ...], state: "HandState",
-                    gap_beats: float, bpm: float) -> Optional[list["Candidate"]]:
+                    intervals: tuple[int, ...], state: HandState,
+                    gap_beats: float, bpm: float) -> list[Candidate] | None:
         """A stopped chord: same window for every note, barres allowed."""
         best_shape = None
         for string, interval in zip(strings, intervals):
@@ -139,7 +139,7 @@ class Fretboard:
 
 
 def _cost(fret: int, finger: int, shift: int, string: int,
-          last_string: Optional[int]) -> float:
+          last_string: int | None) -> float:
     cost = 2.0 * shift
     cost += 0.15 * max(0, fret - 7)
     cost += 0.05 * fret

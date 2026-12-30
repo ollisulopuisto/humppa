@@ -136,8 +136,7 @@ def _make_room(notes: list[Note], gap: float) -> list[Note]:
         start = group[0].start
         if out:
             end = previous_end
-            if start < end + gap:
-                start = end + gap
+            start = max(start, end + gap)
         previous_end = start + max(n.dur for n in group)
         for note in group:
             out.append(Note(pitch=note.pitch, start=start, dur=note.dur,

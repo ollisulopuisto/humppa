@@ -5,7 +5,6 @@ import math
 import os
 import struct
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 @dataclass
@@ -21,7 +20,7 @@ class RawNote:
 class Track:
     name: str = ""
     channel: int = 0
-    program: Optional[int] = None
+    program: int | None = None
     notes: list[RawNote] = field(default_factory=list)
     markers: list[tuple[float, str]] = field(default_factory=list)
     drum: bool = False
@@ -45,8 +44,7 @@ class MidiFile:
 
 
 def _varint(value: int) -> bytes:
-    if value < 0:
-        value = 0
+    value = max(value, 0)
     out = bytearray([value & 0x7F])
     value >>= 7
     while value:

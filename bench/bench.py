@@ -26,7 +26,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import arrange, cli, fretboard as fb, instruments  # noqa: E402
+from humppa import arrange, cli, instruments
+from humppa import fretboard as fb
 
 BAND = [("bass", "electric-bass"), ("rhythm", "electric-guitar"),
         ("harmony", "piano"), ("melody", "brass"), ("drums", "drum-kit")]

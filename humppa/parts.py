@@ -5,18 +5,20 @@ import random
 from dataclasses import dataclass, field
 
 from . import fretboard as fb
-from .fretboard import BASS, GUITAR, HandState, Note, state_at
-from .harmony import Chord
 from . import positions, voicing
+
+# Drums are written as roles and the map decides the note, so the same part
+# plays into a GM kit or into a rack whose pads are somewhere else entirely.
+from .drummap import GM as GM_DRUMS
+from .drummap import DrumMap
+from .fretboard import BASS, GUITAR, HandState, Note
+from .harmony import Chord
 from .instruments import Instrument
 from .meter import backbeat, primary_beats
 from .plan import Plan
 from .space import Space
 from .styles import Style
 
-# Drums are written as roles and the map decides the note, so the same part
-# plays into a GM kit or into a rack whose pads are somewhere else entirely.
-from .drummap import GM as GM_DRUMS, DrumMap
 SHAKER, TAMBOURINE = 70, 54
 
 

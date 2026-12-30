@@ -4,17 +4,18 @@ from __future__ import annotations
 import argparse
 import math
 import random
-import sys
 
-from . import (collisions, decisions as decisionsmod, drummap,
-               fretboard as fb, harmony, parts as partsmod, physics, render, smf)
+from . import collisions, drummap, harmony, physics, render, smf
+from . import decisions as decisionsmod
+from . import fretboard as fb
+from . import parts as partsmod
 from .arrange import _avoid
-from .instruments import INSTRUMENTS
-from .space import Space
-from .styles import style_for
 from .harmony import PC_NAMES, Chord
+from .instruments import INSTRUMENTS
 from .llm import Model
 from .plan import Plan, build_sections
+from .space import Space
+from .styles import style_for
 
 NOTE_OFFSETS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 

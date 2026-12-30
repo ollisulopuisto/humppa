@@ -8,9 +8,10 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from fake_live import FakeLive, free_udp_port
+
 from humppa import fretboard as fb
 from humppa.live_cli import main
-from fake_live import FakeLive, free_udp_port
 
 # Chosen per run rather than fixed, so a stray listener on the machine cannot
 # make the suite flaky. The device test keeps the real AbletonOSC ports, because
