@@ -72,7 +72,7 @@ DRUM_NAMES = {36: "kick", 38: "snare", 42: "hat", 46: "open hat", 49: "crash",
 # different sizes and a reader only needs to know a tom was hit.
 DRUM_ROWS = [("kick", (36,)), ("snare", (38,)), ("floor", (43,)),
              ("tom", (45, 47, 50)), ("hat", (42,)), ("open hat", (46,)),
-             ("crash", (49,))]
+             ("crash", (49,)), ("ride", (51,))]
 DRUM_ROW_OF = {pitch: row for row, (_, pitches) in enumerate(DRUM_ROWS, start=1)
                for pitch in pitches}
 
