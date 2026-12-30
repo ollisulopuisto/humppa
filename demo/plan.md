@@ -74,15 +74,23 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | the keys, bar 1 | 4 notes folded into one hand | the voicing the voices wanted was wider than a hand span, so its top note came down an octave | rules |
 | the drums | rock | kick, snare, eighth hats | rules |
 | the drums | gm | General MIDI percussion, the map every drum machine is described against | rules |
+| the drums, bar 5 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 5 | answer in the gap at beat 18.5 | the kick follows the bass line, not the bar grid | rules |
+| the drums, bar 6 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 6 | answer in the gap at beat 22.5 | the kick follows the bass line, not the bar grid | rules |
+| the drums, bar 7 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 7 | answer in the gap at beat 26.5 | the kick follows the bass line, not the bar grid | rules |
+| the drums, bar 8 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
+| the drums, bar 13 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 13 | answer in the gap at beat 50.5 | the kick follows the bass line, not the bar grid | rules |
+| the drums, bar 14 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 14 | answer in the gap at beat 54.5 | the kick follows the bass line, not the bar grid | rules |
+| the drums, bar 15 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 15 | answer in the gap at beat 58.5 | the kick follows the bass line, not the bar grid | rules |
+| the drums, bar 16 | busy pattern | the section is loud, so the kit changes pattern rather than playing its own louder | rules |
 | the kick, bar 16 | answer in the gap at beat 62.5 | the kick follows the bass line, not the bar grid | rules |
 | the cymbals | ride | the line sits at or above the cymbal's register, so a crash would mask it | rules |
-| the drums and the bass | 0.91 | pocket 0.91: the kick and the bass are the same player | rules |
+| the drums and the bass | 0.93 | pocket 0.93: the kick and the bass are the same player | rules |
 
 ## Notes
 

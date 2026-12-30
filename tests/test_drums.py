@@ -53,9 +53,13 @@ class DrumTest(unittest.TestCase):
         self.assertEqual(ending.state, "ending")
         last = (ending.end_bar - 1) * BAR_LEN
         # the backbeat still plays there; what a fill adds is the sixteenths
-        # between the beats, which nothing else in the bar puts a hit on
+        # between the beats, played on the snare and the toms. The hats are left
+        # out of this: a loud section plays sixteenth hats, and those are a
+        # pattern rather than a fill.
+        fill_pitches = {38, 50, 45, 43}
         sixteenths = [n for n in part.notes
                       if last <= n.start < last + BAR_LEN
+                      and n.pitch in fill_pitches
                       and round((n.start - last) % 0.5, 4) not in (0.0,)]
         self.assertEqual(sixteenths, [], "the last bar still fills")
 

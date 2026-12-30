@@ -311,14 +311,30 @@ def guitar_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
         high = min(lo_band + 7, top) if not loud else top
         root = root_pitch(chord.root, low, high)
         beats = style.pattern
+        pushed: set[float] = set()
         if loud and style.texture == "block" and style.slug == "heavy":
-            beats = style.pattern
+            # the push: a loud section doubles the attacks, a sixteenth before
+            # each beat rather than on the off-beat. The keys stab the off-beats
+            # in a loud section, and two parts playing a short note at the same
+            # moment mask each other, so the guitar leans in instead of landing
+            # where the keys already are. A single-note line does not push: one
+            # note at a time has no room to lean into the next.
+            # never the downbeat: its push lands in the bar before, and on the
+            # last bar of the piece that is a chop after the music has stopped
+            pushed = {round((beat - 0.25) % plan.bar_len, 3) for beat in beats
+                      if beat >= 0.25}
+            beats = tuple(sorted(set(beats) | pushed))
 
         for index, beat in enumerate(beats):
             t = bar_start + beat
             gap = t - (part.notes[-1].end if part.notes else 0.0)
             state = HandState(position=position)
             dur = style.dur if style.texture != "hold" else max(style.dur, 3.5)
+            if beat in pushed:
+                # a push is a short lean into the beat, not a second chord. The
+                # guitar's own floor is 0.25, so the note ends exactly on the
+                # beat it leans into and the two do not overlap
+                dur = min(dur, 0.25)
 
             if style.texture == "single":
                 tones = [root, root + 7, root + 12]
@@ -516,6 +532,10 @@ DRUM_PATTERNS = {
     "busy": {"hats": (0.25,), "kick": (0.0, 1.5, 2.0), "snare": (1.0, 3.0)},
 }
 
+# What a style plays when the section is loud: a busier pattern of the same
+# family, not the same pattern with the velocity up.
+LOUDER = {"rock": "busy", "halftime": "rock"}
+
 
 def _follow_the_bass(plan: Plan, bar: int, bar_start: float, bar_len: float,
                      kick_beats: list[float], bass: list[Note], hot: bool,
@@ -592,11 +612,20 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
     fill_pitches = [drum_map.note_for(role) for role in
                     ("snare", "high_tom", "mid_tom", "floor_tom")]
     pattern = DRUM_PATTERNS.get(style.slug, DRUM_PATTERNS["rock"])
-    step = pattern["hats"][0]
     for bar in range(plan.bars):
         section = plan.section_of(bar)
         bar_start = bar * plan.bar_len
         hot = section.energy >= 0.7
+        if hot and style.slug in LOUDER:
+            # a loud section is a different pattern, not the same one hit harder
+            pattern = DRUM_PATTERNS[LOUDER[style.slug]]
+            plan.decide("contrast", f"the drums, bar {bar + 1}",
+                        f"{LOUDER[style.slug]} pattern",
+                        "the section is loud, so the kit changes pattern rather "
+                        "than playing its own louder")
+        else:
+            pattern = DRUM_PATTERNS.get(style.slug, DRUM_PATTERNS["rock"])
+        step = pattern["hats"][0]
         # a fill belongs on the bar that leads into the next phrase, not on the
         # last bar of the piece, which leads nowhere
         last_bar = section.fill and bar == section.end_bar - 1

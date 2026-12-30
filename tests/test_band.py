@@ -46,7 +46,10 @@ class ArrangeBandTest(unittest.TestCase):
                          # holding two chords a bar, and one chord in the demo is
                          # wider than a hand, so its top note comes down an
                          # octave onto a note already in the chord
-                         [63, 170, 120, 218])
+                         # the guitar pushes the beat in the loud half, and the
+                         # kit plays its busy pattern there: a loud section is a
+                         # different pattern, not a louder one
+                         [63, 226, 120, 290])
 
     def test_matches_the_band_the_file_command_writes(self):
         """The shipped demo is the reference: same notes, whichever way in."""
