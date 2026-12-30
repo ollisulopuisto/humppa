@@ -1,0 +1,46 @@
+name: tests
+
+# The repository uses the SHA-256 object format, and the runner's git cannot
+# fetch it ("mismatched algorithms: client sha1; server sha256"), so
+# actions/checkout cannot be used here at all. The source is fetched as a
+# tarball instead, which needs no git on the runner and is exactly the commit
+# the run is for.
+#
+# The repository is public, so these runs cost nothing. The push trigger is
+# limited to main so that a branch with an open pull request runs the matrix
+# once, on the pull request, rather than twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - name: fetch the source
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          curl -fsSL "https://github.com/${REPO}/archive/${SHA}.tar.gz" \
+            | tar xz --strip-components=1
+          ls -a
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # the arranger is standard library only; matplotlib is here for the piano
+      # roll, which the render test draws when it is available
+      - name: install matplotlib
+        run: python -m pip install --quiet matplotlib
+      - name: run the suite
+        run: python -m unittest discover -s tests -v
+      - name: build the device
+        run: python device/make_device.py

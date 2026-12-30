@@ -1,0 +1,283 @@
+"""python3 -m humppa live ... : read the open Live set and write a part into it."""
+from __future__ import annotations
+
+import argparse
+import json
+
+from . import arrange, band as bandmod, fretboard as fb
+from .instruments import ORDER, ROLES, instrument_for
+from .live_osc import Live
+from .osc import OscError
+
+
+def _print_tracks(song: dict) -> None:
+    tempo = song["tempo"]
+    numerator, denominator = song["signature"]
+    print(f"Live: {tempo:g} bpm, {numerator}/{denominator}, "
+          f"{len(song['tracks'])} tracks")
+    for track in song["tracks"]:
+        clips = ", ".join(f"slot {c['slot'] + 1}: {len(c['notes'])} notes "
+                          f"({c['length']:g} beats)" for c in track.clips) or "empty"
+        print(f"  [{track.index + 1}] {track.name} — {clips}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="humppa live",
+        description="Read MIDI tracks out of the open Live set and write a new part back "
+                    "through AbletonOSC. Rules only, no model.")
+    parser.add_argument("--list", action="store_true", help="show what Live has")
+    parser.add_argument("--role", choices=list(ROLES) + ["band"], default="harmony",
+                        help="one role, or band for the whole band at once")
+    parser.add_argument("--instrument", default=None,
+                        help="one of: " + ", ".join(ORDER))
+    parser.add_argument("--from-track", type=int, default=None,
+                        help="1-based track to read (default: first track with notes)")
+    parser.add_argument("--to-track", type=int, default=None,
+                        help="1-based track to write into (default: the source track + 1)")
+    parser.add_argument("--slot", type=int, default=1, help="1-based clip slot (default 1)")
+    parser.add_argument("--name", default=None, help="name for the new clip/track")
+    parser.add_argument("--fire", action="store_true", help="launch the new clip")
+    parser.add_argument("--overwrite", action="store_true", help="replace a clip in that slot")
+    parser.add_argument("--dry-run", action="store_true", help="arrange but write nothing")
+    parser.add_argument("--style", default=None,
+                        help="playing style, e.g. heavy, sparse, comp, pad, walking")
+    parser.add_argument("--swing", type=float, default=0.0,
+                        help="0 to 1: how much the offbeat eighths lean late")
+    parser.add_argument("--humanise", type=float, default=0.12,
+                        help="0 to 1: timing drift and velocity curve")
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--send-port", type=int, default=11000)
+    parser.add_argument("--reply-port", type=int, default=11001)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+
+    try:
+        live = Live(args.host, args.send_port, args.reply_port)
+    except OscError as exc:
+        print(str(exc))
+        return 2
+
+    try:
+        song = live.describe()
+        if args.list:
+            if args.json:
+                print(json.dumps(_jsonable(song)))
+            else:
+                _print_tracks(song)
+            return 0
+
+        source = None
+        if args.from_track is not None:
+            index = args.from_track - 1
+            if not 0 <= index < len(song["tracks"]):
+                print(f"no track {args.from_track}")
+                return 1
+            source = song["tracks"][index]
+        else:
+            source = next((t for t in song["tracks"] if any(c["notes"] for c in t.clips)), None)
+        if source is None or not any(c["notes"] for c in source.clips):
+            print("no MIDI notes to read; put a clip on a track first")
+            return 1
+
+        notes: list[fb.Note] = []
+        length = 0.0
+        for clip in source.clips:
+            notes.extend(clip["notes"])
+            length = max(length, clip["length"])
+        line = arrange.melody_of(notes)
+
+        song_scale = live.scale()
+        numerator, denominator = song["signature"]
+        bar_len = float(numerator)
+        bars = arrange.bars_for(length or max(n.start + n.dur for n in notes), bar_len)
+        if args.role == "band":
+            return _write_band(args, live, song, source, notes, line, bars, bar_len,
+                               song_scale)
+
+        instrument = instrument_for(args.role, args.instrument)
+        plan, part, problems, findings, used_style = arrange.arrange_for_role(
+            line, song["tempo"], bar_len, bars, args.role, instrument,
+            existing=notes, seed=args.seed, style=args.style,
+            swing=args.swing, humanise=args.humanise,
+            tonic=song_scale[0] if song_scale else None,
+            mode=song_scale[1] if song_scale else None)
+        if song_scale:
+            plan.log(f"key taken from the Live set: {song_scale[1]}")
+
+        target = (args.to_track - 1) if args.to_track is not None else min(
+            source.index + 1, len(song["tracks"]) - 1)
+        slot = args.slot - 1
+        if args.slot < 1:
+            message = f"invalid slot {args.slot}: clip slots start at 1"
+            print(json.dumps({"ok": False, "error": message}) if args.json else message)
+            return 1
+        if not 0 <= target < len(song["tracks"]):
+            message = (f"no target track {target + 1}; the set has "
+                       f"{len(song['tracks'])} track(s)")
+            print(json.dumps({"ok": False, "error": message}) if args.json else message)
+            return 1
+        names = live.clip_names(target)
+        occupied = slot < len(names) and bool(names[slot])
+
+        summary = {
+            "ok": True, "role": args.role, "instrument": instrument.name,
+            "source": {"index": source.index + 1, "name": source.name,
+                       "notes": len(notes)},
+            "bars": bars, "notes": len(part.notes), "style": used_style.slug,
+            "chords": [c.name() for c in plan.chords],
+            "problems": problems, "clashes": [f.render() for f in findings],
+            "written": None,
+        }
+        if args.json:
+            pass
+        else:
+            print(f"read {len(notes)} notes from [{source.index + 1}] {source.name}, "
+                  f"{bars} bars of {bar_len:g}/4 at {song['tempo']:g} bpm")
+            print(f"{args.role} / {instrument.name} / {used_style.name}: "
+                  f"{len(part.notes)} notes")
+            print(f"load this on the track: {instrument.live_hint}")
+            print("chords: " + " ".join("| " + c.name() for c in plan.chords) + " |")
+            print(f"playability problems: {len(problems)}, clashes with the source: "
+                  f"{len(findings)}")
+            for item in problems[:5]:
+                print("  - " + item)
+            for finding in findings[:5]:
+                print("  - " + finding.render())
+
+        if args.dry_run:
+            if args.json:
+                print(json.dumps(summary))
+            else:
+                print("dry run, nothing written")
+            return 0
+        if occupied and not args.overwrite:
+            message = (f"slot {args.slot} on track {target + 1} already has a clip; "
+                       f"pick another --slot or pass --overwrite")
+            if args.json:
+                print(json.dumps({"ok": False, "error": message}))
+            else:
+                print(message)
+            return 1
+        if occupied and args.overwrite:
+            live.client.send("/live/clip_slot/delete_clip", target, slot)
+
+        live.create_clip(target, slot, bars * bar_len)
+        live.add_notes(target, slot, part.notes)
+        if args.name:
+            live.set_track_name(target, args.name)
+        if args.fire:
+            live.fire(target, slot)
+        summary["written"] = {"track": target + 1, "slot": args.slot}
+        if args.json:
+            print(json.dumps(summary))
+        else:
+            print(f"wrote {len(part.notes)} notes into track {target + 1}, "
+                  f"slot {args.slot}")
+        return 0
+    except OscError as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc)}))
+        else:
+            print(str(exc))
+        return 2
+    finally:
+        live.close()
+
+
+def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale):
+    """Arrange every part and write them to their own tracks, or nothing at all.
+
+    All the slots are checked before anything is written: half a band in a Live
+    set is worse than none, because the other half is now in the way.
+    """
+    arranged = bandmod.arrange_band(
+        line, song["tempo"], bar_len, bars,
+        tonic=song_scale[0] if song_scale else None,
+        mode=song_scale[1] if song_scale else None,
+        seed=args.seed, swing=args.swing, humanise=args.humanise)
+    roles = list(bandmod.BAND)
+    first = (args.to_track - 1) if args.to_track else source.index + 1
+    targets = [first + offset for offset in range(len(roles))]
+    if targets[0] <= source.index or targets[-1] >= len(song["tracks"]):
+        message = (f"band mode needs {len(roles)} tracks of its own starting at track "
+                   f"{first + 1}; the set has {len(song['tracks'])}. Add MIDI tracks, "
+                   f"or pass --to-track with the first one to use")
+        print(json.dumps({"ok": False, "error": message}) if args.json else message)
+        return 1
+    if args.dry_run:
+        summary = {"ok": True, "role": "band", "bars": bars, "written": None,
+                   "parts": [{"role": role, "instrument": arranged.parts[role].instrument.name,
+                              "notes": len(arranged.parts[role].part.notes),
+                              "track": track + 1, "slot": args.slot}
+                             for role, track in zip(roles, targets)],
+                   "clashes": [f.render() for f in arranged.findings],
+                   "chords": [c.name() for c in arranged.plan.chords]}
+        if args.json:
+            print(json.dumps(summary))
+        else:
+            for item in summary["parts"]:
+                print(f"  {item['role']:8} {item['instrument']:16} "
+                      f"{item['notes']:4} notes -> track {item['track']}")
+            print("dry run, nothing written")
+        return 0
+    slot = args.slot - 1
+    if args.slot < 1:
+        message = f"invalid slot {args.slot}: clip slots start at 1"
+        print(json.dumps({"ok": False, "error": message}) if args.json else message)
+        return 1
+    taken = []
+    for track in targets:
+        names = live.clip_names(track)
+        if slot < len(names) and names[slot]:
+            taken.append(track + 1)
+    if taken and not args.overwrite:
+        message = (f"slot {args.slot} already has a clip on track(s) "
+                   f"{', '.join(str(t) for t in taken)}; pick another --slot "
+                   f"or pass --overwrite")
+        print(json.dumps({"ok": False, "error": message}) if args.json else message)
+        return 1
+
+    written = []
+    for role, track in zip(roles, targets):
+        if args.overwrite:
+            names = live.clip_names(track)
+            if slot < len(names) and names[slot]:
+                live.client.send("/live/clip_slot/delete_clip", track, slot)
+        item = arranged.parts[role]
+        live.create_clip(track, slot, bars * bar_len)
+        live.add_notes(track, slot, item.part.notes)
+        if args.fire:
+            live.fire(track, slot)
+        written.append({"role": role, "instrument": item.instrument.name,
+                        "notes": len(item.part.notes), "track": track + 1,
+                        "slot": args.slot})
+
+    summary = {"ok": True, "role": "band", "source": {"index": source.index + 1,
+               "name": source.name, "notes": len(notes)}, "bars": bars,
+               "parts": written, "written": written,
+               "clashes": [f.render() for f in arranged.findings],
+               "chords": [c.name() for c in arranged.plan.chords]}
+    if args.json:
+        print(json.dumps(summary))
+    else:
+        print(f"read {len(notes)} notes from [{source.index + 1}] {source.name}, "
+              f"{bars} bars of {bar_len:g}/4 at {song['tempo']:g} bpm")
+        for item in written:
+            print(f"  {item['role']:8} {item['instrument']:16} "
+                  f"{item['notes']:4} notes -> track {item['track']}")
+        print(f"clashes: {len(arranged.findings)}")
+    return 0
+
+
+def _jsonable(song: dict) -> dict:
+    return {"ok": True, "tempo": song["tempo"], "signature": list(song["signature"]),
+            "tracks": [{"index": t.index, "name": t.name,
+                        "clips": [{"slot": c["slot"], "name": c["name"],
+                                   "length": c["length"], "notes": len(c["notes"])}
+                                  for c in t.clips]} for t in song["tracks"]]}
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

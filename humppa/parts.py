@@ -1,0 +1,519 @@
+"""The players. Each one writes inside the plan, the style and the shared space."""
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field
+
+from . import fretboard as fb
+from .fretboard import BASS, GUITAR, HandState, Note, state_at
+from .harmony import Chord
+from . import positions, voicing
+from .instruments import Instrument
+from .meter import backbeat, primary_beats
+from .plan import Plan
+from .space import Space
+from .styles import Style
+
+KICK, SNARE, HAT, OHAT, CRASH = 36, 38, 42, 46, 49
+FLOOR, LOW, MID, HIGH = 43, 47, 50, 45
+SHAKER, TAMBOURINE = 70, 54
+
+
+@dataclass
+class Part:
+    name: str
+    instrument: str
+    notes: list[Note] = field(default_factory=list)
+    channel: int = 0
+    program: int | None = None
+    drum: bool = False
+
+
+def root_pitch(pc: int, lo: int, hi: int, near: int | None = None) -> int:
+    options = [p for p in range(lo, hi + 1) if p % 12 == pc]
+    if not options:
+        return lo
+    if near is None:
+        return options[0]
+    return min(options, key=lambda p: abs(p - near))
+
+
+def _voicing(chord: Chord, lo: int, hi: int, near: int | None = None,
+             sevenths: bool = False) -> list[int]:
+    root = root_pitch(chord.root, lo, hi, near)
+    notes = [root]
+    for pc in chord.pcs[1:]:
+        for pitch in (root + ((pc - chord.root) % 12),
+                      root + ((pc - chord.root) % 12) + 12):
+            if pitch <= hi:
+                notes.append(pitch)
+                break
+    if sevenths and len(chord.pcs) > 3:
+        seventh = root + ((chord.pcs[3] - chord.root) % 12) + 12
+        if seventh <= hi:
+            notes.append(seventh)
+    return sorted(set(notes))
+
+
+def pick_placement(board, state, gap, bpm, pitches, last_string=None, prefer_pos=None):
+    cands = []
+    for pitch in pitches:
+        cands.extend(board.placements(pitch, state, gap, bpm, last_string))
+    if not cands:
+        return None
+    if prefer_pos is not None:
+        exact = [c for c in cands if c.position == prefer_pos]
+        if exact:
+            cands = exact
+    return min(cands, key=lambda c: (c.cost, c.pitch))
+
+
+def _fit_register(notes: list[int], space: Space, start: float, dur: float,
+                  lo: int, hi: int) -> list[int]:
+    """Move a whole voicing an octave to the register with the most room."""
+    if not notes:
+        return notes
+    best = None
+    for shift in (0, -12, 12, -24, 24):
+        moved = [p + shift for p in notes]
+        if min(moved) < lo or max(moved) > hi:
+            continue
+        clearance = min(space.gaps(moved, start, dur))
+        score = (clearance, -abs(shift))
+        if best is None or score > best[0]:
+            best = (score, moved)
+    return best[1] if best else notes
+
+
+def _take(space: Space, notes: list[int], start: float, dur: float,
+          centre: int | None = None, need: int = 2, hi: int = 96) -> list[int]:
+    """Keep the notes of a voicing that are not sitting on top of someone else."""
+    kept = []
+    for pitch, gap in zip(notes, space.gaps(notes, start, dur)):
+        if gap < 1:
+            moved = pitch + 12
+            if moved <= hi and space.gaps([moved], start, dur)[0] >= 1:
+                kept.append(moved)
+            continue
+        kept.append(pitch)
+    if not kept:
+        chosen = space.choose(notes, start, dur, centre, need)
+        return [chosen] if chosen is not None else []
+    return sorted(set(kept))
+
+
+# ---------------------------------------------------------------- bass
+
+BASS_PATTERNS = {
+    "driving": ((0.0, 2.0, "root"), (1.5, 0.5, "flourish"),
+                (2.0, 1.0, "fifth"), (3.5, 0.5, "approach")),
+    "sparse": ((0.0, 2.0, "root"), (2.0, 1.8, "fifth")),
+    "walking": ((0.0, 1.0, "root"), (1.0, 1.0, "fifth"),
+                (2.0, 1.0, "octave"), (3.5, 0.5, "approach")),
+}
+
+
+def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
+              style: Style) -> tuple[Part, list[str]]:
+    part = Part("Bass", "bass", channel=0, program=33)
+    log: list[str] = []
+    band = plan.bands["bass"]
+    pattern = BASS_PATTERNS.get(style.slug, BASS_PATTERNS["driving"])
+
+    def octaves(pc: int) -> list[int]:
+        return [p for p in range(band[0], band[1] + 1) if p % 12 == pc]
+
+    def nearest(pitches: list[int], near: int | None) -> int:
+        if near is None:
+            return pitches[0]
+        return min(pitches, key=lambda p: abs(p - near))
+
+    events: list[tuple[float, float, int, int, str]] = []
+    flourishes: list[tuple[float, float, int]] = []
+    previous_pitch: int | None = None
+
+    for bar in range(plan.bars):
+        chord = plan.chords[bar]
+        nxt = plan.chords[bar + 1] if bar + 1 < plan.bars else chord
+        bar_start = bar * plan.bar_len
+        loud = plan.section_of(bar).energy >= 0.7
+
+        for beat, dur, role in pattern:
+            t = bar_start + beat
+            if role == "flourish":
+                flourishes.append((t, dur, bar))
+                continue
+            if role == "approach":
+                target = nearest(octaves(nxt.root), previous_pitch)
+                pitch = nearest([target - 1, target + 1, target - 2, target],
+                                previous_pitch)
+            elif role == "root":
+                pitch = nearest(octaves(chord.root), previous_pitch)
+            elif role == "fifth":
+                fifth_pc = chord.pcs[2] if len(chord.pcs) >= 3 else (chord.root + 7) % 12
+                pitch = nearest(octaves(fifth_pc), previous_pitch)
+            else:
+                fifth_pc = chord.pcs[2] if len(chord.pcs) >= 3 else (chord.root + 7) % 12
+                high = [p for p in octaves(chord.root) if p <= 40]
+                pitch = nearest(high + octaves(fifth_pc), previous_pitch)
+            velocity = 96 if beat == 0 else (88 if loud else 84)
+            events.append((t, dur, pitch, velocity, role))
+            previous_pitch = pitch
+
+    placements = positions.plan([(e[0], e[1], e[2]) for e in events], BASS, plan.bpm)
+    for event, placement in zip(events, placements):
+        if placement is None:
+            log.append(f"bar {int(event[0] // plan.bar_len) + 1} beat "
+                       f"{event[0] % plan.bar_len:g}: nothing playable for the "
+                       f"{event[4]}, left empty")
+            continue
+        part.notes.append(placement.note(event[0], event[1], role=event[4],
+                                         velocity=event[3]))
+
+    # The flourishes run in time order, so what has started by each one is a
+    # growing prefix of the part. Scanning the whole part again for every
+    # flourish made the bass quadratic in the length of the arrangement.
+    cursor = 0
+    started_end = 0.0
+    last_note = None
+    ringing: list = []
+    written: list = []
+    for t, dur, bar in flourishes:
+        while cursor < len(part.notes) and part.notes[cursor].start <= t:
+            note = part.notes[cursor]
+            cursor += 1
+            last_note = note
+            started_end = max(started_end, note.end)
+            if note.end > t:
+                ringing.append(note)
+        ringing = [n for n in ringing if n.end > t]
+        # The flourishes already written sit at the end of the part until it is
+        # sorted after this loop, so they come after every event note in list
+        # order and the cursor never reaches them. They are few, so folding them
+        # in here is cheap, and the whole part is not walked again per flourish.
+        added = [n for n in written if n.start <= t]
+        held = [n for n in ringing if n.start < t]
+        held += [n for n in added if n.start < t < n.end]
+        held.sort(key=lambda n: n.start)
+        latest = last_note
+        for n in added:
+            if latest is None or n.start >= latest.start:
+                latest = n
+        end = started_end
+        for n in added:
+            end = max(end, n.end)
+        previous = added[-1] if added else last_note
+        chord = plan.chords[bar]
+        nxt = plan.chords[bar + 1] if bar + 1 < plan.bars else chord
+        state = HandState(position=latest.position if latest else 5,
+                          held=tuple(held))
+        gap = t - end if latest is not None else t
+        pitches = [p for p in range(band[0], band[1] + 1)
+                   if (p % 12) in chord.pcs or (p % 12) == (nxt.root - 1) % 12]
+        options = BASS.menu(pitches, state, max(0.0, gap), plan.bpm,
+                            previous.string if previous else None, limit=10)
+        if not options:
+            continue
+        pick = _pick_flourish(chooser, plan, bar, t - bar * plan.bar_len, chord,
+                              nxt, state, options, rng)
+        if pick is None:
+            log.append(f"bar {bar + 1} beat {t - bar * plan.bar_len:g}: "
+                       f"flourish left as space")
+            continue
+        cand, why = pick
+        note = cand.note(t, dur, role="flourish",
+                         source="llm" if why else "code", velocity=84)
+        part.notes.append(note)
+        written.append(note)
+        log.append(f"bar {bar + 1} beat {t - bar * plan.bar_len:g}: flourish "
+                   f"{note.label()}{' — ' + why if why else ''}")
+
+    part.notes.sort(key=lambda n: (n.start, n.pitch))
+    return part, log
+
+
+def _pick_flourish(chooser, plan, bar, beat, chord, nxt, state, options, rng):
+    menu_lines = []
+    for cand in options:
+        menu_lines.append(f"{cand.cid}: {fb.pitch_name(cand.pitch)} on the "
+                          f"{BASS.names[cand.string]} string, fret {cand.fret}, "
+                          f"finger {cand.finger} ({chord.tone_name(cand.pitch)})")
+    context = {
+        "section": plan.section_of(bar).name, "bar": bar + 1, "beat": beat,
+        "chord": chord.name(), "next": nxt.name(), "position": state.position,
+        "holding": [f"{fb.pitch_name(n.pitch)} with finger {n.finger}"
+                    for n in state.held] or ["nothing"],
+        "free": list(state.free_fingers), "options": menu_lines,
+    }
+    if chooser is not None:
+        answer = chooser.pick("flourish", context, [c.cid for c in options] + ["rest"])
+        if answer:
+            cid, why = answer
+            if cid == "rest":
+                return None
+            for cand in options:
+                if cand.cid == cid:
+                    return cand, why
+            plan.log(f"bar {bar + 1}: model picked {cid}, not on the menu, ignored")
+    held_pitch = state.held[0].pitch if state.held else None
+
+    def fallback_score(cand) -> float:
+        score = cand.cost
+        if chord.tone_name(cand.pitch) == "outside":
+            score += 3.0
+        if held_pitch is not None:
+            if cand.pitch <= held_pitch:
+                score += 2.0
+            score += 0.3 * abs(cand.pitch - held_pitch - 7)
+        return score + rng.random() * 0.4
+
+    return sorted(options, key=fallback_score)[0], ""
+
+
+# ---------------------------------------------------------------- guitar
+
+def guitar_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
+                rng: random.Random) -> Part:
+    part = Part("Guitar", "guitar", channel=1, program=30)
+    board = instrument.board or GUITAR
+    lo_band, hi_band = plan.bands["guitar"]
+    top = max(lo_band, hi_band - 12)
+    position = 5                     # a fret, not a pitch: the hand starts near the nut
+
+    for bar in range(plan.bars):
+        section = plan.section_of(bar)
+        chord = plan.chords[bar]
+        bar_start = bar * plan.bar_len
+        loud = section.energy >= 0.7
+        low = lo_band if not loud else min(lo_band + 12, top)
+        high = min(lo_band + 7, top) if not loud else top
+        root = root_pitch(chord.root, low, high)
+        beats = style.pattern
+        if loud and style.texture == "block" and style.slug == "heavy":
+            beats = style.pattern
+
+        for index, beat in enumerate(beats):
+            t = bar_start + beat
+            gap = t - (part.notes[-1].end if part.notes else 0.0)
+            state = HandState(position=position)
+            dur = style.dur if style.texture != "hold" else max(style.dur, 3.5)
+
+            if style.texture == "single":
+                tones = [root, root + 7, root + 12]
+                pitch = space.choose([p for p in tones if p <= hi_band], t, dur, root)
+                if pitch is None:
+                    continue
+                placed = pick_placement(board, state, gap, plan.bpm, [pitch])
+                if placed is None:
+                    continue
+                part.notes.append(placed.note(t, dur, role="line",
+                                              velocity=100 if loud else 86))
+                position = placed.position
+                continue
+
+            if style.texture == "arp":
+                tones = [p for p in _voicing(chord, root, hi_band, root) if p >= lo_band]
+                if not tones:
+                    continue
+                pitch = tones[index % len(tones)]
+                pitch = space.choose([pitch, pitch + 12], t, dur, root) or pitch
+                if space.clash(pitch, t, dur):
+                    pitch = space.choose([pitch + 12, pitch - 12], t, dur, root) or pitch
+                if space.clash(pitch, t, dur):
+                    continue
+                placed = None
+                for candidate in (pitch, pitch + 12, pitch - 12):
+                    if not lo_band <= candidate <= hi_band:
+                        continue
+                    placed = pick_placement(board, state, gap, plan.bpm, [candidate])
+                    if placed is not None:
+                        break
+                if placed is None:
+                    continue
+                part.notes.append(placed.note(t, dur, role="arp", velocity=92))
+                position = placed.position
+                continue
+
+            if space.clash(root, t, dur, floor=lo_band) and root - 12 >= lo_band:
+                root -= 12
+            shape = board.chord_shape(root, (0, 1, 2), (0, 7, 12), state, gap, plan.bpm)
+            if not shape:
+                continue
+            kept = []
+            for cand in shape:
+                if kept and space.clash(cand.pitch, t, dur, floor=lo_band):
+                    continue
+                kept.append(cand)
+            for cand in kept:
+                part.notes.append(cand.note(t, dur,
+                                            role="power" if style.texture == "block" else "chord",
+                                            velocity=100 if loud else 74))
+            position = shape[0].position
+    return part
+
+
+# ---------------------------------------------------------------- keys
+
+def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
+              rng: random.Random) -> Part:
+    part = Part("Keys", "keys", channel=2, program=instrument.program)
+    klo, khi = plan.bands["keys"]
+    prev: list[int] = []
+    for bar in range(plan.bars):
+        section = plan.section_of(bar)
+        chord = plan.chords[bar]
+        bar_start = bar * plan.bar_len
+        beats = style.pattern if section.energy >= 0.7 else style.pattern[:max(1, len(style.pattern) // 2)]
+        for index, beat in enumerate(beats):
+            t = bar_start + beat
+            dur = style.dur if style.texture != "hold" else max(style.dur, plan.bar_len - 0.2)
+            voices = 4 if section.energy < 0.7 else 3
+            notes = voicing.lead(prev, chord, klo, khi, voices)
+            notes = _fit_register(notes, space, t, dur, klo, khi)
+            if style.texture == "arp":
+                notes = [notes[index % len(notes)]] if notes else []
+            notes = _take(space, notes, t, dur, (klo + khi) // 2, hi=khi)
+            if not notes:
+                continue
+            for pitch in notes:
+                part.notes.append(Note(pitch=pitch, start=t, dur=dur,
+                                       velocity=instrument.vel(84 if section.energy >= 0.7 else 70),
+                                       role="comp" if style.texture != "hold" else "pad"))
+            prev = notes
+    return part
+
+
+# ---------------------------------------------------------------- melody
+
+def melody_part(plan: Plan, space: Space, band: tuple[int, int],
+                rng: random.Random, style: Style) -> Part:
+    part = Part("Melody", "melody", channel=3, program=81)
+    lo, hi = band
+    prev = None
+    for bar in range(plan.bars):
+        chord = plan.chords[bar]
+        bar_start = bar * plan.bar_len
+        for beat in (0.5, 1.5, 2.5, 3.5):
+            t = bar_start + beat
+            tones = [p for p in range(lo, hi + 1) if p % 12 in chord.pcs]
+            if not tones:
+                continue
+            pitch = space.choose(tones, t, 0.45, prev or (lo + hi) // 2, need=2)
+            if pitch is None or space.clash(pitch, t, 0.45):
+                continue
+            part.notes.append(Note(pitch=pitch, start=t, dur=0.45, velocity=84,
+                                   role="counter"))
+            prev = pitch
+    return part
+
+
+# ---------------------------------------------------------------- percussion
+
+def perc_part(plan: Plan, space: Space, style: Style, rng: random.Random) -> Part:
+    part = Part("Percussion", "percussion", channel=4, program=None, drum=True)
+    for bar in range(plan.bars):
+        section = plan.section_of(bar)
+        bar_start = bar * plan.bar_len
+        loud = section.energy >= 0.7
+        if style.slug == "tambourine":
+            for beat in (1.0, 3.0):
+                part.notes.append(Note(pitch=TAMBOURINE, start=bar_start + beat,
+                                       dur=0.12, velocity=92 if loud else 84))
+            continue
+        for i in range(int(plan.bar_len / 0.5)):
+            beat = i * 0.5
+            velocity = (62 if beat % 1 else 74) + (8 if loud else 0)
+            part.notes.append(Note(pitch=SHAKER, start=bar_start + beat,
+                                   dur=0.12, velocity=velocity))
+        for beat in (1.0, 3.0):
+            part.notes.append(Note(pitch=TAMBOURINE, start=bar_start + beat,
+                                   dur=0.12, velocity=92 if loud else 84))
+    return part
+
+
+# ---------------------------------------------------------------- bowed and blown
+
+def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
+                 style: Style, rng: random.Random) -> Part:
+    part = Part(instrument.name.title(), instrument.slug, channel=5,
+                program=instrument.program)
+    gap = max(0.25, instrument.min_gap)
+    held: list[int] = []
+    for bar in range(plan.bars):
+        section = plan.section_of(bar)
+        chord = plan.chords[bar]
+        bar_start = bar * plan.bar_len
+        beats = style.pattern if section.energy >= 0.7 else style.pattern[:1]
+
+        for index, beat in enumerate(beats):
+            t = bar_start + beat
+            span = plan.bar_len if beat == 0.0 else plan.bar_len / 2
+            dur = max(instrument.min_dur, min(style.dur, span - gap))
+            if dur + gap > span:
+                continue
+            if style.texture == "single" or role == "melody":
+                tones = [p for p in range(instrument.lo, instrument.hi + 1)
+                         if p % 12 in chord.pcs]
+                pitch = space.choose(tones, t, dur, (instrument.lo + instrument.hi) // 2)
+                if pitch is None or space.clash(pitch, t, dur):
+                    continue
+                part.notes.append(Note(pitch=pitch, start=t, dur=dur,
+                                       velocity=instrument.vel(96), role="line"))
+                continue
+            notes = voicing.lead(held, chord, instrument.lo, instrument.hi,
+                                 4 if section.energy < 0.7 else 3)
+            notes = _fit_register(notes, space, t, dur, instrument.lo, instrument.hi)
+            notes = _take(space, notes, t, dur, hi=instrument.hi)
+            held = notes
+            for pitch in notes:
+                part.notes.append(Note(pitch=pitch, start=t, dur=dur,
+                                       velocity=instrument.vel(80), role="sustain"))
+    return part
+
+
+# ---------------------------------------------------------------- drums
+
+DRUM_PATTERNS = {
+    "rock": {"hats": (0.5,), "kick": (0.0, 2.0), "snare": (1.0, 3.0)},
+    "halftime": {"hats": (0.5,), "kick": (0.0,), "snare": (2.0,)},
+    "busy": {"hats": (0.25,), "kick": (0.0, 1.5, 2.0), "snare": (1.0, 3.0)},
+}
+
+
+def drums_part(plan: Plan, style: Style) -> Part:
+    part = Part("Drums", "drums", channel=9, program=None, drum=True)
+    pattern = DRUM_PATTERNS.get(style.slug, DRUM_PATTERNS["rock"])
+    step = pattern["hats"][0]
+    for bar in range(plan.bars):
+        section = plan.section_of(bar)
+        bar_start = bar * plan.bar_len
+        hot = section.energy >= 0.7
+        last_bar = bar == section.end_bar - 1
+
+        for i in range(int(plan.bar_len / step)):
+            beat = i * step
+            pitch = OHAT if (hot and abs(beat - 3.5) < 1e-6) else HAT
+            part.notes.append(Note(pitch=pitch, start=bar_start + beat, dur=0.2,
+                                   velocity=(70 if not hot else 86) - (6 if pitch == HAT else 0)))
+        beats_per_bar = int(round(plan.bar_len))
+        kicks = pattern["kick"] if beats_per_bar == 4 else tuple(
+            float(b) for b in primary_beats(beats_per_bar))
+        snares = pattern["snare"] if beats_per_bar == 4 else tuple(
+            float(b) for b in backbeat(beats_per_bar))
+        for beat in kicks + ((3.5,) if hot and style.slug == "rock" else ()):
+            part.notes.append(Note(pitch=KICK, start=bar_start + beat, dur=0.25,
+                                   velocity=104))
+        fill_beats = tuple(3.0 + i * 0.25 for i in range(4)) if last_bar else ()
+        for beat in snares:
+            if any(abs(beat - fill) < 1e-6 for fill in fill_beats):
+                continue      # the fill takes the backbeat, it does not double it
+            part.notes.append(Note(pitch=SNARE, start=bar_start + beat, dur=0.25,
+                                   velocity=100 if hot else 88))
+        if bar == section.start_bar and hot:
+            part.notes.append(Note(pitch=CRASH, start=bar_start, dur=1.0, velocity=96))
+        if last_bar:
+            for i, beat in enumerate(fill_beats):
+                pitch = [SNARE, MID, LOW, FLOOR][i]
+                part.notes.append(Note(pitch=pitch, start=bar_start + beat,
+                                       dur=0.2, velocity=96 - i * 4))
+    return part

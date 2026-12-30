@@ -1,0 +1,225 @@
+"""One line in, one part out. Shared by the command line and the Ableton script."""
+from __future__ import annotations
+
+import math
+import random
+
+from . import collisions, feel, fretboard as fb, harmony, parts as partsmod, physics
+from .space import Space
+from .styles import style_for
+from .harmony import Chord
+from .instruments import Instrument
+from .plan import Plan, build_sections
+
+BAND_KEY = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
+            "melody": "line", "drums": "drums"}
+
+
+# The device arranges one role per button press, and every press rebuilt the
+# same plan: key detection and the chord search over the whole line, five times
+# for five parts. The answer depends only on the line and the settings, so the
+# latest one is kept and the Plan is rebuilt around it. Only one entry is held,
+# because only the line being arranged is ever asked for twice.
+_PLAN_CACHE: dict[tuple, tuple[int, str, list[Chord]]] = {}
+
+
+def _line_signature(line: list[fb.Note]) -> tuple:
+    return tuple((n.pitch, round(n.start, 4), round(n.dur, 4)) for n in line)
+
+
+def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
+              tonic: int | None = None, mode: str | None = None) -> Plan:
+    signature = (bpm, bar_len, bars, tonic, mode, _line_signature(line))
+    cached = _PLAN_CACHE.get(signature)
+    if cached is None:
+        if tonic is None or mode is None:
+            tonic, mode, _ = harmony.detect_key(_raw(line))
+        candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len)
+        chords = [candidates[bar][0][0] for bar in range(bars)]
+        _PLAN_CACHE.clear()
+        _PLAN_CACHE[signature] = (tonic, mode, chords)
+        cached = (tonic, mode, chords)
+    tonic, mode, chords = cached
+    plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
+                sections=build_sections(bars), chords=list(chords))
+    return plan
+
+
+def _raw(notes: list[fb.Note]):
+    from .smf import RawNote
+    return [RawNote(n.pitch, n.start, n.dur, n.velocity) for n in notes]
+
+
+def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
+                     role: str, instrument: Instrument,
+                     existing: list[fb.Note] | None = None,
+                     tonic: int | None = None, mode: str | None = None,
+                     seed: int = 7, style: str | None = None,
+                     swing: float = 0.0, humanise: float = 0.12
+                     ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
+    """Build the plan and the requested part. Rules only, no model."""
+    plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
+    key = BAND_KEY.get(role, "keys")
+    plan.bands[key] = (instrument.lo, instrument.hi)
+    rng = random.Random(seed)
+    chosen_style = style_for(instrument.slug, style)
+    space = Space()
+    if existing:
+        space.add("source", existing)
+    else:
+        space.add("source", line)
+    plan.log(f"style: {chosen_style.name} ({chosen_style.note})")
+
+    log: list[str] = []
+    if instrument.model == "drums":
+        part = partsmod.drums_part(plan, chosen_style)
+    elif instrument.model == "percussion":
+        part = partsmod.perc_part(plan, space, chosen_style, rng)
+    elif instrument.model == "fretboard":
+        if role == "bass":
+            part, log = partsmod.bass_part(plan, None, rng, space, chosen_style)
+        else:
+            part = partsmod.guitar_part(plan, space, instrument, chosen_style, rng)
+    elif instrument.model in ("bowed", "brass"):
+        part = partsmod.sustain_part(plan, space, instrument, role, chosen_style, rng)
+    else:                                   # keyboard
+        if role == "melody":
+            part = partsmod.melody_part(plan, space, (instrument.lo, instrument.hi),
+                                        rng, chosen_style)
+        else:
+            part = partsmod.keys_part(plan, space, instrument, chosen_style, rng)
+
+    part.notes = physics.apply(part.notes, instrument, bpm)
+    part.notes = _avoid(part.notes, space, instrument,
+                        allow_move=instrument.board is None, band=plan.bands[key])
+    part.notes = physics.apply(part.notes, instrument, bpm)
+    part.notes = _avoid(part.notes, space, instrument, allow_move=False,
+                        band=plan.bands[key])
+    part.name, part.program = instrument.name.title(), instrument.program
+    problems = physics.check(part.notes, instrument, bpm)
+    if instrument.board is not None:
+        problems += fb.validate(instrument.board, part.notes, bpm)
+    if instrument.slug == "acoustic-guitar":
+        # a strum is an articulation, not a different part: the checks above run
+        # on the grid, then each string of the chord lands a hair after the last
+        part.notes = _strum(part.notes)
+
+    bundle = {("drums" if instrument.model in ("drums", "percussion") else key):
+              part.notes, "line": line}
+    if existing:
+        plan.bands["existing"] = (min(n.pitch for n in existing),
+                                  max(n.pitch for n in existing))
+        bundle["existing"] = existing
+    findings = collisions.check(plan, bundle)
+    # feel last: the checks above describe the grid, this is how it is played
+    part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
+                               seed=seed, bar_len=plan.bar_len)
+    part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
+    return plan, part, problems, findings, chosen_style
+
+
+def trim_to_piece(notes: list[fb.Note], limit: float) -> list[fb.Note]:
+    """Nothing starts after the piece ends, and nothing rings past it.
+
+    Feel moves notes by a few milliseconds after the checks, and a bar shorter
+    than the pattern it holds can leave a note a hair over the last bar line.
+    Both are the same defect: a note the piece has no room for.
+    """
+    out = []
+    for note in notes:
+        room = limit - note.start
+        if room < 1e-3:
+            # a note with less than a millisecond of the piece left has none
+            continue
+        if note.dur > room:
+            note = fb.Note(pitch=note.pitch, start=note.start, dur=room,
+                           string=note.string, fret=note.fret,
+                           finger=note.finger, position=note.position,
+                           velocity=note.velocity, role=note.role,
+                           source=note.source)
+        out.append(note)
+    return out
+
+
+def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
+           band: tuple[int, int] | None = None) -> list[fb.Note]:
+    """Last pass: nothing sits a semitone from a part that is already sounding.
+
+    Physics can fold a chord after the writer checked it, so this runs on the
+    finished notes and moves or drops whatever ended up on top of someone.
+    """
+    lo, hi = band if band else (instrument.lo, instrument.hi)
+    out = []
+    for note in notes:
+        if space.gaps([note.pitch], note.start, note.dur)[0] >= 1:
+            out.append(note)
+            continue
+        moved = None
+        for shift in ((12, -12) if allow_move else ()):
+            candidate = note.pitch + shift
+            if (lo <= candidate <= hi
+                    and space.gaps([candidate], note.start, note.dur)[0] >= 1):
+                moved = candidate
+                break
+        if moved is None:
+            continue
+        out.append(fb.Note(pitch=moved, start=note.start, dur=note.dur,
+                           string=-1, fret=-1, finger=-1, position=-1,
+                           velocity=note.velocity, role=note.role,
+                           source=note.source))
+    return out
+
+
+def _strum(notes: list[fb.Note]) -> list[fb.Note]:
+    """An acoustic chord is rolled, not struck flat: each string a hair later."""
+    out = []
+    for group in sorted(notes, key=lambda n: (n.start, n.pitch)):
+        out.append(group)
+    grouped: dict[float, list[fb.Note]] = {}
+    for note in notes:
+        grouped.setdefault(round(note.start, 6), []).append(note)
+    out = []
+    for start in sorted(grouped):
+        for index, note in enumerate(sorted(grouped[start], key=lambda n: n.pitch)):
+            out.append(fb.Note(pitch=note.pitch, start=note.start + index * 0.03,
+                               dur=max(0.05, note.dur - index * 0.03),
+                               string=note.string, fret=note.fret,
+                               finger=note.finger, position=note.position,
+                               velocity=note.velocity, role=note.role,
+                               source=note.source))
+    return out
+
+
+def _check_band(plan: Plan, notes: list[fb.Note], key: str) -> list[str]:
+    problems = []
+    for n in notes:
+        if not plan.in_band(key, n.pitch):
+            problems.append(f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the band")
+    moments = sorted({round(n.start, 3) for n in notes})
+    for moment in moments:
+        stack = [n for n in notes if n.start <= moment < n.end]
+        if len(stack) > 6:
+            problems.append(f"beat {moment:g}: {len(stack)} notes at once")
+    return problems
+
+
+def melody_of(notes: list[fb.Note]) -> list[fb.Note]:
+    """One line from a polyphonic clip: the top note of each onset."""
+    ordered = sorted(notes, key=lambda n: (round(n.start, 4), -n.pitch))
+    line: list[fb.Note] = []
+    for note in ordered:
+        if line and abs(line[-1].start - note.start) < 1e-4:
+            continue
+        line.append(note)
+    line.sort(key=lambda n: n.start)
+    out = []
+    for index, note in enumerate(line):
+        nxt = line[index + 1].start if index + 1 < len(line) else note.end
+        dur = min(note.dur, max(0.05, nxt - note.start))
+        out.append(fb.Note(pitch=note.pitch, start=note.start, dur=dur,
+                           velocity=note.velocity))
+    return out
+
+
+def bars_for(length: float, bar_len: float = 4.0) -> int:
+    return max(1, math.ceil(length / bar_len - 1e-6))

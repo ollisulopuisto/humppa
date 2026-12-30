@@ -1,0 +1,118 @@
+"""The whole band from one line: every part written against the ones before it.
+
+Two ways in use this: the file command, which arranges a band around a MIDI line
+and writes the tracks out, and the device, where one press arranges the same
+band into the open Live set. It is the same code either way, so a band written
+from a file and a band written into Live are the same notes.
+
+The order is the point. The bass takes the bottom first, the guitar takes the
+middle, the keys are pushed above the sung line so they cannot sit on it, and
+the drums are written last because they only need the pulse. Each part is
+checked against everything already written before the next one starts.
+"""
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field
+
+from . import collisions, feel, fretboard as fb, parts as partsmod, physics
+from .arrange import _avoid, make_plan
+from .instruments import INSTRUMENTS, Instrument
+from .plan import Plan
+from .space import Space
+from .styles import style_for
+
+# The band the arranger writes. The sung line is the melody, so there is no lead
+# part here: four new parts around the line, five tracks in all.
+BAND = ("bass", "rhythm", "harmony", "drums")
+DEFAULT_INSTRUMENT = {"bass": "electric-bass", "rhythm": "electric-guitar",
+                      "harmony": "piano", "drums": "drum-kit"}
+
+
+@dataclass
+class BandPart:
+    role: str
+    instrument: Instrument
+    part: partsmod.Part
+    style: object | None = None
+
+
+@dataclass
+class Band:
+    plan: Plan
+    line: list[fb.Note]
+    parts: dict[str, BandPart] = field(default_factory=dict)
+    findings: list = field(default_factory=list)
+
+    def notes(self, role: str) -> list[fb.Note]:
+        item = self.parts.get(role)
+        return item.part.notes if item else []
+
+    def summary(self) -> list[dict]:
+        return [{"role": role, "instrument": self.parts[role].instrument.name,
+                 "style": getattr(self.parts[role].style, "slug", ""),
+                 "notes": len(self.parts[role].part.notes)}
+                for role in BAND if role in self.parts]
+
+
+def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
+                 tonic: int | None = None, mode: str | None = None,
+                 seed: int = 7, swing: float = 0.0, humanise: float = 0.12,
+                 ) -> Band:
+    """Write the whole band around `line`. Rules only, no model, no network."""
+    plan = make_plan(line, bpm, bar_len, bars, tonic, mode)
+    rng = random.Random(seed)
+    space = Space()
+    space.add("line", line)
+    band = Band(plan=plan, line=line)
+
+    def finish(role: str, instrument: Instrument, notes: list[fb.Note]) -> list[fb.Note]:
+        notes = physics.apply(notes, instrument, bpm)
+        notes = _avoid(notes, space, instrument,
+                       allow_move=instrument.board is None,
+                       band=plan.bands.get(role, (instrument.lo, instrument.hi)))
+        notes = physics.apply(notes, instrument, bpm)
+        return _avoid(notes, space, instrument, allow_move=False,
+                      band=plan.bands.get(role, (instrument.lo, instrument.hi)))
+
+    bass_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["bass"]]
+    bass, bass_log = partsmod.bass_part(plan, None, rng, space,
+                                        style_for(bass_inst.slug, None))
+    bass.notes = finish("bass", bass_inst, bass.notes)
+    space.add("bass", bass.notes)
+    band.parts["bass"] = BandPart("bass", bass_inst, bass, style_for(bass_inst.slug, None))
+    plan.decisions.extend(bass_log)
+
+    guitar_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["rhythm"]]
+    guitar_style = style_for(guitar_inst.slug, None)
+    guitar = partsmod.guitar_part(plan, space, guitar_inst, guitar_style, rng)
+    guitar.notes = finish("rhythm", guitar_inst, guitar.notes)
+    space.add("guitar", guitar.notes)
+    band.parts["rhythm"] = BandPart("rhythm", guitar_inst, guitar, guitar_style)
+
+    keys_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["harmony"]]
+    keys_style = style_for(keys_inst.slug, None)
+    plan.bands["keys"] = (64, 88)      # the piano sits above the sung line here
+    keys = partsmod.keys_part(plan, space, keys_inst, keys_style, rng)
+    keys.notes = finish("harmony", keys_inst, keys.notes)
+    space.add("keys", keys.notes)
+    band.parts["harmony"] = BandPart("harmony", keys_inst, keys, keys_style)
+
+    drums_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["drums"]]
+    drums_style = style_for(drums_inst.slug, None)
+    drums = partsmod.drums_part(plan, drums_style)
+    band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
+
+    band.findings = collisions.check(plan, {
+        "line": line, "bass": bass.notes, "guitar": guitar.notes,
+        "keys": keys.notes, "drums": drums.notes})
+
+    # feel last, after the checks, like every other path: the checks above
+    # describe the grid, this is how the part is played
+    if humanise or swing:
+        for role in ("bass", "rhythm", "harmony"):
+            item = band.parts[role]
+            item.part.notes = feel.humanise(item.part.notes, amount=humanise,
+                                            swing=swing, seed=seed,
+                                            bar_len=plan.bar_len)
+    return band

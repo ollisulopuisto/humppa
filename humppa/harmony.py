@@ -1,0 +1,193 @@
+"""Keys, chords and the harmonisation of one played line."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from .smf import RawNote
+
+NOTE_PC = {"C": 0, "C#": 1, "DB": 1, "D": 2, "D#": 3, "EB": 3, "E": 4, "FB": 4,
+           "F": 5, "E#": 5, "F#": 6, "GB": 6, "G": 7, "G#": 8, "AB": 8, "A": 9,
+           "A#": 10, "BB": 10, "B": 11, "CB": 11}
+
+PC_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+
+QUALITIES = {
+    "": (0, 4, 7), "M": (0, 4, 7), "maj": (0, 4, 7), "5": (0, 7),
+    "m": (0, 3, 7), "min": (0, 3, 7), "7": (0, 4, 7, 10), "maj7": (0, 4, 7, 11),
+    "M7": (0, 4, 7, 11), "m7": (0, 3, 7, 10), "min7": (0, 3, 7, 10),
+    "dim": (0, 3, 6), "dim7": (0, 3, 6, 9), "m7b5": (0, 3, 6, 10),
+    "aug": (0, 4, 8), "6": (0, 4, 7, 9), "m6": (0, 3, 7, 9),
+    "sus4": (0, 5, 7), "sus2": (0, 2, 7), "add9": (0, 4, 7, 14),
+    "9": (0, 4, 7, 10, 14), "m9": (0, 3, 7, 10, 14),
+}
+
+MAJOR_PROFILE = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+MINOR_PROFILE = (6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+
+
+_PCS_CACHE: dict[tuple[int, str], tuple[int, ...]] = {}
+
+
+@dataclass(frozen=True)
+class Chord:
+    root: int              # pitch class
+    quality: str = ""
+
+    @property
+    def intervals(self) -> tuple[int, ...]:
+        return QUALITIES.get(self.quality, QUALITIES[""])
+
+    @property
+    def pcs(self) -> tuple[int, ...]:
+        # There are only so many chords in a key, and the harmony scorer asks
+        # for the same ones for every bar: build each set once.
+        key = (self.root, self.quality)
+        hit = _PCS_CACHE.get(key)
+        if hit is None:
+            hit = tuple((self.root + i) % 12 for i in self.intervals)
+            _PCS_CACHE[key] = hit
+        return hit
+
+    def name(self) -> str:
+        return f"{PC_NAMES[self.root]}{self.quality}"
+
+    def tone_name(self, pitch: int) -> str:
+        pc = pitch % 12
+        if pc not in self.pcs:
+            return "outside"
+        idx = self.pcs.index(pc)
+        return ("root", "3rd", "5th", "7th", "9th")[idx] if idx < 5 else "tone"
+
+
+def parse_chord(text: str) -> Chord | None:
+    m = re.match(r"^\s*([A-Ga-g])([#b]?)([A-Za-z0-9+#°ø]*)\s*$", text.strip())
+    if not m:
+        return None
+    letter, accidental, quality = m.groups()
+    pc = NOTE_PC.get((letter.upper() + accidental).upper())
+    if pc is None:
+        return None
+    quality = quality.replace("°", "dim").replace("ø", "m7b5")
+    if quality not in QUALITIES:
+        quality = ""
+    return Chord(pc, quality)
+
+
+def detect_key(line: list[RawNote]) -> tuple[int, str, float]:
+    """Krumhansl-style pitch-class correlation. Returns (tonic pc, mode, score)."""
+    hist = [0.0] * 12
+    for n in line:
+        hist[n.pitch % 12] += max(0.25, min(1.0, n.dur))
+    if not any(hist):
+        return 9, "minor", 0.0
+    total = sum(hist)
+    hist = [h / total for h in hist]
+    best = (-9e9, 9, "minor")
+    for tonic in range(12):
+        for mode, profile in (("major", MAJOR_PROFILE), ("minor", MINOR_PROFILE)):
+            rotated = [profile[(pc - tonic) % 12] for pc in range(12)]
+            mu_p = sum(rotated) / 12
+            mu_h = 1 / 12
+            num = sum((h - mu_h) * (p - mu_p) for h, p in zip(hist, rotated))
+            den = (sum((h - mu_h) ** 2 for h in hist) ** 0.5) * \
+                  (sum((p - mu_p) ** 2 for p in rotated) ** 0.5)
+            score = num / den if den else 0.0
+            if score > best[0]:
+                best = (score, tonic, mode)
+    return best[1], best[2], best[0]
+
+
+DIATONIC_MAJOR = ((0, ""), (2, "m"), (4, "m"), (5, ""), (7, ""), (9, "m"), (11, "dim"))
+ROCK_EXTRA = ((-2, ""), (-4, ""), (10, ""))     # bVII, bVI, bIII
+
+
+def chord_pool(tonic: int, mode: str) -> list[Chord]:
+    pool = [Chord((tonic + off) % 12, q) for off, q in DIATONIC_MAJOR]
+    if mode == "minor":
+        pool = [Chord((tonic + off) % 12, q) for off, q in
+                ((0, "m"), (2, "dim"), (3, ""), (5, "m"), (7, "m"), (7, ""), (8, ""),
+                 (10, ""))]
+        pool.append(Chord(tonic, "m7"))
+        pool.append(Chord((tonic + 10) % 12, ""))
+    for off, q in ROCK_EXTRA:
+        pool.append(Chord((tonic + off) % 12, q))
+    seen, out = set(), []
+    for c in pool:
+        if c.name() not in seen:
+            seen.add(c.name())
+            out.append(c)
+    return out
+
+
+def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: float,
+                previous: Chord | None, inside: list[RawNote] | None = None) -> float:
+    """How well a chord carries this bar of melody.
+
+    `inside` lets a caller that already grouped the line by bar skip the filter;
+    without it the bar is cut out of `notes` here, as before.
+    """
+    if inside is None:
+        inside = [n for n in notes if bar_start - 1e-6 <= n.start < bar_start + bar_len - 1e-6]
+    if not inside:
+        return -1.0
+    pcs = chord.pcs
+    root = chord.root
+    score = 0.0
+    for n in inside:
+        beat = n.start - bar_start
+        weight = 1.0 if abs(beat - round(beat)) < 1e-3 else 0.6
+        weight *= max(0.5, min(2.0, n.dur))
+        pc = n.pitch % 12
+        if pc in pcs:
+            idx = pcs.index(pc)
+            score += weight * (1.0 if idx == 0 else 0.85)
+        elif (pc - root) % 12 == 1:
+            score -= weight * 0.7        # b9 against the root
+        else:
+            score -= weight * 0.35
+    # the strongest note of the bar should not be a wrong note
+    longest = max(inside, key=lambda n: n.dur)
+    if longest.pitch % 12 not in pcs:
+        score -= 0.8
+    if previous is not None:
+        interval = (chord.root - previous.root) % 12
+        if interval in (5, 7):
+            score += 0.5                 # root motion by fourth or fifth
+        elif chord.root == previous.root:
+            score -= 0.4                 # sitting on one chord
+    return score
+
+
+def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
+              bar_len: float, seed_hint: list[Chord] | None = None
+              ) -> list[list[tuple[Chord, float]]]:
+    """Top three chords per bar, best first."""
+    pool = chord_pool(tonic, mode)
+    # Group the line by bar once: every candidate chord for a bar was re-cutting
+    # the same notes out of the whole line, once per candidate.
+    by_bar: list[list[RawNote]] = [[] for _ in range(bars)]
+    for n in line:
+        index = int((n.start + 1e-6) // bar_len)
+        if 0 <= index < bars:
+            by_bar[index].append(n)
+    out: list[list[tuple[Chord, float]]] = []
+    previous: Chord | None = None
+    for bar in range(bars):
+        start = bar * bar_len
+        inside = by_bar[bar]
+        if not inside:
+            fallback = previous if previous is not None else Chord(
+                tonic, "m" if mode == "minor" else "")
+            scored = [(fallback, 0.0)] + [
+                (c, -1.0) for c in pool if c.name() != fallback.name()]
+        else:
+            scored = [(c, score_chord(c, line, start, bar_len, previous, inside))
+                      for c in pool]
+            scored.sort(key=lambda item: (-item[1], item[0].name()))
+        if seed_hint and bar < len(seed_hint) and seed_hint[bar] is not None:
+            hinted = seed_hint[bar]
+            scored = [(hinted, 99.0)] + [(c, s) for c, s in scored if c.name() != hinted.name()]
+        out.append(scored[:3])
+        previous = scored[0][0]
+    return out
