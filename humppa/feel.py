@@ -10,6 +10,7 @@ grid and then played like a person would.
 """
 from __future__ import annotations
 
+import math
 import random
 
 from .fretboard import Note
@@ -27,7 +28,7 @@ def offset(notes: list[Note], beats: float) -> list[Note]:
     """
     if not beats:
         return notes
-    if abs(beats) > MAX_OFFSET:
+    if not math.isfinite(beats) or abs(beats) > MAX_OFFSET:
         raise ValueError(f"an offset of {beats:g} beats is not a pocket: this moves a "
                          f"whole part, and the most a pocket is worth is "
                          f"{MAX_OFFSET:g} of a beat")
