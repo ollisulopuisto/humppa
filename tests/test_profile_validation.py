@@ -52,6 +52,47 @@ class Numbers(unittest.TestCase):
         self.assertEqual(profile.map["slide"][0]["hold"], 0)
 
 
+class Writer(unittest.TestCase):
+    def test_the_writer_refuses_a_control_before_the_piece(self):
+        # the profile check is the first line of defence; this is the second,
+        # for anything that builds a track by hand
+        from humppa import smf
+        track = smf.Track(name="Bass", channel=0)
+        track.notes.append(smf.RawNote(45, 0.0, 1.0, 100))
+        track.controls.append((-4.0, bytes([0xB0, 65, 0])))
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "bad.mid")
+            with self.assertRaises(ValueError) as caught:
+                smf.write(path, smf.MidiFile(tracks=[track]))
+        self.assertIn("-4", str(caught.exception))
+
+    def test_a_control_after_the_last_note_is_still_written(self):
+        # the end of a slide can be after the note it belongs to, and that is
+        # not an error
+        from humppa import smf
+        track = smf.Track(name="Bass", channel=0)
+        track.notes.append(smf.RawNote(45, 0.0, 1.0, 100))
+        track.controls.append((1.5, bytes([0xB0, 65, 0])))
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "ok.mid")
+            smf.write(path, smf.MidiFile(tracks=[track]))
+            with open(path, "rb") as handle:
+                self.assertIn(bytes([0xB0, 65, 0]), handle.read())
+
+
+class TopLevel(unittest.TestCase):
+    def test_an_unknown_key_in_the_profile_says_so(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "mine.json")
+            with open(path, "w") as handle:
+                json.dump({"name": "mine", "mape": {"slide": []}}, handle)
+            with self.assertRaises(ValueError) as caught:
+                controls.load(path)
+        message = str(caught.exception)
+        self.assertIn("mape", message)
+        self.assertIn("map", message)
+
+
 class Spelling(unittest.TestCase):
     def test_a_typo_in_a_message_names_the_key_and_the_ones_that_work(self):
         with self.assertRaises(ValueError) as caught:
