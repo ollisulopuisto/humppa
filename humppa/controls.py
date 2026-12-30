@@ -144,6 +144,10 @@ def _read(path: str) -> Profile:
         data = json.load(handle)
     if not isinstance(data, dict):
         raise ValueError(f"{path}: a profile is an object, not {type(data).__name__}")
+    unknown = [key for key in data if key not in ("name", "note", "map")]
+    if unknown:
+        raise ValueError(f"{path}: {', '.join(sorted(unknown))} at the top of the "
+                         f"profile, and a profile has name, note and map")
     raw = data.get("map", {})
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: map is {type(raw).__name__}, not an object of "

@@ -211,6 +211,12 @@ def write(path: str, midi: MidiFile) -> None:
             raw = track.name.encode("latin-1", "replace")
             events.append((0, 2, b"\xff\x03" + _varint(len(raw)) + raw))
         for beat, payload in track.controls:
+            if beat < 0:
+                # a message before the first beat moves everything after it,
+                # because the delta times are relative: refuse it here too, not
+                # only where a profile is read
+                raise ValueError(f"{track.name}: a control at beat {beat:g} is before "
+                                 f"the piece starts")
             events.append((round(beat * ppq), 5, payload))
         for beat, text in track.markers:
             raw = text.encode("latin-1", "replace")
