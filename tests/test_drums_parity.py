@@ -6,7 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import arrange, band as bandmod, drummap, instruments, parts
+from humppa import arrange, drummap, instruments, parts
+from humppa import band as bandmod
 from humppa import fretboard as fb
 from humppa.harmony import Chord
 from humppa.plan import Plan, build_sections
@@ -65,7 +66,7 @@ class Silence(unittest.TestCase):
     def test_an_empty_bass_writes_no_answers(self):
         style = style_for("drum-kit", "rock")
         plan = self.make_plan()
-        part = parts.drums_part(plan, style, drummap.GM, bass=[])
+        parts.drums_part(plan, style, drummap.GM, bass=[])
         self.assertEqual([d for d in plan.decisions if d.kind == "groove"], [])
 
 
