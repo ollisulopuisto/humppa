@@ -144,10 +144,15 @@ def _phrase_vector(vectors: list[list[float]], start: int, bars: int) -> list[fl
     return out
 
 
+def label_for(index: int) -> str:
+    """A, B, ... Z, then A2, B2, ... so a long form never runs out of letters."""
+    return chr(ord("A") + index % 26) + ("" if index < 26 else str(index // 26 + 1))
+
+
 def phrases(line, bars: int, bar_len: float, phrase: int = 4) -> list[Phrase]:
     vectors = bar_vectors(line, bars, bar_len)
     cuts = boundaries(novelty(vectors), bars, phrase)
-    letters = "ABCD"
+    letter = label_for
     known: list[list[float]] = []
     out: list[Phrase] = []
     for index in range(len(cuts) - 1):
@@ -158,11 +163,11 @@ def phrases(line, bars: int, bar_len: float, phrase: int = 4) -> list[Phrase]:
         label = None
         for position, earlier in enumerate(known):
             if _similarity(vector, earlier) >= SAME:
-                label = letters[min(position, len(letters) - 1)]
+                label = letter(position)
                 break
         if label is None:
             known.append(vector)
-            label = letters[min(len(known) - 1, len(letters) - 1)]
+            label = letter(len(known) - 1)
         out.append(Phrase(start_bar=start, bars=span, label=label, density=density))
     return out
 
@@ -234,9 +239,16 @@ def build_form(line, bars: int, bar_len: float, phrase: int = 4) -> list[FormSta
         # phrase: the band has to know to get out of the way for one bar
         # the first and last phrases are the intro and the ending: a sparse one
         # there is a quiet opening or a settling ending, not a hole in the song
-        cuts = [] if first or last else sorted(
-            bar for bar in range(part.start_bar, part.end_bar) if bar in quiet)
-        edges = [part.start_bar] + cuts + [part.end_bar]
+        # both edges of a quiet bar are cuts: with only the bar itself, a
+        # silence on the first bar of a phrase collapses into an empty section
+        cuts: set[int] = set()
+        if not (first or last):
+            for bar in range(part.start_bar, part.end_bar):
+                if bar in quiet:
+                    cuts.update((bar, bar + 1))
+        edges = [part.start_bar] + sorted(
+            edge for edge in cuts if part.start_bar < edge < part.end_bar
+        ) + [part.end_bar]
         for position in range(len(edges) - 1):
             start, end = edges[position], edges[position + 1]
             if start in quiet and end == start + 1:

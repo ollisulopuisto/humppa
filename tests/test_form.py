@@ -120,14 +120,22 @@ class EdgeCaseTest(unittest.TestCase):
                    for bar in range(state.start_bar, state.end_bar)]
         self.assertEqual(covered, list(range(16)))
 
+    def test_labels_keep_going_past_z(self):
+        self.assertEqual(form.label_for(0), "A")
+        self.assertEqual(form.label_for(25), "Z")
+        self.assertEqual(form.label_for(26), "A2")
+        self.assertEqual(form.label_for(27), "B2")
+
     def test_more_than_four_different_phrases_get_their_own_letters(self):
         """Six different phrases are six phrases, not four and two more Ds."""
+        beats = [(0,), (0, 1), (0, 1, 2), (0, 1, 2, 3),
+                 (0.5, 1.5, 2.5, 3.5), (0, 2)]
         line = []
-        for phrase in range(6):
+        for phrase, offsets in enumerate(beats):
             for bar in range(4):
-                count = 1 + (phrase + bar) % 4
-                for beat in range(count):
-                    line.append(Note(pitch=60 + phrase, start=(phrase * 4 + bar) * BAR + beat,
+                for beat in offsets:
+                    line.append(Note(pitch=60 + phrase,
+                                     start=(phrase * 4 + bar) * BAR + beat,
                                      dur=0.5, velocity=80 + 5 * phrase))
         found = form.phrases(line, 24, BAR)
         labels = [p.label for p in found]
