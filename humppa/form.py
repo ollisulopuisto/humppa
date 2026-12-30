@@ -198,15 +198,24 @@ def build_form(line, bars: int, bar_len: float, phrase: int = 4) -> list[FormSta
     # A bar the line stops in is not a bar with fewer notes: a phrase can end on
     # one long note and that is a held note, not a silence. What a break needs is
     # air, so the measure is how much of the bar nothing is sounding through.
+    spans_by_bar: list[list[tuple[float, float]]] = [[] for _ in range(bars)]
+    if bar_len > 0:
+        for n in line:
+            if n.dur <= 0:
+                continue
+            first_bar = max(0, int(n.start // bar_len))
+            last_bar = min(bars - 1, int((n.start + n.dur - 1e-9) // bar_len))
+            for bar in range(first_bar, last_bar + 1):
+                left, right = bar * bar_len, (bar + 1) * bar_len
+                if n.start < right and n.start + n.dur > left:
+                    spans_by_bar[bar].append(
+                        (max(left, n.start), min(right, n.start + n.dur)))
     silent = []
     for bar in range(bars):
-        left, right = bar * bar_len, (bar + 1) * bar_len
-        spans = sorted((max(left, n.start), min(right, n.start + n.dur))
-                       for n in line
-                       if n.start < right and n.start + n.dur > left)
+        left = bar * bar_len
         covered = 0.0
         reach = left
-        for start, end in spans:
+        for start, end in sorted(spans_by_bar[bar]):
             if end <= reach:
                 continue
             covered += end - max(start, reach)
@@ -221,20 +230,18 @@ def build_form(line, bars: int, bar_len: float, phrase: int = 4) -> list[FormSta
         first = index == 0
         state = "main"
         energy = 0.45 if index == 0 else (0.85 if index % 2 else 0.6)
-        why = (f"phrase {part.label} of {part.bars} bars, "
-               f"{'the first' if first else 'number ' + str(index + 1)}")
+        base_why = (f"phrase {part.label} of {part.bars} bars, "
+                    f"{'the first' if first else 'number ' + str(index + 1)}")
         if first and len(found) > 1 and part.density < 0.6 * median_phrase:
             state = "intro"
             energy = 0.4
-            why = ("the line is sparser here than it is later, so the band "
-                   "opens without the full arrangement")
+            base_why = ("the line is sparser here than it is later, so the band "
+                        "opens without the full arrangement")
         elif last and len(found) >= 2:
             state = "ending"
-            why = ("the last phrase of the piece, so nothing builds out of it: "
-                   "no fill on its last bar")
+            base_why = ("the last phrase of the piece, so nothing builds out of it: "
+                        "no fill on its last bar")
         fill = (not last) and part.bars >= 2
-        if fill:
-            why += "; its last bar is the transition into the next phrase"
         # a bar where the line nearly stops is its own state, cut out of the
         # phrase: the band has to know to get out of the way for one bar
         # the first and last phrases are the intro and the ending: a sparse one
@@ -249,14 +256,25 @@ def build_form(line, bars: int, bar_len: float, phrase: int = 4) -> list[FormSta
         edges = [part.start_bar] + sorted(
             edge for edge in cuts if part.start_bar < edge < part.end_bar
         ) + [part.end_bar]
+        segments = []
+        last_non_break = -1
         for position in range(len(edges) - 1):
             start, end = edges[position], edges[position + 1]
-            if start in quiet and end == start + 1:
+            is_break = start in quiet and end == start + 1
+            segments.append((start, end, is_break))
+            if not is_break:
+                last_non_break = position
+        for position, (start, end, is_break) in enumerate(segments):
+            if is_break:
                 states.append(FormState(part.label, "break", start, end - start,
                                         0.3, False,
                                         "the line nearly stops here, so the band "
                                         "drops out under it"))
                 continue
-            states.append(FormState(part.label, state, start, end - start, energy,
-                                    fill and end == part.end_bar, why))
+            seg_fill = fill and position == last_non_break and (end - start) >= 2
+            why = base_why + (
+                "; its last bar is the transition into the next phrase"
+                if seg_fill else "")
+            states.append(FormState(part.label, state, start, end - start,
+                                    energy, seg_fill, why))
     return states

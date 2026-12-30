@@ -141,6 +141,17 @@ class EdgeCaseTest(unittest.TestCase):
         labels = [p.label for p in found]
         self.assertEqual(len(set(labels)), len(found), labels)
 
+    def test_a_break_at_phrase_end_keeps_the_fill_before_it(self):
+        line = [Note(pitch=60, start=bar * BAR + beat, dur=0.5, velocity=96)
+                for bar in range(16) for beat in range(4) if bar != 7]
+        states = form.build_form(line, 16, BAR)
+        brk = next(s for s in states if s.state == "break")
+        before = next(s for s in states if s.end_bar == brk.start_bar)
+        self.assertTrue(before.fill, states)
+        for state in states:
+            if not state.fill:
+                self.assertNotIn("transition into the next phrase", state.why)
+
 
 class GridFallbackTest(unittest.TestCase):
     def test_without_a_line_the_grid_still_stands(self):
