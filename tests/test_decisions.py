@@ -98,6 +98,52 @@ class PlanReasonTest(unittest.TestCase):
                   "says so; the reasons are counts and nothing else")
 
 
+class WeightClaimTest(unittest.TestCase):
+    def reason(self, name, root, tones, notes, hits, held, motion="", bonus=False):
+        return harmony.ChordReason(total=0.0, name=name, root=root, tones=tones,
+                                   notes=notes, hits=hits, outside=0.0,
+                                   flat_nine=0.0, longest_in=True, motion=motion,
+                                   motion_bonus=bonus, held=held)
+
+    def test_the_weight_claim_is_only_made_when_the_weight_is_higher(self):
+        """A reason that says "more weight" has to be right about the weight."""
+        chosen = self.reason("Am", 9, 3, 5, 3, held=4.0)
+        heavier = self.reason("F", 5, 3, 5, 4, held=5.0)
+        lighter = self.reason("F", 5, 3, 5, 4, held=3.0)
+        self.assertNotIn("weight", chosen.describe(heavier),
+                         "it claimed weight it does not have")
+        claim = chosen.describe(lighter)
+        self.assertIn("weight", claim)
+        self.assertIn("4.0", claim)
+        self.assertIn("3.0", claim)
+
+    def test_the_demo_never_claims_weight_it_does_not_have(self):
+        plan = _plan()
+        for decision in [d for d in plan.decisions if d.kind == "chord"]:
+            if "weight" not in decision.why:
+                continue
+            numbers = [float(part) for part in
+                       decision.why.split("(")[1].split(")")[0].replace("against", " ")
+                       .split()]
+            self.assertGreater(numbers[0], numbers[1], decision.why)
+
+
+class BandPathReasonTest(unittest.TestCase):
+    def test_the_band_path_records_its_decisions_too(self):
+        """The device arranges through make_plan; it has to explain itself too."""
+        from humppa import arrange, fretboard as fb
+        line = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
+                for n in cli.demo_line().tracks[0].notes]
+        plan = arrange.make_plan(line, 96.0, 4.0, 16)
+        kinds = {d.kind for d in plan.decisions}
+        for kind in ("key", "section", "chord"):
+            self.assertIn(kind, kinds, f"{kind} is not recorded on the band path")
+        chords = [d for d in plan.decisions if d.kind == "chord"]
+        self.assertEqual(len(chords), plan.bars)
+        for decision in chords:
+            self.assertTrue(decision.why)
+
+
 class TieTest(unittest.TestCase):
     def test_a_tie_with_the_chords_own_extension_says_why_it_won(self):
         """Am and Am7 hold the same melody; the reason has to say what decided it."""
