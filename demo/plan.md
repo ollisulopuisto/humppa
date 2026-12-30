@@ -77,6 +77,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | the kick, bar 14 | answer in the gap at beat 54.5 | the kick follows the bass line, not the bar grid | rules |
 | the kick, bar 15 | answer in the gap at beat 58.5 | the kick follows the bass line, not the bar grid | rules |
 | the kick, bar 16 | answer in the gap at beat 62.5 | the kick follows the bass line, not the bar grid | rules |
+| the cymbals | ride | the line sits at or above the cymbal's register, so a crash would mask it | rules |
 | the drums and the bass | 0.91 | pocket 0.91: the kick and the bass are the same player | rules |
 
 ## Notes

@@ -61,7 +61,7 @@ class Cymbals(unittest.TestCase):
         self.assertIn(CRASH, pitches(part))
 
     def test_the_choice_is_written_down(self):
-        plan, part = drum_part(line_around(78))
+        plan, _part = drum_part(line_around(78))
         cymbal = [d for d in plan.decisions if d.kind == "cymbal"]
         self.assertTrue(cymbal)
         self.assertIn("ride", cymbal[0].choice.lower())
@@ -72,7 +72,9 @@ class Microtiming(unittest.TestCase):
         notes = [Note(pitch=36, start=0.0, dur=0.25, velocity=104),
                  Note(pitch=38, start=1.0, dur=0.25, velocity=96)]
         moved = feel.offset(notes, -0.02)
-        self.assertEqual([round(n.start, 4) for n in moved], [-0.02, 0.98])
+        # the first note is already at the start of the piece, so it stays
+        # there; everything after it moves
+        self.assertEqual([round(n.start, 4) for n in moved], [0.0, 0.98])
         self.assertEqual([n.dur for n in moved], [0.25, 0.25])
         self.assertEqual([n.velocity for n in moved], [104, 96])
 

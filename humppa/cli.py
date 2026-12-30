@@ -5,7 +5,7 @@ import argparse
 import math
 import random
 
-from . import collisions, controls, drummap, harmony, physics, pocket, render, smf, techniques
+from . import collisions, controls, drummap, feel, harmony, physics, pocket, render, smf, techniques
 from . import decisions as decisionsmod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -209,7 +209,8 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     drum_map = getattr(args, "drum_map", None) or drummap.GM
     plan.decide("drum map", "the drums", drum_map.name,
                 drum_map.note or "the shipped map")
-    drums = partsmod.drums_part(plan, drums_style, drum_map, bass=bass.notes)
+    drums = partsmod.drums_part(plan, drums_style, drum_map, bass=bass.notes,
+                               line=line_notes)
     kick_pitch = drum_map.note_for("kick")
     pocket_score = pocket.score([n.start for n in drums.notes if n.pitch == kick_pitch],
                                 [n.start for n in bass.notes])
@@ -224,6 +225,14 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
             plan.log("model problems: " + "; ".join(chooser.model.failures[:3]))
         if not chooser.model.available:
             plan.log("model unreachable, everything decided by the rules")
+
+    # pocket: each instrument sits a hair off the grid, after its checks, so a
+    # part is verified where the grid says it is and then played where the
+    # player would have put it
+    bass.notes = feel.offset(bass.notes, bass_style.microtiming)
+    guitar.notes = feel.offset(guitar.notes, guitar_style.microtiming)
+    keys.notes = feel.offset(keys.notes, keys_style.microtiming)
+    drums.notes = feel.offset(drums.notes, drums_style.microtiming)
 
     bundle = {"line": line_notes, "bass": bass.notes, "guitar": guitar.notes,
               "keys": keys.notes, "drums": drums.notes}
