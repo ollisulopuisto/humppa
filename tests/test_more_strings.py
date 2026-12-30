@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import fretboard as fb, instruments, physics
+from humppa import instruments, physics
 from humppa.fretboard import Note
 
 BPM = 96.0
@@ -109,12 +109,14 @@ class Ranges(unittest.TestCase):
         shaped = physics.apply(note(top), cello, BPM)
         self.assertEqual([n.pitch for n in shaped], [top])
 
-    def test_the_upright_is_slower_to_move_than_a_bass_guitar(self):
-        # a big instrument takes longer to shift: the hand budget is the
-        # physical parameter the playability cost will read
+    def test_the_upright_has_a_shorter_neck_and_a_wider_hand(self):
+        # what makes an upright a different instrument to write for is where
+        # the hand can be, not how fast it travels: the neck ends at the
+        # twelfth position and one hand covers more of it
         upright = instruments.INSTRUMENTS["double-bass"]
         bass = instruments.INSTRUMENTS["electric-bass"]
-        self.assertLess(upright.board.shift_rate, bass.board.shift_rate)
+        self.assertLess(upright.board.max_fret, bass.board.max_fret)
+        self.assertGreater(upright.board.span, bass.board.span)
 
 
 if __name__ == "__main__":

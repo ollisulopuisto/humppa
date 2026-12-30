@@ -118,7 +118,8 @@ BASS_PATTERNS = {
 
 
 def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
-              style: Style) -> tuple[Part, list[str]]:
+              style: Style, board: fb.Fretboard = BASS) -> tuple[Part, list[str]]:
+    """The bass line on the board it is played on: four strings, or five."""
     part = Part("Bass", "bass", channel=0, program=33)
     log: list[str] = []
     band = plan.bands["bass"]
@@ -164,7 +165,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
             events.append((t, dur, pitch, velocity, role))
             previous_pitch = pitch
 
-    placements = positions.plan([(e[0], e[1], e[2]) for e in events], BASS, plan.bpm)
+    placements = positions.plan([(e[0], e[1], e[2]) for e in events], board, plan.bpm)
     for event, placement in zip(events, placements, strict=False):
         if placement is None:
             log.append(f"bar {int(event[0] // plan.bar_len) + 1} beat "
@@ -214,12 +215,12 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
         gap = t - end if latest is not None else t
         pitches = [p for p in range(band[0], band[1] + 1)
                    if (p % 12) in chord.pcs or (p % 12) == (nxt.root - 1) % 12]
-        options = BASS.menu(pitches, state, max(0.0, gap), plan.bpm,
+        options = board.menu(pitches, state, max(0.0, gap), plan.bpm,
                             previous.string if previous else None, limit=10)
         if not options:
             continue
         pick = _pick_flourish(chooser, plan, bar, t - bar * plan.bar_len, chord,
-                              nxt, state, options, rng)
+                              nxt, state, options, rng, board)
         if pick is None:
             log.append(f"bar {bar + 1} beat {t - bar * plan.bar_len:g}: "
                        f"flourish left as space")
@@ -236,10 +237,11 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
     return part, log
 
 
-def _pick_flourish(chooser, plan, bar, beat, chord, nxt, state, options, rng):
+def _pick_flourish(chooser, plan, bar, beat, chord, nxt, state, options, rng,
+                   board: fb.Fretboard = BASS):
     menu_lines = [
         f"{cand.cid}: {fb.pitch_name(cand.pitch)} on the "
-        f"{BASS.names[cand.string]} string, fret {cand.fret}, "
+        f"{board.names[cand.string]} string, fret {cand.fret}, "
         f"finger {cand.finger} ({chord.tone_name(cand.pitch)})"
         for cand in options]
     context = {

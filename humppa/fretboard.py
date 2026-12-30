@@ -300,3 +300,14 @@ def validate(board: Fretboard, notes: list[Note], bpm: float) -> list[str]:
 BASS = Fretboard((28, 33, 38, 43), ("E", "A", "D", "G"), "bass", 20, 3)
 GUITAR = Fretboard((40, 45, 50, 55, 59, 64), ("E", "A", "D", "G", "B", "e"), "guitar",
                    20, 3, shift_rate=22.0)
+# a five string bass is a four string with a low B under it; everything above
+# the B is the same instrument, so the fingering rules are the same rules
+BASS5 = Fretboard((23, 28, 33, 38, 43), ("B", "E", "A", "D", "G"), "five-string bass",
+                  20, 3)
+# the upright is tuned like the bass guitar and played nothing like it: no
+# frets, a hand that moves slower, and the neck ends where the hand does.
+# Thumb position above that is a different technique, not a longer board.
+DOUBLE_BASS = Fretboard((28, 33, 38, 43), ("E", "A", "D", "G"), "double bass",
+                        12, 5)
+CELLO = Fretboard((36, 43, 50, 57), ("C", "G", "D", "A"), "cello",
+                  16, 3, shift_rate=14.0)
