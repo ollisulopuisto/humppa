@@ -93,3 +93,37 @@ class ReplySourceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UnresolvableHostTest(unittest.TestCase):
+    def test_a_host_that_cannot_be_resolved_is_refused_not_trusted(self):
+        """With no address to check against, every reply would be believed."""
+        port = free_udp_port()
+        real = socket.gethostbyname
+
+        def refuse(host):
+            raise socket.gaierror("no such host")
+
+        socket.gethostbyname = refuse
+        try:
+            with self.assertRaises(osc.OscError):
+                osc.Client(host="live.example.invalid",
+                              send_port=free_udp_port(), reply_port=port)
+        finally:
+            socket.gethostbyname = real
+
+    def test_loopback_still_works_when_the_name_lookup_fails(self):
+        """localhost needs no lookup: the loopback pair is what it means."""
+        port = free_udp_port()
+        real = socket.gethostbyname
+
+        def refuse(host):
+            raise socket.gaierror("no such host")
+
+        socket.gethostbyname = refuse
+        try:
+            client = osc.Client(host="localhost", send_port=free_udp_port(),
+                                   reply_port=port)
+            client.close()
+        finally:
+            socket.gethostbyname = real
