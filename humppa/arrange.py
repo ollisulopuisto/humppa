@@ -121,8 +121,9 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         bass_space.add("source", line)
         bass_part, _ = partsmod.bass_part(plan, None, random.Random(seed), bass_space,
                                           style_for("electric-bass", None))
-        bass_part.notes = physics.apply(bass_part.notes,
-                                        instruments.INSTRUMENTS["electric-bass"], bpm)
+        bass_part.notes = finish_part(bass_part.notes,
+                                      instruments.INSTRUMENTS["electric-bass"],
+                                      bass_space, plan, "bass", bpm)
         part = partsmod.drums_part(plan, chosen_style, drum_map or drummap.GM,
                                    bass=bass_part.notes)
     elif instrument.model == "percussion":
@@ -177,6 +178,25 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                                    seed=seed, bar_len=plan.bar_len)
     part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
     return plan, part, problems, findings, chosen_style
+
+
+def finish_part(notes: list[fb.Note], instrument: Instrument, space, plan, role: str,
+                bpm: float) -> list[fb.Note]:
+    """The two passes every finished part goes through, in one place.
+
+    The band and the device have to write the same part, and they only do that
+    if they finish it the same way: physics, the avoid pass, physics again and
+    the avoid pass that may not move anything. Having it in one function is the
+    difference between the two paths agreeing by construction and agreeing on
+    the demo by luck.
+    """
+    band = plan.bands.get(role, (instrument.lo, instrument.hi))
+    notes = physics.apply(notes, instrument, bpm)
+    notes = _avoid(notes, space, instrument, allow_move=instrument.board is None,
+                   band=band, plan=plan, part=role)
+    notes = physics.apply(notes, instrument, bpm)
+    return _avoid(notes, space, instrument, allow_move=False, band=band,
+                  plan=plan, part=role)
 
 
 def trim_to_piece(notes: list[fb.Note], limit: float) -> list[fb.Note]:
