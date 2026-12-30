@@ -182,7 +182,8 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
     # would pull the lanes back together and drop them onto the notes again
     fig.subplots_adjust(left=0.145, right=0.99, top=0.945, bottom=0.055, hspace=0.34)
     fig.savefig(path, dpi=150, facecolor=fig.get_facecolor())
-    plt.close(fig)
+    # the caller owns the figure from here: the render tests measure the labels
+    # on it, which needs the canvas a closed figure no longer has
     return fig
 
 
