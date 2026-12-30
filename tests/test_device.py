@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fake_live import FakeLive
-from test_live import MELODY, wait_for
+from test_live import MELODY, wait_for, wait_for_notes
 
 SEND, REPLY = 11000, 11001   # the device speaks to AbletonOSC on its real ports
 
@@ -76,7 +76,7 @@ class Device(unittest.TestCase):
         self.assertTrue(any("notes" in s and "track 2" in s for s in statuses), statuses)
         self.assertTrue(any(item[0] == 1 for item in outlet if item), "no menu items sent")
         self.assertTrue(any("Voice" in str(item) for item in outlet), "track names not sent")
-        self.assertTrue(wait_for(lambda: 0 in self.live.tracks[1]["clips"]),
+        self.assertTrue(wait_for_notes(self.live, 1, 0, at_least=9),
                         "nothing landed in Live")
         self.assertGreater(len(self.live.tracks[1]["clips"][0]["notes"]), 8)
 

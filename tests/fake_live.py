@@ -1,6 +1,7 @@
 """A stand-in for AbletonOSC: enough of the OSC surface to test against."""
 import socket
 import threading
+import time
 
 from humppa import osc
 
@@ -15,6 +16,22 @@ def free_udp_port() -> int:
         probe.close()
 
 
+def wait_for_notes(live, track, slot=0, at_least=1, seconds=3.0):
+    """Wait until the clip is there *and* has its notes in it.
+
+    A clip is created by one message and filled by the ones after it, so waiting
+    for the slot alone reads an empty clip on a loaded machine: the clip is
+    there before the notes are, and the count that follows is zero.
+    """
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        clip = live.tracks[track]["clips"].get(slot)
+        if clip is not None and len(clip.get("notes", [])) >= at_least:
+            return True
+        time.sleep(0.02)
+    return False
+
+
 class FakeLive:
     def __init__(self, send_port, tempo=96.0, numerator=4, denominator=4):
         self.tempo = tempo
@@ -27,6 +44,11 @@ class FakeLive:
         self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._socket.bind(("127.0.0.1", send_port))
         self._socket.settimeout(0.2)
+        # A loaded machine creates the clip and then takes its time delivering
+        # the notes that fill it. A test that wants that moment on purpose sets
+        # this, so the race is a case rather than an accident.
+        self.note_delay = 0.0
+        self._delayed = False
         self._running = True
         self._thread = threading.Thread(target=self._serve)
         self._thread.daemon = True
@@ -96,6 +118,9 @@ class FakeLive:
             self.writes.append((message, args))
             return None
         if message == "/live/clip/add/notes":
+            if self.note_delay and not self._delayed:
+                self._delayed = True
+                time.sleep(self.note_delay)
             track = self.tracks[args[0]]
             clip = track["clips"].setdefault(args[1], {"notes": [], "length": 4.0,
                                                        "name": ""})
