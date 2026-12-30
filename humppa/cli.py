@@ -270,7 +270,12 @@ def main(argv: list[str] | None = None) -> int:
         render.plan_sheet(plan, args.plan_md, validation, findings, llm_note,
                           "your played line")
     if args.png:
-        render.piano_roll(plan, bundle, args.png)
+        try:
+            render.piano_roll(plan, bundle, args.png)
+        except ImportError:
+            print("the piano roll needs matplotlib, which is not installed: "
+                  "pip install matplotlib, or leave out --png")
+            return 1
     if args.tab or args.print_tab:
         tab = render.ascii_tab(part_objects["bass"].notes, plan.bars, plan.bar_len, fb.BASS)
         if args.tab:

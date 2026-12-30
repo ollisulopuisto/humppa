@@ -4,7 +4,9 @@ Play one line. It harmonises it and writes another part around it: bass, rhythm
 guitar, harmony, melody or drums. Every note is checked against what the
 instrument can actually do, and against what is already playing.
 
-Rules only. No model, no network, nothing to install beyond Python.
+Rules only. No model, no network, nothing to install beyond Python. The one
+exception is the piano roll picture: `--png` needs matplotlib, and everything
+else works without it.
 
 Three ways in: a Max for Live device inside Live, a terminal command over OSC,
 or plain MIDI files.
@@ -319,6 +321,9 @@ reproduced with its licence in `THIRD_PARTY_NOTICES.md`.
 ```
 python3 -m unittest discover -s tests
 ```
+
+The suite needs nothing beyond Python; with matplotlib installed it also draws
+the piano roll and checks the picture, and without it those checks skip.
 
 No dependencies and no setup: the tests put the repository root on the path
 themselves. Sixty-three of them:
