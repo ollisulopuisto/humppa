@@ -65,10 +65,10 @@ class Chooser:
     def pick(self, kind: str, context: dict, options: list[str]):
         if not self.model or not self.model.available or self.used >= self.max_calls:
             return None
-        answer = self.model.pick(kind, context, options)
-        if answer:
-            self.used += 1
-        return answer
+        # the budget is spent by asking, not by being answered: a model that
+        # times out every time would otherwise be asked for ever
+        self.used += 1
+        return self.model.pick(kind, context, options)
 
 
 def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
