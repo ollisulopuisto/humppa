@@ -190,6 +190,7 @@ FIELDS = [
     ("key", "text", None, ""),
     ("scale", "text", None, ""),
     ("progression", "text", None, ""),
+    ("clips", "text", None, ""),
     ("time-signature", "text", None, ""),
     ("style", "text", None, ""),
     ("humppa", "text", None, "~/Music/Ableton/User Library/humppa"),

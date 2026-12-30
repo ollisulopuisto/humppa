@@ -39,7 +39,7 @@
 		"enablehscroll": 1,
 		"enablevscroll": 1,
 		"devicewidth": 320.0,
-		"deviceheight": 468.0,
+		"deviceheight": 492.0,
 		"description": "One panel over humppa, the ableton tools and imagine-music.",
 		"digest": "",
 		"tags": "",
@@ -541,7 +541,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-time-signature-label",
+					"id": "obj-clips-label",
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
@@ -556,6 +556,71 @@
 					"presentation_rect": [
 						8.0,
 						198.0,
+						90.0,
+						16.0
+					],
+					"text": "clips"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-clips",
+					"maxclass": "live.textedit",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						104.0,
+						200.0,
+						200.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						100.0,
+						198.0,
+						210.0,
+						20.0
+					],
+					"parameter_enable": 0,
+					"text": ""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-clips",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						330.0,
+						200.0,
+						110.0,
+						18.0
+					],
+					"text": "prepend clips"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-time-signature-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						10.0,
+						224.0,
+						90.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						222.0,
 						90.0,
 						16.0
 					],
@@ -573,14 +638,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						200.0,
+						224.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						198.0,
+						222.0,
 						210.0,
 						20.0
 					],
@@ -597,7 +662,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						200.0,
+						224.0,
 						110.0,
 						18.0
 					],
@@ -613,14 +678,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						224.0,
+						248.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						222.0,
+						246.0,
 						90.0,
 						16.0
 					],
@@ -638,14 +703,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						224.0,
+						248.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						222.0,
+						246.0,
 						210.0,
 						20.0
 					],
@@ -662,7 +727,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						224.0,
+						248.0,
 						110.0,
 						18.0
 					],
@@ -678,14 +743,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						248.0,
+						272.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						246.0,
+						270.0,
 						90.0,
 						16.0
 					],
@@ -703,14 +768,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						248.0,
+						272.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						246.0,
+						270.0,
 						210.0,
 						20.0
 					],
@@ -727,7 +792,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						248.0,
+						272.0,
 						110.0,
 						18.0
 					],
@@ -743,14 +808,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						272.0,
+						296.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						270.0,
+						294.0,
 						90.0,
 						16.0
 					],
@@ -768,14 +833,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						272.0,
+						296.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						270.0,
+						294.0,
 						210.0,
 						20.0
 					],
@@ -792,7 +857,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						272.0,
+						296.0,
 						110.0,
 						18.0
 					],
@@ -808,14 +873,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						296.0,
+						320.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						294.0,
+						318.0,
 						90.0,
 						16.0
 					],
@@ -833,14 +898,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						296.0,
+						320.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						294.0,
+						318.0,
 						210.0,
 						20.0
 					],
@@ -857,7 +922,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						296.0,
+						320.0,
 						110.0,
 						18.0
 					],
@@ -873,14 +938,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						320.0,
+						344.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						318.0,
+						342.0,
 						90.0,
 						16.0
 					],
@@ -898,14 +963,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						320.0,
+						344.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						318.0,
+						342.0,
 						210.0,
 						20.0
 					],
@@ -922,7 +987,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						320.0,
+						344.0,
 						110.0,
 						18.0
 					],
@@ -938,14 +1003,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						344.0,
+						368.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						342.0,
+						366.0,
 						90.0,
 						16.0
 					],
@@ -963,14 +1028,14 @@
 					],
 					"patching_rect": [
 						104.0,
-						344.0,
+						368.0,
 						200.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						100.0,
-						342.0,
+						366.0,
 						210.0,
 						20.0
 					],
@@ -987,7 +1052,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						344.0,
+						368.0,
 						110.0,
 						18.0
 					],
@@ -1005,14 +1070,14 @@
 					],
 					"patching_rect": [
 						10.0,
-						368.0,
+						392.0,
 						60.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						368.0,
+						392.0,
 						60.0,
 						24.0
 					],
@@ -1028,14 +1093,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						80.0,
-						368.0,
+						392.0,
 						80.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						72.0,
-						372.0,
+						396.0,
 						80.0,
 						16.0
 					],
@@ -1054,14 +1119,14 @@
 					],
 					"patching_rect": [
 						170.0,
-						368.0,
+						392.0,
 						30.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						168.0,
-						368.0,
+						392.0,
 						30.0,
 						24.0
 					],
@@ -1077,14 +1142,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						205.0,
-						368.0,
+						392.0,
 						60.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						200.0,
-						372.0,
+						396.0,
 						60.0,
 						16.0
 					],
@@ -1100,14 +1165,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						398.0,
+						422.0,
 						400.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						398.0,
+						422.0,
 						300.0,
 						16.0
 					],
@@ -1123,7 +1188,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						368.0,
+						392.0,
 						90.0,
 						18.0
 					],
@@ -1139,7 +1204,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						330.0,
-						392.0,
+						416.0,
 						90.0,
 						18.0
 					],
@@ -1155,7 +1220,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						430.0,
-						392.0,
+						416.0,
 						90.0,
 						18.0
 					],
@@ -1171,7 +1236,7 @@
 					"outlettype": [],
 					"patching_rect": [
 						430.0,
-						368.0,
+						392.0,
 						70.0,
 						18.0
 					],
@@ -1189,7 +1254,7 @@
 					],
 					"patching_rect": [
 						10.0,
-						428.0,
+						452.0,
 						90.0,
 						18.0
 					]
@@ -1207,7 +1272,7 @@
 					],
 					"patching_rect": [
 						330.0,
-						428.0,
+						452.0,
 						220.0,
 						18.0
 					],
@@ -1472,6 +1537,30 @@
 				"patchline": {
 					"source": [
 						"obj-pre-progression",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-clips",
+						0
+					],
+					"destination": [
+						"obj-pre-clips",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-clips",
 						0
 					],
 					"destination": [

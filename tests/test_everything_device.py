@@ -96,6 +96,62 @@ class EverythingDevice(unittest.TestCase):
         self.assertEqual(built["args"][:2], ["run", "imagine-music.py"])
         self.assertTrue(built["cwd"].endswith("/m"), built["cwd"])
 
+    def test_the_panel_says_ready_when_the_set_opens(self):
+        """The patcher sends load on open; without a handler the status never moves."""
+        script = ("const maxAPI = require('max-api'); require('./device/everything.js');"
+                  "maxAPI.handlers.load();"
+                  "process.stdout.write(JSON.stringify(maxAPI.out));")
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+            env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        said = " ".join(str(part) for item in json.loads(result.stdout) for part in item)
+        self.assertIn("ready", said)
+
+    def test_changing_the_interpreter_field_is_not_ignored(self):
+        """A field that looks editable and does nothing is the worst kind."""
+        script = ("const maxAPI = require('max-api');"
+                  "const m = require('./device/everything.js');"
+                  "maxAPI.handlers.python('/opt/bin/python-one');"
+                  "maxAPI.handlers.uv('/opt/bin/uv-one');"
+                  "const before = JSON.stringify(m.state());"
+                  "maxAPI.handlers.python('/opt/bin/python-two');"
+                  "maxAPI.handlers.uv('/opt/bin/uv-two');"
+                  "process.stdout.write(before + '|' + JSON.stringify(m.state()));")
+        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+            env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        before, after = result.stdout.split("|")
+        self.assertEqual(json.loads(before)["settings"]["python"], "/opt/bin/python-one")
+        self.assertEqual(json.loads(after)["settings"]["python"], "/opt/bin/python-two")
+        self.assertIsNone(json.loads(after)["resolvedPython"],
+                          "the resolved interpreter survived a field change")
+
+    def test_a_field_that_looks_like_an_option_is_refused(self):
+        """execFile removes the shell, but "-x" is still an option to the child."""
+        built = self.command({"tool": "ableton: chords", "source": 1, "target": 2,
+                              "slot": 1, "progression": "--reharmonize",
+                              "ableton": "~/a", "uv": "uv"})
+        self.assertIn("error", built)
+        self.assertIn("progression", built["error"])
+
+    def test_a_missing_folder_is_named_rather_than_guessed(self):
+        built = self.command({"tool": "ableton: drums", "source": 1, "target": 2,
+                              "slot": 1, "ableton": "", "uv": "uv"})
+        self.assertIn("error", built)
+        self.assertIn("ableton", built["error"])
+
+    def test_harmonize_uses_its_own_field_and_not_a_leftover_progression(self):
+        built = self.command({"tool": "ableton: harmonize", "source": 1, "target": 2,
+                              "slot": 1, "progression": "Am F C G", "clips": "1:1,2:2",
+                              "ableton": "~/a", "uv": "uv"})
+        self.assertNotIn("--progression", built["args"])
+        self.assertIn("--harmonize", built["args"])
+        self.assertIn("1:1,2:2", built["args"])
+
     def test_the_device_container_carries_the_panel(self):
         """The .amxd is built by make_device.py; it has to be the panel, not a stub."""
         import importlib.util

@@ -73,7 +73,14 @@ own command, and reports what came back in the status line.
 | `imagine: generate` | `uv run imagine-music.py --generate` | the imagine-music folder |
 
 Nothing of the other two repositories is bundled with this one: the panel calls
-their commands, so their dependencies stay theirs. `imagine: generate` needs that
+their commands, so their dependencies stay theirs. The `humppa`, `ableton` and
+`imagine` fields are folders, and `python` and `uv` are executable paths: they
+are the paths you typed, run as you typed them, so they are yours to set and
+nobody else's to inherit. The ableton and imagine folders start empty rather
+than guessing where your repositories live, and a press says which one is
+missing. `ableton: harmonize` reads the `clips` field (a pair like `1:1,2:1`)
+and not the progression field, so a chord string left over from the chords tool
+cannot be read as clip references. `imagine: generate` needs that
 project's model key and writes a file rather than a clip, and the ableton tools
 need their own `uv sync` the first time. `device/make_device.py` builds both
 devices from their descriptions and verifies both containers.

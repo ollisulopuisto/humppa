@@ -34,11 +34,14 @@ const settings = {
     key: '',
     scale: '',
     progression: '',
+    clips: '',
     timeSignature: '',
     style: '',
     humppa: '~/Music/Ableton/User Library/humppa',
-    ableton: '~/Documents/koodi/ableton',
-    imagine: '~/Documents/koodi/midi-thinker',
+    // the other two are your folders; nothing here guesses where your
+    // repositories live, and a press says which one is missing
+    ableton: '',
+    imagine: '',
     python: 'python3',
     uv: 'uv',
 };
@@ -61,9 +64,25 @@ function pick(value, list, fallback) {
 }
 
 // What to run, for a set of settings. Pure, so it can be checked without Live.
+// A value that starts with "-" is an option to the tool that receives it, not a
+// value, so it is refused here rather than handed over to mean something else.
+const VALUE_FIELDS = ['key', 'scale', 'progression', 'clips', 'time-signature', 'style'];
+
 function commandFor(chosen) {
     const tool = String(chosen.tool);
     const where = String(chosen.target) + ':' + String(chosen.slot);
+    for (const name of VALUE_FIELDS) {
+        const value = String(chosen[name] === undefined ? '' : chosen[name]);
+        if (value.indexOf('-') === 0) {
+            return { error: 'the ' + name + ' field starts with "-", which the tool '
+                + 'would read as an option' };
+        }
+    }
+    const needs = tool.indexOf('humppa') === 0 ? 'humppa'
+        : (tool.indexOf('ableton') === 0 ? 'ableton' : 'imagine');
+    if (!String(chosen[needs] || '').trim()) {
+        return { error: 'set the ' + needs + ' folder first' };
+    }
     if (tool.indexOf('humppa') === 0) {
         const role = tool === 'humppa: band' ? 'band' : 'harmony';
         const args = ['-m', 'humppa', 'live', '--role', role,
@@ -80,16 +99,18 @@ function commandFor(chosen) {
             args.push('--mode', 'drums');
             if (chosen.timeSignature) args.push('--time-signature', chosen.timeSignature);
             if (chosen.style) args.push('--style', chosen.style);
+        } else if (tool === 'ableton: harmonize') {
+            // the clips field is the pair the progression is inferred from, so
+            // the progression field is not read at all here: a chord string
+            // left over from the chords tool would mean something else
+            args.push('--mode', 'chords');
+            args.push('--harmonize',
+                chosen.clips || (String(chosen.source) + ':1,' + where));
         } else {
             args.push('--mode', 'chords');
             if (chosen.key) args.push('--key', chosen.key);
             if (chosen.scale) args.push('--scale', chosen.scale);
             if (chosen.progression) args.push('--progression', chosen.progression);
-        }
-        if (tool === 'ableton: harmonize') {
-            // the progression field carries the two clip references, "1:1,2:1"
-            args.push('--harmonize',
-                chosen.progression || (String(chosen.source) + ':1,' + where));
         }
         if (tool === 'ableton: reharmonize') args.push('--reharmonize');
         args.push('--to-live', where);
@@ -140,6 +161,10 @@ function run(command, done) {
     // Only one helper can own AbletonOSC's reply port at a time, so a second
     // press waits for the first instead of talking over it.
     if (running) {
+        if (pending.length >= 2) {
+            say('busy: ' + running + ' and ' + pending.length + ' waiting; try again');
+            return;
+        }
         pending.push([command, done]);
         return;
     }
@@ -156,7 +181,8 @@ function run(command, done) {
             finish();
             return;
         }
-        execFile(binary, command.args, { cwd: command.cwd, timeout: 300000 },
+        execFile(binary, command.args,
+            { cwd: command.cwd, timeout: 300000, maxBuffer: 4 * 1024 * 1024 },
             (error, stdout, stderr) => {
                 const text = String(stdout || '').trim() || String(stderr || '').trim();
                 const last = text ? text.split('\n').slice(-3).join(' ') : '';
@@ -170,6 +196,10 @@ function run(command, done) {
 
 function write() {
     const command = commandFor(settings);
+    if (command.error) {
+        say(command.error);
+        return;
+    }
     say('running ' + command.tool + ' ...');
     run(command);
 }
@@ -181,16 +211,28 @@ maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || 1; });
 maxAPI.addHandler('key', (v) => { settings.key = String(v); });
 maxAPI.addHandler('scale', (v) => { settings.scale = String(v); });
 maxAPI.addHandler('progression', (v) => { settings.progression = String(v); });
+maxAPI.addHandler('clips', (v) => { settings.clips = String(v); });
 maxAPI.addHandler('time-signature', (v) => { settings.timeSignature = String(v); });
 maxAPI.addHandler('style', (v) => { settings.style = String(v); });
 maxAPI.addHandler('humppa', (v) => { settings.humppa = String(v); });
 maxAPI.addHandler('ableton', (v) => { settings.ableton = String(v); });
 maxAPI.addHandler('imagine', (v) => { settings.imagine = String(v); });
-maxAPI.addHandler('python', (v) => { settings.python = String(v); });
-maxAPI.addHandler('uv', (v) => { settings.uv = String(v); });
-maxAPI.addHandler('write', write);
-maxAPI.addHandler('refresh', () => {
-    say('ready: ' + settings.tool);
+maxAPI.addHandler('python', (v) => {
+    settings.python = String(v);
+    resolvedPython = null;
 });
+maxAPI.addHandler('uv', (v) => {
+    settings.uv = String(v);
+    resolvedUv = null;
+});
+maxAPI.addHandler('write', write);
+function ready() {
+    say('ready: ' + settings.tool);
+}
 
-module.exports = { commandFor, TOOLS };
+maxAPI.addHandler('refresh', ready);
+// the patcher sends this when the set opens, the way the humppa device does
+maxAPI.addHandler('load', ready);
+
+module.exports = { commandFor, TOOLS,
+    state: () => ({ settings, resolvedPython, resolvedUv }) };
