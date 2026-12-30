@@ -16,7 +16,7 @@ class HandModel(unittest.TestCase):
     def test_pitch_string_fret_agree(self):
         for board in (fb.BASS, fb.GUITAR):
             for string in board.strings():
-                for fret in range(0, 13):
+                for fret in range(13):
                     pitch = board.tuning[string] + fret
                     for cand in board.placements(pitch, fb.HandState(5), 1.0, 96):
                         self.assertEqual(board.tuning[cand.string] + cand.fret, pitch)

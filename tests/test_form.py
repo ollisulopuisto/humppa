@@ -9,6 +9,7 @@ band then does with them.
 import os
 import sys
 import unittest
+from itertools import pairwise
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -21,13 +22,10 @@ BAR = 4.0
 
 def line_from(bars, pattern=None):
     """One note per beat, or a per-bar count from `pattern`."""
-    notes = []
-    for bar in range(bars):
-        count = 4 if pattern is None else pattern[bar % len(pattern)]
-        for beat in range(count):
-            notes.append(Note(pitch=60 + (bar % 4), start=bar * BAR + beat, dur=0.5,
-                              velocity=96))
-    return notes
+    return [Note(pitch=60 + (bar % 4), start=bar * BAR + beat, dur=0.5,
+                 velocity=96)
+            for bar in range(bars)
+            for beat in range(4 if pattern is None else pattern[bar % len(pattern)])]
 
 
 class PhraseTest(unittest.TestCase):
@@ -48,7 +46,7 @@ class PhraseTest(unittest.TestCase):
         found = form.phrases(line, 16, BAR)
         self.assertEqual(found[0].start_bar, 0)
         self.assertEqual(found[-1].end_bar, 16)
-        for earlier, later in zip(found, found[1:]):
+        for earlier, later in pairwise(found):
             self.assertEqual(earlier.end_bar, later.start_bar)
         for part in found:
             self.assertGreaterEqual(part.bars, 2, "a one-bar phrase is a stutter")
@@ -130,13 +128,12 @@ class EdgeCaseTest(unittest.TestCase):
         """Six different phrases are six phrases, not four and two more Ds."""
         beats = [(0,), (0, 1), (0, 1, 2), (0, 1, 2, 3),
                  (0.5, 1.5, 2.5, 3.5), (0, 2)]
-        line = []
-        for phrase, offsets in enumerate(beats):
-            for bar in range(4):
-                for beat in offsets:
-                    line.append(Note(pitch=60 + phrase,
-                                     start=(phrase * 4 + bar) * BAR + beat,
-                                     dur=0.5, velocity=80 + 5 * phrase))
+        line = [Note(pitch=60 + phrase,
+                     start=(phrase * 4 + bar) * BAR + beat,
+                     dur=0.5, velocity=80 + 5 * phrase)
+                for phrase, offsets in enumerate(beats)
+                for bar in range(4)
+                for beat in offsets]
         found = form.phrases(line, 24, BAR)
         labels = [p.label for p in found]
         self.assertEqual(len(set(labels)), len(found), labels)

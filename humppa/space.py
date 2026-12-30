@@ -105,7 +105,7 @@ class Space:
             away = abs(pitch - centre) if centre is not None else 0
             return (gap < need, away, -gap, pitch)
 
-        return sorted(zip(pitches, gaps), key=rank)[0][0]
+        return sorted(zip(pitches, gaps, strict=False), key=rank)[0][0]
 
     def clash(self, pitch: int, start: float, dur: float, floor: int = 55) -> bool:
         """Is this note crowding something that is already sounding?"""

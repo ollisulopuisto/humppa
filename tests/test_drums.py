@@ -18,7 +18,7 @@ def drum_part(energy_plan=None, slug="drum-kit", style=None):
     from humppa.plan import Plan
     sections = build_sections(BARS)
     if energy_plan:
-        for section, energy in zip(sections, energy_plan):
+        for section, energy in zip(sections, energy_plan, strict=False):
             section.energy = energy
     plan = Plan(bpm=96.0, bar_len=BAR_LEN, bars=BARS, tonic=9, mode="minor",
                 sections=sections, chords=[Chord(9, "m")] * BARS)

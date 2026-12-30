@@ -9,10 +9,13 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from humppa import band as bandmod, cli, fretboard as fb, smf
-from humppa.live_cli import main
 from fake_live import FakeLive, free_udp_port
 from test_live import wait_for
+
+from humppa import band as bandmod
+from humppa import cli, smf
+from humppa import fretboard as fb
+from humppa.live_cli import main
 
 SEND, REPLY = free_udp_port(), free_udp_port()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -91,7 +94,7 @@ class LiveBandTest(unittest.TestCase):
     def run_live(self, argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = main(argv + ["--send-port", str(SEND), "--reply-port", str(REPLY)])
+            code = main([*argv, "--send-port", str(SEND), "--reply-port", str(REPLY)])
         return code, out.getvalue()
 
     def test_one_press_writes_four_tracks(self):

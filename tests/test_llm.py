@@ -90,7 +90,6 @@ class Llm(unittest.TestCase):
 
             def pick(self, kind, context, options):
                 self.calls += 1
-                return None
 
         model = FailingModel()
         chooser = Chooser(model, max_calls=2)

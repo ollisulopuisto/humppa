@@ -10,7 +10,7 @@ from .harmony import Chord
 
 
 def _nearest(pitch: int, pcs: set[int], lo: int, hi: int) -> int | None:
-    for distance in range(0, 13):
+    for distance in range(13):
         for candidate in (pitch - distance, pitch + distance):
             if lo <= candidate <= hi and candidate % 12 in pcs:
                 return candidate
@@ -74,4 +74,5 @@ def motion(previous: list[int] | None, following: list[int]) -> list[int]:
     if not previous:
         return []
     count = min(len(previous), len(following))
-    return [abs(a - b) for a, b in zip(sorted(previous)[:count], sorted(following)[:count])]
+    return [abs(a - b) for a, b in zip(sorted(previous)[:count],
+                                      sorted(following)[:count], strict=False)]

@@ -8,9 +8,10 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from fake_live import FakeLive, free_udp_port
+
 from humppa import fretboard as fb
 from humppa.live_cli import main
-from fake_live import FakeLive, free_udp_port
 
 # Chosen per run rather than fixed, so a stray listener on the machine cannot
 # make the suite flaky. The device test keeps the real AbletonOSC ports, because
@@ -37,7 +38,7 @@ def wait_for(predicate, seconds=3.0):
 def run(argv):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = main(argv + ["--send-port", str(SEND), "--reply-port", str(REPLY)])
+        code = main([*argv, "--send-port", str(SEND), "--reply-port", str(REPLY)])
     return code, out.getvalue()
 
 
@@ -64,7 +65,7 @@ class LiveRoundTrip(unittest.TestCase):
         written = self.live.tracks[1]["clips"][0]["notes"]
         self.assertGreater(len(written), 8)
         self.assertIn("playability problems: 0", text)
-        for pitch, start, dur, velocity in written:
+        for pitch, _start, dur, _velocity in written:
             self.assertTrue(28 <= pitch <= 45, f"{pitch} is outside the bass")
             self.assertGreater(dur, 0)
         self.assertEqual(len(written), len({(p, s) for p, s, d, v in written}))

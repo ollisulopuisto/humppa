@@ -38,9 +38,9 @@ class DecodeTest(unittest.TestCase):
         for data in packets:
             try:
                 osc.decode(data)
-            except osc.OscError:
+            except osc.OscError:  # noqa: PERF203  one packet at a time on purpose
                 pass
-            except Exception as exc:                     # noqa: BLE001
+            except Exception as exc:
                 self.fail(f"{data!r} raised {type(exc).__name__}: {exc}")
 
     def test_a_real_message_still_decodes(self):

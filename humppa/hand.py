@@ -9,8 +9,9 @@ finger and a hand position that the model did not get to invent.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from itertools import pairwise
 
 TUNING = (28, 33, 38, 43)          # E1 A1 D2 G2
 STRING_NAMES = ("E", "A", "D", "G")
@@ -100,7 +101,7 @@ class Candidate:
 
 
 def _cost(fret: int, finger: int, shift: int, string: int,
-          last_string: Optional[int]) -> float:
+          last_string: int | None) -> float:
     cost = 2.0 * shift
     cost += 0.15 * max(0, fret - 7)      # further up the neck is a little harder
     cost += 0.05 * fret                  # and closer to the nut is a little easier
@@ -112,7 +113,7 @@ def _cost(fret: int, finger: int, shift: int, string: int,
 
 
 def placements(pitch: int, state: HandState, gap_beats: float, bpm: float,
-               last_string: Optional[int] = None) -> list[Candidate]:
+               last_string: int | None = None) -> list[Candidate]:
     """Every way this hand could play this pitch right now, cheapest first."""
     out: list[Candidate] = []
     budget = state.shift_budget(gap_beats, bpm)
@@ -155,13 +156,13 @@ def placements(pitch: int, state: HandState, gap_beats: float, bpm: float,
 
 
 def best(pitch: int, state: HandState, gap_beats: float, bpm: float,
-         last_string: Optional[int] = None) -> Optional[Candidate]:
+         last_string: int | None = None) -> Candidate | None:
     cands = placements(pitch, state, gap_beats, bpm, last_string)
     return cands[0] if cands else None
 
 
 def menu(pitches: Iterable[int], state: HandState, gap_beats: float, bpm: float,
-         last_string: Optional[int] = None, limit: int = 12) -> list[Candidate]:
+         last_string: int | None = None, limit: int = 12) -> list[Candidate]:
     """The playable shortlist handed to the model, one option per string."""
     seen: dict[tuple[int, int], Candidate] = {}
     for pitch in sorted(set(pitches)):
@@ -224,7 +225,7 @@ def validate(notes: list[Note], bpm: float) -> list[str]:
                 problems.append(f"beat {b.start:g}: finger {a.finger} is already "
                                 f"holding {pitch_name(a.pitch)}")
 
-    for prev, nxt in zip(ordered, ordered[1:]):
+    for prev, nxt in pairwise(ordered):
         if nxt.fret == 0:
             continue
         ringing = [n for n in ordered

@@ -5,6 +5,8 @@ finished part from scratch, and shares nothing with the writer or with apply.
 """
 from __future__ import annotations
 
+from itertools import pairwise
+
 from .fretboard import Note, pitch_name
 from .instruments import Instrument
 
@@ -121,8 +123,7 @@ def apply(notes: list[Note], instrument: Instrument, bpm: float) -> list[Note]:
                                finger=note.finger, position=note.position,
                                velocity=note.velocity, role=note.role,
                                source=note.source)
-    kept = [n for n in kept if n.dur >= instrument.min_dur - EPS]
-    return kept
+    return [n for n in kept if n.dur >= instrument.min_dur - EPS]
 
 
 def _make_room(notes: list[Note], gap: float) -> list[Note]:
@@ -136,14 +137,13 @@ def _make_room(notes: list[Note], gap: float) -> list[Note]:
         start = group[0].start
         if out:
             end = previous_end
-            if start < end + gap:
-                start = end + gap
+            start = max(start, end + gap)
         previous_end = start + max(n.dur for n in group)
-        for note in group:
-            out.append(Note(pitch=note.pitch, start=start, dur=note.dur,
-                            string=note.string, fret=note.fret, finger=note.finger,
-                            position=note.position, velocity=note.velocity,
-                            role=note.role, source=note.source))
+        out.extend(Note(pitch=note.pitch, start=start, dur=note.dur,
+                        string=note.string, fret=note.fret, finger=note.finger,
+                        position=note.position, velocity=note.velocity,
+                        role=note.role, source=note.source)
+                   for note in group)
     return out
 
 
@@ -170,7 +170,7 @@ def check(notes: list[Note], instrument: Instrument, bpm: float) -> list[str]:
                             f"{max(pitches) - min(pitches)} semitone stretch is wider "
                             f"than one hand ({instrument.span})")
 
-    for previous, note in zip(ordered, ordered[1:]):
+    for previous, note in pairwise(ordered):
         if abs(note.start - previous.start) < EPS:
             continue                       # same chord, not two events
         if instrument.mono and note.start < previous.end - EPS:

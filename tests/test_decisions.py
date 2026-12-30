@@ -39,7 +39,7 @@ class DecisionTest(unittest.TestCase):
 
     def test_a_note_is_prose_and_not_a_decision(self):
         plan = _plan()
-        note = [d for d in plan.decisions if d.kind == "note"][0]
+        note = next(d for d in plan.decisions if d.kind == "note")
         self.assertEqual(note.render(), note.choice)
         self.assertNotIn(note, plan.whys())
 
@@ -59,7 +59,7 @@ class PlanReasonTest(unittest.TestCase):
     def test_every_section_says_its_length_and_its_level(self):
         sections = self.kinds("section")
         self.assertEqual(len(sections), len(self.plan.sections))
-        for decision, section in zip(sections, self.plan.sections):
+        for decision, section in zip(sections, self.plan.sections, strict=False):
             self.assertIn(f"{section.bars} bars", decision.choice)
             self.assertIn(f"{section.energy:.2f}", decision.choice)
             self.assertTrue(decision.why, "a section with no reason")
@@ -131,7 +131,8 @@ class WeightClaimTest(unittest.TestCase):
 class BandPathReasonTest(unittest.TestCase):
     def test_the_band_path_records_its_decisions_too(self):
         """The device arranges through make_plan; it has to explain itself too."""
-        from humppa import arrange, fretboard as fb
+        from humppa import arrange
+        from humppa import fretboard as fb
         line = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
                 for n in cli.demo_line().tracks[0].notes]
         plan = arrange.make_plan(line, 96.0, 4.0, 16)
@@ -256,7 +257,7 @@ class SpaceReasonTest(unittest.TestCase):
 
 class PlanSheetTest(unittest.TestCase):
     def test_the_sheet_prints_a_reason_for_every_bar(self):
-        plan, bundle, parts, line = cli.arrange(cli.demo_line(), _args())
+        plan, _bundle, _parts, _line = cli.arrange(cli.demo_line(), _args())
         path = os.path.join(tempfile.mkdtemp(), "plan.md")
         render.plan_sheet(plan, path, {"bass": []}, [], "rules only", "your line")
         with open(path) as handle:

@@ -21,10 +21,10 @@ class Device(unittest.TestCase):
     def setUp(self):
         try:
             self.live = FakeLive(SEND)
-        except OSError:
+        except OSError as exc:
             raise unittest.SkipTest(
                 "UDP 11000 is already taken, probably by a running AbletonOSC; "
-                "close Live to run the device test")
+                "close Live to run the device test") from exc
         self.live.add_track("Voice", {0: {"notes": MELODY, "length": 16.0, "name": "line"}})
         for name in ("Bass", "Guitar", "Keys", "Drums"):
             self.live.add_track(name)
@@ -51,7 +51,7 @@ class Device(unittest.TestCase):
 
     def run_device(self, role_index="1"):
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
-        result = subprocess.run(
+        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
             ["node", os.path.join(ROOT, "device", "test", "run.js"), ROOT, role_index],
             capture_output=True, text=True, env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
@@ -60,7 +60,7 @@ class Device(unittest.TestCase):
         return outlet, statuses
 
     def test_one_press_arranges_the_whole_band(self):
-        outlet, statuses = self.run_device("0")     # band, the first menu item
+        _outlet, statuses = self.run_device("0")     # band, the first menu item
         line = next((s for s in statuses if s.startswith("band:")), None)
         self.assertIsNotNone(line, statuses)
         for role in ("bass", "rhythm", "harmony", "drums"):

@@ -80,8 +80,8 @@ DRUM_ROW_OF = {pitch: row for row, (_, pitches) in enumerate(DRUM_ROWS, start=1)
 def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                line_label: str = "your line"):
     """Draw the piano roll to `path` and hand back the figure."""
-    import matplotlib
-    matplotlib.use("Agg")
+    import matplotlib as mpl
+    mpl.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
@@ -182,8 +182,9 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
     # would pull the lanes back together and drop them onto the notes again
     fig.subplots_adjust(left=0.145, right=0.99, top=0.945, bottom=0.055, hspace=0.34)
     fig.savefig(path, dpi=150, facecolor=fig.get_facecolor())
+    # the caller owns the figure from here: the render tests measure the labels
+    # on it, which needs the canvas a closed figure no longer has
     return fig
-    plt.close(fig)
 
 
 def ascii_tab(notes, bars: int, bar_len: float, board) -> str:
@@ -203,7 +204,7 @@ def ascii_tab(notes, bars: int, bar_len: float, board) -> str:
                         continue
                     if not (bar * bar_len - 1e-6 <= n.start < (bar + 1) * bar_len - 1e-6):
                         continue
-                    slot = int(round((n.start - bar * bar_len) / (bar_len / 16)))
+                    slot = round((n.start - bar * bar_len) / (bar_len / 16))
                     cells[min(15, max(0, slot))] = str(n.fret).rjust(2)
                 row += "|" + "".join(cells)
             rows.append(f"{board.names[string]:>2} {row}|")
@@ -233,9 +234,9 @@ def plan_sheet(plan: Plan, path: str, validation: dict[str, list[str]],
     lines.append("")
     lines.append("| bar | chord | section |")
     lines.append("| --- | --- | --- |")
-    for bar in range(plan.bars):
-        lines.append(f"| {bar + 1} | {plan.chords[bar].name()} | "
-                     f"{plan.section_of(bar).name} |")
+    lines.extend(f"| {bar + 1} | {plan.chords[bar].name()} | "
+                 f"{plan.section_of(bar).name} |"
+                 for bar in range(plan.bars))
     lines.append("")
     whys = plan.whys()
     if whys:
@@ -255,24 +256,21 @@ def plan_sheet(plan: Plan, path: str, validation: dict[str, list[str]],
     if notes:
         lines.append("## Notes")
         lines.append("")
-        for item in notes:
-            lines.append(f"- {_one_line(item)}")
+        lines.extend(f"- {_one_line(item)}" for item in notes)
         lines.append("")
     lines.append("## Playability")
     lines.append("")
     for instrument, problems in validation.items():
         if problems:
             lines.append(f"- {instrument}: {len(problems)} problem(s)")
-            for p in problems[:12]:
-                lines.append(f"  - {p}")
+            lines.extend(f"  - {p}" for p in problems[:12])
         else:
             lines.append(f"- {instrument}: every note playable, checked from scratch")
     lines.append("")
     lines.append("## Not competing")
     lines.append("")
     if findings:
-        for f in findings[:40]:
-            lines.append(f"- {f.rule}: {f.render()}")
+        lines.extend(f"- {f.rule}: {f.render()}" for f in findings[:40])
     else:
         lines.append("- no clashes found")
     lines.append("")

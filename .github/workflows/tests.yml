@@ -18,6 +18,28 @@ permissions:
   contents: read
 
 jobs:
+  # Linting is its own job so a style failure reads as one line, not as a
+  # matrix of three red suites. The ruff version is pinned: a new ruff release
+  # should be a commit that fixes what it finds, not a red build on a branch
+  # somebody else is working on.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch the source
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          curl -fsSL "https://github.com/${REPO}/archive/${SHA}.tar.gz" \
+            | tar xz --strip-components=1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install ruff
+        run: python -m pip install --quiet "ruff==0.17.8"
+      - name: lint
+        run: python -m ruff check --output-format=github .
+
   test:
     runs-on: ubuntu-latest
     strategy:

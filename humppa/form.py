@@ -51,7 +51,7 @@ def bar_vectors(line, bars: int, bar_len: float) -> list[list[float]]:
         bar = int(note.start // bar_len)
         if not 0 <= bar < bars:
             continue
-        index = int(round((note.start - bar * bar_len) / step))
+        index = round((note.start - bar * bar_len) / step)
         vectors[bar][min(STEPS - 1, max(0, index))] += note.velocity / 127.0
     return vectors
 
@@ -61,7 +61,7 @@ def _distance(a: list[float], b: list[float]) -> float:
     total = sum(a) + sum(b)
     if total <= 0:
         return 0.0
-    return sum(abs(x - y) for x, y in zip(a, b)) / total
+    return sum(abs(x - y) for x, y in zip(a, b, strict=False)) / total
 
 
 def _hann(index: int, width: int) -> float:
@@ -132,7 +132,7 @@ def _similarity(a: list[float], b: list[float]) -> float:
     total = sum(a) + sum(b)
     if total <= 0:
         return 1.0
-    return 1.0 - sum(abs(x - y) for x, y in zip(a, b)) / total
+    return 1.0 - sum(abs(x - y) for x, y in zip(a, b, strict=False)) / total
 
 
 def _phrase_vector(vectors: list[list[float]], start: int, bars: int) -> list[float]:
@@ -253,9 +253,9 @@ def build_form(line, bars: int, bar_len: float, phrase: int = 4) -> list[FormSta
             for bar in range(part.start_bar, part.end_bar):
                 if bar in quiet:
                     cuts.update((bar, bar + 1))
-        edges = [part.start_bar] + sorted(
-            edge for edge in cuts if part.start_bar < edge < part.end_bar
-        ) + [part.end_bar]
+        inner = sorted(edge for edge in cuts
+                       if part.start_bar < edge < part.end_bar)
+        edges = [part.start_bar, *inner, part.end_bar]
         segments = []
         last_non_break = -1
         for position in range(len(edges) - 1):

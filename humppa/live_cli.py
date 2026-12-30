@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import json
 
-from . import arrange, band as bandmod, fretboard as fb
+from . import arrange
+from . import band as bandmod
+from . import fretboard as fb
 from .instruments import ORDER, ROLES, instrument_for
 from .live_osc import Live
 from .osc import OscError
@@ -27,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Read MIDI tracks out of the open Live set and write a new part back "
                     "through AbletonOSC. Rules only, no model.")
     parser.add_argument("--list", action="store_true", help="show what Live has")
-    parser.add_argument("--role", choices=list(ROLES) + ["band"], default="harmony",
+    parser.add_argument("--role", choices=[*list(ROLES), "band"], default="harmony",
                         help="one role, or band for the whole band at once")
     parser.add_argument("--instrument", default=None,
                         help="one of: " + ", ".join(ORDER))
@@ -89,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         line = arrange.melody_of(notes)
 
         song_scale = live.scale()
-        numerator, denominator = song["signature"]
+        numerator, _denominator = song["signature"]
         bar_len = float(numerator)
         bars = arrange.bars_for(length or max(n.start + n.dur for n in notes), bar_len)
         if args.role == "band":
@@ -211,7 +213,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
                    "parts": [{"role": role, "instrument": arranged.parts[role].instrument.name,
                               "notes": len(arranged.parts[role].part.notes),
                               "track": track + 1, "slot": args.slot}
-                             for role, track in zip(roles, targets)],
+                             for role, track in zip(roles, targets, strict=False)],
                    "clashes": [f.render() for f in arranged.findings],
                    "chords": [c.name() for c in arranged.plan.chords]}
         if args.json:
@@ -240,7 +242,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
         return 1
 
     written = []
-    for role, track in zip(roles, targets):
+    for role, track in zip(roles, targets, strict=False):
         if args.overwrite:
             names = live.clip_names(track)
             if slot < len(names) and names[slot]:

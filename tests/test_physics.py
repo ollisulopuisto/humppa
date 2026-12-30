@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import fretboard as fb, instruments, physics
+from humppa import instruments, physics
 from humppa.fretboard import Note
 
 BPM = 96.0
@@ -79,7 +79,7 @@ class Physics(unittest.TestCase):
                 for n in cli.demo_line().tracks[0].notes]
         for instrument in self.each():
             for style in styles.styles_for(instrument.slug):
-                plan, part, problems, findings, _ = arrange.arrange_for_role(
+                _plan, part, problems, findings, _ = arrange.arrange_for_role(
                     line, BPM, 4.0, 16, instrument.role, instrument, style=style.slug)
                 self.assertEqual(problems, [], f"{instrument.name}/{style.slug}")
                 self.assertEqual(findings, [], f"{instrument.name}/{style.slug}")
@@ -90,7 +90,7 @@ class Physics(unittest.TestCase):
         line = [Note(pitch=n.pitch, start=n.start, dur=n.dur)
                 for n in cli.demo_line().tracks[0].notes]
         for instrument in self.each():
-            plan, part, problems, findings, _ = arrange.arrange_for_role(
+            _plan, part, problems, findings, _ = arrange.arrange_for_role(
                 line, BPM, 4.0, 16, instrument.role, instrument)
             self.assertEqual(problems, [], instrument.name)
             self.assertEqual(findings, [], instrument.name)

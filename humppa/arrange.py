@@ -4,13 +4,15 @@ from __future__ import annotations
 import math
 import random
 
-from . import (collisions, decisions as decisionsmod, drummap, feel,
-               fretboard as fb, harmony, parts as partsmod, physics)
-from .space import Space
-from .styles import style_for
-from .harmony import Chord, PC_NAMES
+from . import collisions, drummap, feel, harmony, physics
+from . import decisions as decisionsmod
+from . import fretboard as fb
+from . import parts as partsmod
+from .harmony import PC_NAMES, Chord
 from .instruments import Instrument
 from .plan import Plan, build_sections
+from .space import Space
+from .styles import style_for
 
 BAND_KEY = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
             "melody": "line", "drums": "drums"}
@@ -111,24 +113,22 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     plan.decide("style", f"the {instrument.slug}", chosen_style.name,
                 chosen_style.note)
 
-    log: list[str] = []
     if instrument.model == "drums":
         part = partsmod.drums_part(plan, chosen_style, drum_map or drummap.GM)
     elif instrument.model == "percussion":
         part = partsmod.perc_part(plan, space, chosen_style, rng)
     elif instrument.model == "fretboard":
         if role == "bass":
-            part, log = partsmod.bass_part(plan, None, rng, space, chosen_style)
+            part, _ = partsmod.bass_part(plan, None, rng, space, chosen_style)
         else:
             part = partsmod.guitar_part(plan, space, instrument, chosen_style, rng)
     elif instrument.model in ("bowed", "brass"):
         part = partsmod.sustain_part(plan, space, instrument, role, chosen_style, rng)
-    else:                                   # keyboard
-        if role == "melody":
-            part = partsmod.melody_part(plan, space, (instrument.lo, instrument.hi),
-                                        rng, chosen_style)
-        else:
-            part = partsmod.keys_part(plan, space, instrument, chosen_style, rng)
+    elif role == "melody":                  # keyboard, the tune
+        part = partsmod.melody_part(plan, space, (instrument.lo, instrument.hi),
+                                    rng, chosen_style)
+    else:                                   # keyboard, comping
+        part = partsmod.keys_part(plan, space, instrument, chosen_style, rng)
 
     part.notes = physics.apply(part.notes, instrument, bpm)
     part.notes = _avoid(part.notes, space, instrument,
@@ -168,11 +168,12 @@ def trim_to_piece(notes: list[fb.Note], limit: float) -> list[fb.Note]:
     Both are the same defect: a note the piece has no room for.
     """
     out = []
-    for note in notes:
-        room = limit - note.start
+    for original in notes:
+        room = limit - original.start
         if room < 1e-3:
             # a note with less than a millisecond of the piece left has none
             continue
+        note = original
         if note.dur > room:
             note = fb.Note(pitch=note.pitch, start=note.start, dur=room,
                            string=note.string, fret=note.fret,
@@ -244,9 +245,7 @@ def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
 
 def _strum(notes: list[fb.Note]) -> list[fb.Note]:
     """An acoustic chord is rolled, not struck flat: each string a hair later."""
-    out = []
-    for group in sorted(notes, key=lambda n: (n.start, n.pitch)):
-        out.append(group)
+    out = sorted(notes, key=lambda n: (n.start, n.pitch))
     grouped: dict[float, list[fb.Note]] = {}
     for note in notes:
         grouped.setdefault(round(note.start, 6), []).append(note)
@@ -263,10 +262,8 @@ def _strum(notes: list[fb.Note]) -> list[fb.Note]:
 
 
 def _check_band(plan: Plan, notes: list[fb.Note], key: str) -> list[str]:
-    problems = []
-    for n in notes:
-        if not plan.in_band(key, n.pitch):
-            problems.append(f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the band")
+    problems = [f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the band"
+                for n in notes if not plan.in_band(key, n.pitch)]
     moments = sorted({round(n.start, 3) for n in notes})
     for moment in moments:
         stack = [n for n in notes if n.start <= moment < n.end]

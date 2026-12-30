@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 SYSTEM = ("You are the arranger for a rock band session. You never invent notes "
@@ -25,12 +26,17 @@ class Model:
 
     def _post(self, path: str, payload: dict | None = None):
         url = f"{self.endpoint}{path}"
+        # the endpoint comes from the user's own settings, and only http(s) is
+        # something this program knows how to talk to
+        if urllib.parse.urlparse(url).scheme not in ("http", "https"):
+            raise ValueError(f"{url} is not an http address")
         data = None if payload is None else json.dumps(payload).encode()
-        request = urllib.request.Request(
+        request = urllib.request.Request(   # noqa: S310  scheme checked above
             url, data=data,
             headers={"Content-Type": "application/json"},
             method="POST" if payload is not None else "GET")
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+        with urllib.request.urlopen(   # noqa: S310  the scheme is checked above
+                request, timeout=self.timeout) as response:
             return json.loads(response.read().decode())
 
     def discover(self) -> str | None:
@@ -39,7 +45,7 @@ class Model:
             items = data.get("data") or data.get("models") or []
             if items:
                 self.model = items[0].get("id") or items[0].get("name")
-        except Exception as exc:                      # noqa: BLE001
+        except Exception as exc:
             self.failures.append(f"discovery failed: {exc}")
             self.available = False
         return self.model
@@ -62,7 +68,7 @@ class Model:
         try:
             data = self._post("/v1/chat/completions", payload)
             self.calls += 1
-        except Exception as exc:                      # noqa: BLE001
+        except Exception as exc:
             self.failures.append(f"{kind}: {exc}")
             self.available = False
             return None
