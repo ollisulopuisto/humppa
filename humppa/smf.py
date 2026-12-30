@@ -125,6 +125,9 @@ def read(path: str) -> MidiFile:
                 status = byte
                 i += 1
             if status == 0xFF:
+                if i >= len(body):
+                    raise ValueError("a meta event with no type byte at the end "
+                                     "of the track")
                 mtype = body[i]
                 i += 1
                 length, i = _read_varint(body, i)
@@ -134,6 +137,9 @@ def read(path: str) -> MidiFile:
                 i += length
                 if mtype == 0x51 and length == 3 and first_tempo is None:
                     usec = int.from_bytes(payload, "big")
+                    if usec <= 0:
+                        raise ValueError(f"tempo event says {usec} microseconds "
+                                         f"per beat, which is not a tempo")
                     first_tempo = 60_000_000 / usec
                 elif mtype == 0x58 and length >= 2 and midi.signature == (4, 4):
                     midi.signature = (payload[0], 2 ** payload[1])
