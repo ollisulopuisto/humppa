@@ -10,6 +10,44 @@ from . import fretboard as fb
 from .harmony import PC_NAMES
 from .plan import Plan
 
+# Every text colour and the background it is drawn on, in one place so the
+# contrast can be checked (tests/test_render.py holds each pair to the WCAG AA
+# ratio for small text). A figure nobody can read is not a figure.
+INK = {
+    "title": ("#eeeeee", "#111111"),
+    "lane label": ("#cccccc", "#151515"),
+    "bar number": ("#8a8a8a", "#151515"),
+    "axis label": ("#8a8a8a", "#151515"),
+    "chord": ("#8ad6c0", "#151515"),
+    "section": ("#e0b060", "#151515"),
+    "fingering": ("#ffd166", "#151515"),
+}
+PAPER = "#151515"
+FIGURE_PAPER = "#111111"
+
+
+def _channel(value: int) -> float:
+    return value / 255.0
+
+
+def _luminance(colour: str) -> float:
+    """WCAG relative luminance of an #rrggbb colour."""
+    red, green, blue = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    parts = []
+    for raw in (red, green, blue):
+        value = _channel(raw)
+        parts.append(value / 12.92 if value <= 0.03928
+                     else ((value + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+
+def contrast_ratio(ink: str, paper: str) -> float:
+    """How many times lighter the ink is than the paper, 1 to 21."""
+    a, b = _luminance(ink), _luminance(paper)
+    light, dark = max(a, b), min(a, b)
+    return (light + 0.05) / (dark + 0.05)
+
+
 LANES = [("line", "YOUR LINE", 2.2), ("bass", "BASS", 1.5),
          ("guitar", "GUITAR", 1.5), ("keys", "KEYS", 1.5), ("drums", "DRUMS", 1.3)]
 DRUM_NAMES = {36: "kick", 38: "snare", 42: "hat", 46: "open hat", 49: "crash",
@@ -21,11 +59,11 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
     bars = plan.bars
     fig, axes = plt.subplots(len(LANES), 1, figsize=(15, 9.5), sharex=True,
                              gridspec_kw={"height_ratios": [h for _, _, h in LANES]})
-    fig.patch.set_facecolor("#111111")
+    fig.patch.set_facecolor(FIGURE_PAPER)
 
     for index, (name, title, _) in enumerate(LANES):
         ax = axes[index]
-        ax.set_facecolor("#151515")
+        ax.set_facecolor(PAPER)
         notes = parts.get(name, [])
         for bar in range(bars):
             if bar % 2 == 0:
@@ -33,11 +71,11 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                                        color="#ffffff", alpha=0.03, lw=0))
             section = plan.section_of(bar)
             ax.text(bar * plan.bar_len + 0.08, 0.93, plan.chords[bar].name(),
-                    transform=ax.get_xaxis_transform(), color="#8ad6c0",
+                    transform=ax.get_xaxis_transform(), color=INK["chord"][0],
                     fontsize=8, va="top")
             if bar == section.start_bar:
                 ax.text(bar * plan.bar_len + 0.08, 0.02, section.name,
-                        transform=ax.get_xaxis_transform(), color="#e0b060",
+                        transform=ax.get_xaxis_transform(), color=INK["section"][0],
                         fontsize=9, va="bottom", weight="bold")
         if name == "drums":
             ys = {36: 1, 38: 3, 42: 5, 46: 5.5, 49: 6, 43: 2, 45: 2.5, 47: 2.8, 50: 3.1}
@@ -66,26 +104,29 @@ def piano_roll(plan: Plan, parts: dict[str, list[fb.Note]], path: str,
                 if name == "bass" and n.role == "flourish":
                     ax.text(n.start + 0.06, n.pitch + 0.55,
                             f"{fb.BASS.names[n.string]}{n.fret} f{n.finger}",
-                            fontsize=6.5, color="#ffd166", va="bottom")
+                            fontsize=6.5, color=INK["fingering"][0], va="bottom")
             lo, hi = plan.bands.get(name, (40, 80))
             ax.set_ylim(lo - 2, hi + (6 if name == "bass" else 2))
             ax.set_yticks(range(lo - (lo % 12), hi + 1, 12))
             ax.set_yticklabels([fb.pitch_name(p) for p in range(lo - (lo % 12), hi + 1, 12)],
-                               color="#777777", fontsize=7)
+                               color=INK["bar number"][0], fontsize=7)
         ax.set_xlim(0, bars * plan.bar_len)
         label = title if name != "bass" else "BASS\nyellow: string, fret, finger"
-        ax.set_ylabel(label, color="#cccccc", fontsize=8 if name == "bass" else 9,
+        ax.set_ylabel(label, color=INK["lane label"][0],
+                      fontsize=8 if name == "bass" else 9,
                       rotation=0, ha="right", va="center", labelpad=34)
-        ax.tick_params(axis="x", colors="#777777", labelsize=7)
+        ax.tick_params(axis="x", colors=INK["bar number"][0], labelsize=7)
         for spine in ax.spines.values():
             spine.set_color("#333333")
         ax.grid(axis="x", color="#262626", lw=0.6)
 
     axes[-1].set_xticks([b * plan.bar_len for b in range(bars + 1)])
-    axes[-1].set_xticklabels([str(b + 1) for b in range(bars + 1)], color="#777777")
-    axes[-1].set_xlabel("bar", color="#777777", fontsize=8)
+    axes[-1].set_xticklabels([str(b + 1) for b in range(bars + 1)],
+                             color=INK["bar number"][0])
+    axes[-1].set_xlabel("bar", color=INK["axis label"][0], fontsize=8)
     fig.suptitle(f"band arranger — {plan.bpm:g} bpm, {PC_NAMES[plan.tonic]} "
-                 f"{plan.mode}, {bars} bars", color="#eeeeee", fontsize=12, y=0.995)
+                 f"{plan.mode}, {bars} bars", color=INK["title"][0], fontsize=12,
+                 y=0.995)
     fig.tight_layout(rect=(0.02, 0.01, 1, 0.97))
     fig.savefig(path, dpi=150, facecolor=fig.get_facecolor())
     plt.close(fig)
