@@ -70,21 +70,25 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         notes = physics.apply(notes, instrument, bpm)
         notes = _avoid(notes, space, instrument,
                        allow_move=instrument.board is None,
-                       band=plan.bands.get(role, (instrument.lo, instrument.hi)))
+                       band=plan.bands.get(role, (instrument.lo, instrument.hi)),
+                       plan=plan, part=role)
         notes = physics.apply(notes, instrument, bpm)
         return _avoid(notes, space, instrument, allow_move=False,
-                      band=plan.bands.get(role, (instrument.lo, instrument.hi)))
+                      band=plan.bands.get(role, (instrument.lo, instrument.hi)),
+                      plan=plan, part=role)
 
     bass_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["bass"]]
-    bass, bass_log = partsmod.bass_part(plan, None, rng, space,
-                                        style_for(bass_inst.slug, None))
+    bass_style = style_for(bass_inst.slug, None)
+    plan.decide("style", "the bass", bass_style.name, bass_style.note)
+    bass, bass_log = partsmod.bass_part(plan, None, rng, space, bass_style)
     bass.notes = finish("bass", bass_inst, bass.notes)
     space.add("bass", bass.notes)
-    band.parts["bass"] = BandPart("bass", bass_inst, bass, style_for(bass_inst.slug, None))
-    plan.decisions.extend(bass_log)
+    band.parts["bass"] = BandPart("bass", bass_inst, bass, bass_style)
+    plan.add_notes(bass_log)
 
     guitar_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["rhythm"]]
     guitar_style = style_for(guitar_inst.slug, None)
+    plan.decide("style", "the guitar", guitar_style.name, guitar_style.note)
     guitar = partsmod.guitar_part(plan, space, guitar_inst, guitar_style, rng)
     guitar.notes = finish("rhythm", guitar_inst, guitar.notes)
     space.add("guitar", guitar.notes)
@@ -92,6 +96,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
 
     keys_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["harmony"]]
     keys_style = style_for(keys_inst.slug, None)
+    plan.decide("style", "the keys", keys_style.name, keys_style.note)
     plan.bands["keys"] = (64, 88)      # the piano sits above the sung line here
     keys = partsmod.keys_part(plan, space, keys_inst, keys_style, rng)
     keys.notes = finish("harmony", keys_inst, keys.notes)
@@ -100,6 +105,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
 
     drums_inst = INSTRUMENTS[DEFAULT_INSTRUMENT["drums"]]
     drums_style = style_for(drums_inst.slug, None)
+    plan.decide("style", "the drums", drums_style.name, drums_style.note)
     drums = partsmod.drums_part(plan, drums_style)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 

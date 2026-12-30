@@ -120,9 +120,58 @@ def chord_pool(tonic: int, mode: str) -> list[Chord]:
     return out
 
 
-def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: float,
-                previous: Chord | None, inside: list[RawNote] | None = None) -> float:
-    """How well a chord carries this bar of melody.
+@dataclass(frozen=True)
+class ChordReason:
+    """The score of one chord, kept apart so the plan can say where it came from."""
+
+    total: float
+    name: str
+    root: int
+    notes: int          # melody notes in the bar
+    hits: int           # how many of them the chord holds
+    outside: float      # weight of the notes it misses
+    flat_nine: float    # weight of the notes a semitone over its root
+    longest_in: bool    # the bar's longest note is one of its own
+    motion: str         # what it does against the chord of the bar before
+    motion_bonus: bool  # the root moved by a fourth or a fifth
+
+    def describe(self, runner: "ChordReason | None" = None) -> str:
+        """One clause a reader can check against the bar, not a verdict.
+
+        The count of melody notes the chord holds is the first thing the rule
+        looks at, so it is the first thing said. When another chord holds more
+        notes and this one won anyway, the clause has to say what decided it,
+        or it is not a reason at all.
+        """
+        bits = [f"it holds {self.hits} of the bar's {self.notes} melody notes"]
+        rival = runner if runner is not None and runner.root != self.root else None
+        if (rival is not None and rival.notes == self.notes
+                and rival.hits != self.hits):
+            bits.append(f"{rival.name} holds {rival.hits}")
+        gains: list[str] = []
+        if rival is not None:
+            if self.longest_in and not rival.longest_in:
+                gains.append(f"it keeps the bar's longest note, which "
+                             f"{rival.name} drops")
+            if rival.flat_nine > self.flat_nine:
+                gains.append(f"{rival.name} puts a melody note a semitone over "
+                             f"its root")
+            if self.motion_bonus and not rival.motion_bonus:
+                gains.append(self.motion)
+            if (not gains and rival.hits > self.hits):
+                gains.append("its notes carry more weight on the beats")
+        elif self.motion_bonus:
+            gains.append(self.motion)
+        if gains:
+            bits.append(("but " if rival is not None and rival.hits > self.hits
+                         else "") + " and ".join(gains))
+        return ", ".join(bits)
+
+
+def explain_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: float,
+                  previous: Chord | None, inside: list[RawNote] | None = None
+                  ) -> ChordReason:
+    """How well a chord carries this bar of melody, and why.
 
     `inside` lets a caller that already grouped the line by bar skip the filter;
     without it the bar is cut out of `notes` here, as before.
@@ -130,10 +179,15 @@ def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: f
     if inside is None:
         inside = [n for n in notes if bar_start - 1e-6 <= n.start < bar_start + bar_len - 1e-6]
     if not inside:
-        return -1.0
+        return ChordReason(total=-1.0, name=chord.name(), root=chord.root, notes=0,
+                           hits=0, outside=0.0, flat_nine=0.0, longest_in=True,
+                           motion="", motion_bonus=False)
     pcs = chord.pcs
     root = chord.root
     score = 0.0
+    hits = 0
+    outside = 0.0
+    flat_nine = 0.0
     for n in inside:
         beat = n.start - bar_start
         weight = 1.0 if abs(beat - round(beat)) < 1e-3 else 0.6
@@ -142,21 +196,40 @@ def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: f
         if pc in pcs:
             idx = pcs.index(pc)
             score += weight * (1.0 if idx == 0 else 0.85)
+            hits += 1
         elif (pc - root) % 12 == 1:
             score -= weight * 0.7        # b9 against the root
+            flat_nine += weight
         else:
             score -= weight * 0.35
+            outside += weight
     # the strongest note of the bar should not be a wrong note
     longest = max(inside, key=lambda n: n.dur)
-    if longest.pitch % 12 not in pcs:
+    longest_in = longest.pitch % 12 in pcs
+    if not longest_in:
         score -= 0.8
+    motion = ""
+    motion_bonus = False
     if previous is not None:
         interval = (chord.root - previous.root) % 12
         if interval in (5, 7):
             score += 0.5                 # root motion by fourth or fifth
+            motion = ("a fourth up from the bar before" if interval == 5
+                      else "a fifth up from the bar before")
+            motion_bonus = True
         elif chord.root == previous.root:
             score -= 0.4                 # sitting on one chord
-    return score
+            motion = "the same root as the bar before"
+    return ChordReason(total=score, name=chord.name(), root=root, notes=len(inside),
+                       hits=hits, outside=outside, flat_nine=flat_nine,
+                       longest_in=longest_in, motion=motion,
+                       motion_bonus=motion_bonus)
+
+
+def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: float,
+                previous: Chord | None, inside: list[RawNote] | None = None) -> float:
+    """How well a chord carries this bar of melody. The number `explain_chord` builds."""
+    return explain_chord(chord, notes, bar_start, bar_len, previous, inside).total
 
 
 def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,

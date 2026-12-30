@@ -126,6 +126,19 @@ small set of arrangement rules you can read and change.
 - each section names one rhythm driver (guitar or keys); the other holds texture
 - every note gets a string, fret, finger and hand position
 
+Each of those decisions is recorded with the reason the rule had for making
+it, and the plan sheet prints them as a `Why` table: one row per bar of chords,
+one per section, the key, the styles, and the notes that had to be moved out of
+another part's way. A chord says how many of the bar's melody notes it holds
+and, when another chord holds more and it won anyway, what decided it instead.
+The reason is built from the same numbers as the score, so it cannot drift from
+the arrangement it explains.
+
+The framing comes from Forsyth and Bello's FST harmonisation work (DAFx 2013),
+which writes harmonisation as inspectable if-melody-X-then-Y rules rather than a
+score, and from Ebcioğlu's CHORAL (1988), where the point of a rule set is that
+a musician can audit it.
+
 ## Ten instruments, and what each one will not do
 
 | instrument | range | voices | what it cannot do | load in Live |

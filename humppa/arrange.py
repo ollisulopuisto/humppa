@@ -68,7 +68,8 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         space.add("source", existing)
     else:
         space.add("source", line)
-    plan.log(f"style: {chosen_style.name} ({chosen_style.note})")
+    plan.decide("style", f"the {instrument.slug}", chosen_style.name,
+                chosen_style.note)
 
     log: list[str] = []
     if instrument.model == "drums":
@@ -91,10 +92,11 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
 
     part.notes = physics.apply(part.notes, instrument, bpm)
     part.notes = _avoid(part.notes, space, instrument,
-                        allow_move=instrument.board is None, band=plan.bands[key])
+                        allow_move=instrument.board is None, band=plan.bands[key],
+                        plan=plan, part=key)
     part.notes = physics.apply(part.notes, instrument, bpm)
     part.notes = _avoid(part.notes, space, instrument, allow_move=False,
-                        band=plan.bands[key])
+                        band=plan.bands[key], plan=plan, part=key)
     part.name, part.program = instrument.name.title(), instrument.program
     problems = physics.check(part.notes, instrument, bpm)
     if instrument.board is not None:
@@ -142,7 +144,8 @@ def trim_to_piece(notes: list[fb.Note], limit: float) -> list[fb.Note]:
 
 
 def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
-           band: tuple[int, int] | None = None) -> list[fb.Note]:
+           band: tuple[int, int] | None = None,
+           plan=None, part: str = "") -> list[fb.Note]:
     """Last pass: nothing sits a semitone from a part that is already sounding.
 
     Physics can fold a chord after the writer checked it, so this runs on the
@@ -150,6 +153,8 @@ def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
     """
     lo, hi = band if band else (instrument.lo, instrument.hi)
     out = []
+    moved_count = 0
+    dropped_count = 0
     for note in notes:
         if space.gaps([note.pitch], note.start, note.dur)[0] >= 1:
             out.append(note)
@@ -162,11 +167,28 @@ def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
                 moved = candidate
                 break
         if moved is None:
+            dropped_count += 1
             continue
+        moved_count += 1
         out.append(fb.Note(pitch=moved, start=note.start, dur=note.dur,
                            string=-1, fret=-1, finger=-1, position=-1,
                            velocity=note.velocity, role=note.role,
                            source=note.source))
+    if plan is not None and (moved_count or dropped_count):
+        # The moves are the same decision made once per note: keep the count
+        # and the reason, not a row per note, or the plan sheet becomes a log.
+        where = f"the {part}" if part else "the part"
+        what = []
+        if moved_count:
+            what.append(f"{moved_count} note(s) moved an octave")
+        if dropped_count:
+            what.append(f"{dropped_count} dropped")
+        plan.decide("space", where, ", ".join(what),
+                    "each one landed on a pitch another part was already "
+                    "sounding, and the octave beside it was free"
+                    if moved_count else
+                    "each one landed on a pitch another part was already "
+                    "sounding and neither octave beside it was free")
     return out
 
 
