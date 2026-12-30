@@ -75,6 +75,16 @@ class Client:
         self.host = host
         self.send_port = send_port
         self.timeout = timeout
+        # The reply socket is open to anything that can reach the port, so only
+        # packets from the address we asked are believed. A set with a remote
+        # AbletonOSC binds every interface, and anything on the network could
+        # otherwise answer for it.
+        try:
+            self._allowed = {socket.gethostbyname(host)}
+        except OSError:
+            self._allowed = set()
+        if host in ("127.0.0.1", "localhost"):
+            self._allowed |= {"127.0.0.1", "::1"}
         self._replies: queue.Queue = queue.Queue()
         try:
             self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -94,11 +104,13 @@ class Client:
     def _listen(self):
         while self._running:
             try:
-                data, _ = self._socket.recvfrom(65535)
+                data, address = self._socket.recvfrom(65535)
             except socket.timeout:
                 continue
             except OSError:
                 break
+            if self._allowed and address[0] not in self._allowed:
+                continue
             try:
                 self._replies.put(decode(data))
             except Exception:
