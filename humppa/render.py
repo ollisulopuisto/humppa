@@ -215,7 +215,9 @@ def ascii_tab(notes, bars: int, bar_len: float, board) -> str:
 def plan_sheet(plan: Plan, path: str, validation: dict[str, list[str]],
                findings, llm_note: str, line_label: str) -> None:
     lines = ["# Arrangement plan", ""]
-    lines.append(f"- {plan.bpm:g} bpm, {plan.bar_len:g}/4, {plan.bars} bars, "
+    metre = (f"{plan.signature[0]}/{plan.signature[1]}" if plan.signature
+             else f"{plan.bar_len:g}/4")
+    lines.append(f"- {plan.bpm:g} bpm, {metre}, {plan.bars} bars, "
                  f"key {PC_NAMES[plan.tonic]} {plan.mode}")
     lines.append(f"- line: {line_label}")
     lines.append(f"- arranger: {llm_note}")

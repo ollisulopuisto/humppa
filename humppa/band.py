@@ -134,6 +134,14 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums.notes = feel.offset(drums.notes, drums_style.microtiming)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
+    # the piece ends at the last bar line, whatever the metre is: the patterns
+    # are written in four-four, and a three-beat bar has no beat 3.5. A note
+    # ringing over the line is a last chord; one starting after it is not in
+    # the piece at all.
+    limit = plan.bars * plan.bar_len
+    for item in band.parts.values():
+        item.part.notes = [note for note in item.part.notes if note.start < limit - 1e-3]
+
     checked = {"line": line, "bass": bass.notes, "guitar": guitar.notes,
                "keys": keys.notes, "drums": drums.notes}
     if "lead" in band.parts:
