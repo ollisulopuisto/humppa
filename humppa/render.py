@@ -222,10 +222,24 @@ def plan_sheet(plan: Plan, path: str, validation: dict[str, list[str]],
         lines.append(f"| {bar + 1} | {plan.chords[bar].name()} | "
                      f"{plan.section_of(bar).name} |")
     lines.append("")
-    if plan.decisions:
-        lines.append("## Decisions")
+    whys = plan.whys()
+    if whys:
+        lines.append("## Why")
         lines.append("")
-        for item in plan.decisions:
+        lines.append("Every decision the arranger made, with the reason the rule "
+                     "that made it had. `rules` means no model was involved in it.")
+        lines.append("")
+        lines.append("| where | what | why | decided by |")
+        lines.append("| --- | --- | --- | --- |")
+        for decision in whys:
+            where, choice, why, source = decision.row()
+            lines.append(f"| {where} | {choice} | {why or '-'} | {source} |")
+        lines.append("")
+    notes = [d.render() for d in plan.decisions if d.kind == "note"]
+    if notes:
+        lines.append("## Notes")
+        lines.append("")
+        for item in notes:
             lines.append(f"- {item}")
         lines.append("")
     lines.append("## Playability")

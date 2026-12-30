@@ -34,9 +34,44 @@
 | 15 | Dm | C |
 | 16 | Em | C |
 
-## Decisions
+## Why
 
-- key detected as A minor (confidence 0.96)
+Every decision the arranger made, with the reason the rule that made it had. `rules` means no model was involved in it.
+
+| where | what | why | decided by |
+| --- | --- | --- | --- |
+| the arrangement | A minor | the line's notes weigh toward it (confidence 0.96) | rules |
+| section A (bars 1-4) | 4 bars at energy 0.45 | four bars, the length the line repeats in; it opens at 0.45 and states the material | rules |
+| section B (bars 5-8) | 4 bars at energy 0.85 | four bars, the length the line repeats in; it lifts to 0.85, which is where the arrangement opens up | rules |
+| section A (bars 9-12) | 4 bars at energy 0.60 | four bars, the length the line repeats in; it settles back to 0.60 after a lift | rules |
+| section C (bars 13-16) | 4 bars at energy 0.85 | four bars, the length the line repeats in; it lifts to 0.85, which is where the arrangement opens up | rules |
+| section A (bars 1-4) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
+| section B (bars 5-8) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
+| section A (bars 9-12) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
+| section C (bars 13-16) | the guitar drives, the keys hold texture | the guitar owns the mid register and the line sits above it, so the keys hold texture | rules |
+| bar 1 | Am | it holds 4 of the bar's 5 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
+| bar 2 | F | it holds 3 of the bar's 3 melody notes, Am holds 2 | rules |
+| bar 3 | Dm | it holds 3 of the bar's 5 melody notes, Am7 holds 4, but it keeps the bar's longest note, which Am7 drops | rules |
+| bar 4 | Am | it holds 1 of the bar's 1 melody notes, Am7 says the same and adds one tone the bar never plays, a fifth up from the bar before | rules |
+| bar 5 | Am | it holds 3 of the bar's 3 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
+| bar 6 | G | it holds 2 of the bar's 3 melody notes, Bdim puts a melody note a semitone over its root | rules |
+| bar 7 | Dm | it holds 2 of the bar's 3 melody notes, a fifth up from the bar before | rules |
+| bar 8 | Em | it holds 3 of the bar's 3 melody notes, Am7 holds 2 | rules |
+| bar 9 | Am | it holds 4 of the bar's 5 melody notes, Am7 says the same and adds one tone the bar never plays, a fourth up from the bar before | rules |
+| bar 10 | F | it holds 3 of the bar's 3 melody notes, Am holds 2 | rules |
+| bar 11 | Dm | it holds 3 of the bar's 5 melody notes, Am7 holds 4, but it keeps the bar's longest note, which Am7 drops | rules |
+| bar 12 | Am | it holds 1 of the bar's 1 melody notes, Am7 says the same and adds one tone the bar never plays, a fifth up from the bar before | rules |
+| bar 13 | Am | it holds 3 of the bar's 3 melody notes, Am7 says the same and adds one tone the bar never plays | rules |
+| bar 14 | G | it holds 2 of the bar's 3 melody notes, Bdim puts a melody note a semitone over its root | rules |
+| bar 15 | Dm | it holds 2 of the bar's 3 melody notes, a fifth up from the bar before | rules |
+| bar 16 | Em | it holds 3 of the bar's 3 melody notes, Am7 holds 2 | rules |
+| the bass | driving | root and fifth under the kick | rules |
+| the guitar | heavy | power chords only, on the beat | rules |
+| the keys | comp | block chords | rules |
+| the drums | rock | kick, snare, eighth hats | rules |
+
+## Notes
+
 - read 52 notes, 16 bars at 96 bpm
 - bar 2 beat 0: nothing playable for the root, left empty
 - bar 1 beat 1.5: flourish E2 1:7 f3

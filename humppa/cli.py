@@ -6,7 +6,7 @@ import math
 import random
 import sys
 
-from . import collisions, fretboard as fb, harmony, parts as partsmod, physics, render, smf
+from . import collisions, decisions as decisionsmod, fretboard as fb, harmony, parts as partsmod, physics, render, smf
 from .arrange import _avoid
 from .instruments import INSTRUMENTS
 from .space import Space
@@ -90,8 +90,17 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     sections = build_sections(bars)
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
                 sections=sections, chords=[Chord(tonic, "m" if mode == "minor" else "")] * bars)
-    plan.log(f"key detected as {PC_NAMES[tonic]} {mode} (confidence {confidence:.2f})")
+    if args.key and harmony.parse_chord(args.key):
+        plan.decide("key", "the arrangement", f"{PC_NAMES[tonic]} {mode}",
+                    "it was asked for on the command line, not detected")
+    else:
+        plan.decide("key", "the arrangement", f"{PC_NAMES[tonic]} {mode}",
+                    f"the line's notes weigh toward it (confidence {confidence:.2f})")
     plan.log(f"read {len(line)} notes, {bars} bars at {bpm:g} bpm")
+    for section in sections:
+        plan.decide("section", decisionsmod.section_label(section),
+                    f"{section.bars} bars at energy {section.energy:.2f}",
+                    section.why)
 
     chooser = Chooser(None if args.llm == "off" else Model(
         endpoint=args.endpoint, model=args.model, temperature=args.temperature,
@@ -105,10 +114,18 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
         }, ["1", "2"])
         if answer and answer[0] == "2":
             section.driver = "keys"
-            plan.log(f"section {section.name}: model made keys the driver "
-                     f"({answer[1] or 'no reason given'})")
+            section.driver_why = (f"the arranger model chose it "
+                                  f"({answer[1] or 'no reason given'})")
+            plan.decide("driver", decisionsmod.section_label(section),
+                        "the keys drive, the guitar holds texture",
+                        section.driver_why, source="model")
         else:
             section.driver = "guitar"
+            section.driver_why = ("the guitar owns the mid register and the line "
+                                  "sits above it, so the keys hold texture")
+            plan.decide("driver", decisionsmod.section_label(section),
+                        "the guitar drives, the keys hold texture",
+                        section.driver_why)
 
     candidates = harmony.harmonise(line, tonic, mode, bars, bar_len)
     rng = random.Random(args.seed)
@@ -116,6 +133,8 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
         options = candidates[bar]
         top, second = options[0], options[1] if len(options) > 1 else options[0]
         chosen = top[0]
+        source = "rules"
+        why = ""
         if second[0].name() != top[0].name() and abs(top[1] - second[1]) < 0.35:
             inside = [n for n in line
                       if bar * bar_len - 1e-6 <= n.start < (bar + 1) * bar_len - 1e-6]
@@ -131,9 +150,22 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
                 index = int(answer[0]) - 1
                 if index < len(options):
                     chosen = options[index][0]
-                    plan.log(f"bar {bar + 1}: model chose {chosen.name()} over "
-                             f"{top[0].name()} ({answer[1] or 'no reason given'})")
+                    source = "model"
+                    why = (f"the arranger model chose it over {top[0].name()} "
+                           f"({answer[1] or 'no reason given'})")
+        previous = plan.chords[bar - 1] if bar else None
+        bar_start = bar * bar_len
+        inside = [n for n in line
+                  if bar_start - 1e-6 <= n.start < bar_start + bar_len - 1e-6]
+        if not why:
+            runner = options[1][0] if len(options) > 1 else None
+            mine = harmony.explain_chord(chosen, line, bar_start, bar_len,
+                                         previous, inside)
+            theirs = (harmony.explain_chord(runner, line, bar_start, bar_len,
+                                            previous, inside) if runner else None)
+            why = mine.describe(theirs)
         plan.chords[bar] = chosen
+        plan.decide("chord", f"bar {bar + 1}", chosen.name(), why, source=source)
 
     line_notes = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
                   for n in line]
@@ -141,32 +173,38 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     space.add("line", line_notes)
 
     bass_inst = INSTRUMENTS["electric-bass"]
-    bass, bass_log = partsmod.bass_part(plan, chooser, rng, space,
-                                        style_for("electric-bass", None))
+    bass_style = style_for("electric-bass", None)
+    plan.decide("style", "the bass", bass_style.name, bass_style.note)
+    bass, bass_log = partsmod.bass_part(plan, chooser, rng, space, bass_style)
     bass.notes = physics.apply(bass.notes, bass_inst, plan.bpm)
     space.add("bass", bass.notes)
 
     guitar_inst = INSTRUMENTS["electric-guitar"]
-    guitar = partsmod.guitar_part(plan, space, guitar_inst,
-                                  style_for("electric-guitar", None), rng)
+    guitar_style = style_for("electric-guitar", None)
+    plan.decide("style", "the guitar", guitar_style.name, guitar_style.note)
+    guitar = partsmod.guitar_part(plan, space, guitar_inst, guitar_style, rng)
     guitar.notes = physics.apply(guitar.notes, guitar_inst, plan.bpm)
     guitar.notes = _avoid(guitar.notes, space, guitar_inst, allow_move=False,
-                          band=plan.bands["guitar"])
+                          band=plan.bands["guitar"], plan=plan, part="guitar")
     space.add("guitar", guitar.notes)
 
     keys_inst = INSTRUMENTS["piano"]
     plan.bands["keys"] = (64, 88)      # the piano sits above the sung line here
-    keys = partsmod.keys_part(plan, space, keys_inst,
-                              style_for("piano", None), rng)
+    keys_style = style_for("piano", None)
+    plan.decide("style", "the keys", keys_style.name, keys_style.note)
+    keys = partsmod.keys_part(plan, space, keys_inst, keys_style, rng)
     keys.notes = physics.apply(keys.notes, keys_inst, plan.bpm)
-    keys.notes = _avoid(keys.notes, space, keys_inst, band=plan.bands["keys"])
+    keys.notes = _avoid(keys.notes, space, keys_inst, band=plan.bands["keys"],
+                        plan=plan, part="keys")
     keys.notes = physics.apply(keys.notes, keys_inst, plan.bpm)
     keys.notes = _avoid(keys.notes, space, keys_inst, allow_move=False,
-                        band=plan.bands["keys"])
+                        band=plan.bands["keys"], plan=plan, part="keys")
     space.add("keys", keys.notes)
 
-    drums = partsmod.drums_part(plan, style_for("drum-kit", None))
-    plan.decisions.extend(bass_log)
+    drums_style = style_for("drum-kit", None)
+    plan.decide("style", "the drums", drums_style.name, drums_style.note)
+    drums = partsmod.drums_part(plan, drums_style)
+    plan.add_notes(bass_log)
 
     if chooser.model is not None:
         if chooser.model.calls:
