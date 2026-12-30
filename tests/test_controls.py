@@ -70,6 +70,15 @@ class Loading(unittest.TestCase):
         self.assertEqual(profile.name, "mine")
         self.assertEqual(profile.map["accent"][0]["cc"], 11)
 
+    def test_a_directory_that_ends_in_json_is_a_sentence_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "mine.json")
+            os.mkdir(path)
+            with self.assertRaises(OSError) as caught:
+                controls.load(path)
+        self.assertIn("no control profile at", str(caught.exception))
+        self.assertIn("mine.json", str(caught.exception))
+
     def test_a_cc_outside_seven_bits_is_refused_with_a_sentence(self):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "bad.json")

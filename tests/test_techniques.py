@@ -53,6 +53,22 @@ class Techniques(unittest.TestCase):
         bare = [Note(pitch=60, start=0.0, dur=0.5), Note(pitch=62, start=0.25, dur=0.5)]
         self.assertEqual(kinds(bare), [])
 
+    def test_a_note_on_another_string_does_not_hide_the_slide(self):
+        # the finger is still on the first string while the other one plays a
+        # note; the slide happens anyway, so the pair has to be found across it
+        run = [note(45, 0.0, 1.0, string=0, fret=9),
+               note(52, 0.5, 0.25, string=1, fret=7),
+               note(43, 0.75, 1.0, string=0, fret=7)]
+        self.assertIn(("slide", 0.75), kinds(run))
+
+    def test_a_step_after_a_long_pause_on_that_string_is_not_a_hammer(self):
+        # the finger left that string long ago, so the two notes are two notes
+        # and not one move, however close their frets are
+        run = [note(45, 0.0, 0.25, string=0, fret=5),
+               note(52, 1.0, 0.25, string=1, fret=7),
+               note(47, 4.0, 0.5, string=0, fret=7)]
+        self.assertEqual([(k, round(t, 3)) for k, t in kinds(run)], [])
+
     def test_an_annotation_says_where_it_came_from(self):
         pair = [note(45, 0.0, 1.0, string=0, fret=9), note(43, 0.75, 1.0, string=0, fret=7)]
         slide = next(t for t in techniques.annotate(pair, BPM) if t.kind == "slide")
