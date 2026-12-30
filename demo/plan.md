@@ -68,6 +68,7 @@ Every decision the arranger made, with the reason the rule that made it had. `ru
 | the bass | driving | root and fifth under the kick | rules |
 | the guitar | heavy | power chords only, on the beat | rules |
 | the keys | comp | block chords | rules |
+| the keys, bar 1 | 4 notes folded into one hand | the voicing the voices wanted was wider than a hand span, so its top note came down an octave | rules |
 | the drums | rock | kick, snare, eighth hats | rules |
 | the drums | gm | General MIDI percussion, the map every drum machine is described against | rules |
 | the kick, bar 5 | answer in the gap at beat 18.5 | the kick follows the bass line, not the bar grid | rules |
