@@ -154,6 +154,23 @@ a musician can audit it.
 | string section | 48-91 | 5 | re-bowing a ringing note, or playing with no gap to change bow | Orchestral Strings |
 | brass section | 45-84 | 4 | a phrase without breathing, or re-hitting a ringing note | Orchestral Brass |
 
+## The string section
+
+The strings are not one pad. Asked for the string section on the harmony role,
+`humppa/section.py` writes three players instead of a chord: a cello underneath,
+a viola under the sung line and a violin over it, each on its own neck and each
+with its own bow, so a voice can hold a note for a bar while the cello moves to
+the fifth and no voice re-bows a string that is still ringing. The section
+reaches the cello's C2, which is lower than the pad it replaces: that is the
+section's own register band, and the instrument's entry in the table above is
+still the pad's.
+
+The three of them stay three semitones clear of the sung line, and the violin
+does not come in until the arrangement lifts. The section's dynamic grows across
+the quiet bars to arrive at that lift: a plain MIDI note cannot crescendo inside
+itself, so the swell is written bow by bow. The plan sheet says when the violin
+entered, how far the section swelled, and what the cello did under it.
+
 The physics is data in `humppa/instruments.py` and enforcement in
 `humppa/physics.py`: `apply` fixes a part, `check` verifies a finished one from
 scratch. Fretboard instruments get a second check, the hand model below.

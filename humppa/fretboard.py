@@ -311,3 +311,9 @@ DOUBLE_BASS = Fretboard((28, 33, 38, 43), ("E", "A", "D", "G"), "double bass",
                         12, 5)
 CELLO = Fretboard((36, 43, 50, 57), ("C", "G", "D", "A"), "cello",
                   16, 3, shift_rate=14.0)
+# the section's upper two are the same bowed machinery on their own necks: the
+# viola a fifth above the cello's top string, the violin a fourth above that.
+VIOLA = Fretboard((48, 55, 62, 69), ("C", "G", "D", "A"), "viola",
+                  16, 3, shift_rate=14.0)
+VIOLIN = Fretboard((55, 62, 69, 76), ("G", "D", "A", "E"), "violin",
+                   16, 3, shift_rate=14.0)

@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from .fretboard import BASS, BASS5, CELLO, DOUBLE_BASS, GUITAR, Fretboard
+from .fretboard import VIOLA as VIOLA_BOARD
+from .fretboard import VIOLIN as VIOLIN_BOARD
 
 
 @dataclass(frozen=True)
@@ -113,6 +115,26 @@ INSTRUMENTS = {
         "brass", "brass section", "melody", 45, 84, 4, 61, "brass",
         "Orchestral Brass or Brass Ensemble", min_dur=0.5, min_gap=0.25,
         retrigger=False, span=19, velocity=(70, 110)),
+}
+
+# The section is three players, not one patch: the cello that is already an
+# instrument, and the violin and the viola on the same bowed machinery. They are
+# not in INSTRUMENTS because a section is what you ask for; these are the voices
+# it is written from, each with its own bow, its own neck and its own register.
+VIOLIN = Instrument(
+    "violin", "violin", "melody", 55, 91, 1, 40, "bowed",
+    "Violin (Orchestral Strings)", VIOLIN_BOARD, mono=True, min_dur=0.4,
+    min_gap=0.08, retrigger=False, span=15, velocity=(55, 100))
+VIOLA = Instrument(
+    "viola", "viola", "harmony", 48, 84, 1, 41, "bowed",
+    "Viola (Orchestral Strings)", VIOLA_BOARD, mono=True, min_dur=0.4,
+    min_gap=0.08, retrigger=False, span=15, velocity=(55, 95))
+SECTION = {
+    # the cello's own entry is a soloist: one loud voice. In a section it is the
+    # bottom line, so it swells with the others instead of sitting at its floor.
+    "cello": replace(INSTRUMENTS["cello"], velocity=(55, 100)),
+    "viola": VIOLA,
+    "violin": VIOLIN,
 }
 
 ORDER = ["electric-guitar", "acoustic-guitar", "electric-bass", "five-string-bass",
