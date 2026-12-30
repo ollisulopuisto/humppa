@@ -72,6 +72,23 @@ class TheAnswer(unittest.TestCase):
         arranged = self.band(sung_line(), bars=4)
         self.assertNotIn("lead", arranged.parts)
 
+    def test_a_sung_line_that_rests_gets_no_answer(self):
+        """A tune with a rest in it is still a tune: the counter is for basslines.
+
+        The demo line never rests for a whole beat, so the register gate went
+        untested until a line that does rest, and sits in the sung register,
+        was played through the same code.
+        """
+        line = []
+        for bar in range(8):
+            start = bar * 4.0
+            for beat, pitch in ((0.0, 64), (1.0, 67), (2.0, 72)):
+                line.append(fb.Note(pitch=pitch, start=start + beat,
+                                    dur=0.5, velocity=96))
+        arranged = bandmod.arrange_band(line, 96.0, 4.0, 8, humanise=0.0)
+        self.assertEqual(arranged.notes("lead"), [])
+        self.assertNotIn("lead", arranged.plan.bands)
+
     def test_every_answer_lands_where_the_line_is_silent(self):
         """Call and answer: the counter speaks when the bass has stopped."""
         arranged = self.band()
