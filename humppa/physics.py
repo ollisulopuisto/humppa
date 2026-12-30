@@ -34,11 +34,17 @@ def into_range(pitch: int, lo: int, hi: int) -> int:
     from where it fits. Moving it keeps the music and loses nothing, which is
     what a player does without thinking about it.
     """
-    while pitch > hi:
-        pitch -= 12
-    while pitch < lo:
-        pitch += 12
-    return pitch
+    for _ in range(8):
+        if pitch < lo:
+            pitch += 12
+        elif pitch > hi:
+            pitch -= 12
+        else:
+            return pitch
+    # a range narrower than an octave cannot be reached by octaves at all; the
+    # nearest edge is the honest answer, and the loop above is bounded so this
+    # is reached rather than hung on
+    return max(lo, min(hi, pitch))
 
 
 def _fold(pitches: list[int], span: int) -> list[int]:

@@ -55,6 +55,17 @@ class Reshape(unittest.TestCase):
         shaped = physics.apply(notes(70), bass, BPM)
         self.assertEqual(shaped[0].source, "code")
 
+    def test_a_range_narrower_than_an_octave_does_not_spin_forever(self):
+        # every instrument here is wider than an octave, so this is a trap for
+        # later rather than a bug now: an octave loop cannot reach a range
+        # narrower than twelve semitones
+        from humppa import physics as ph
+        self.assertEqual(ph.into_range(70, 60, 64), 64)
+        # an octave up from 50 is 62, which fits: the octave is the answer when
+        # it can be, and the edge is the answer when it cannot
+        self.assertEqual(ph.into_range(50, 60, 64), 62)
+        self.assertEqual(ph.into_range(62, 60, 64), 62)
+
     def test_every_note_of_a_chord_is_brought_into_range(self):
         piano = instruments.INSTRUMENTS["piano"]
         shaped = physics.apply(notes(10, 12), piano, BPM)
