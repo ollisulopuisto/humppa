@@ -7,7 +7,7 @@ import json
 from . import arrange
 from . import band as bandmod
 from . import fretboard as fb
-from .instruments import ORDER, ROLES, instrument_for
+from .instruments import ORDER, ROLES, instrument_for, registration
 from .live_osc import Live
 from .osc import OscError
 
@@ -31,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--list", action="store_true", help="show what Live has")
     parser.add_argument("--role", choices=[*list(ROLES), "band"], default="harmony",
                         help="one role, or band for the whole band at once")
+    parser.add_argument("--registration", default=None,
+                        help="which drawbar set the organ is pulled out to: "
+                             "full (default) or jazz")
     parser.add_argument("--instrument", default=None,
                         help="one of: " + ", ".join(ORDER))
     parser.add_argument("--from-track", type=int, default=None,
@@ -99,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
                                song_scale)
 
         instrument = instrument_for(args.role, args.instrument)
+        if args.registration:
+            instrument = registration(instrument, args.registration)
         plan, part, problems, findings, used_style = arrange.arrange_for_role(
             line, song["tempo"], bar_len, bars, args.role, instrument,
             existing=notes, seed=args.seed, style=args.style,
