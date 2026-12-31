@@ -160,5 +160,9 @@ notes and walked the whole line to find them, so both grew with bars times
 notes. At 256 bars that walk was about a fifth of the time the arranger spent.
 **Action:** file the line by bar once, with the bar test unchanged
 (`start - 1e-6 <= note.start < start + bar_len - 1e-6`), and let both passes
-read the filed list. Bench, median of 5: band at 256 bars 394.5 ms -> 322.5 ms,
-one role at 256 bars 45.1 ms -> 34.4 ms; 64 and 16 bars improve with it.
+read the filed list. The second-chord pass keeps its own window: it still looks
+only at the second half of the bar, filtering the filed list, because a note a
+step over the new root stops the preparation only where the preparation sounds.
+Bench, median of 5: band at 256 bars 394.5 ms -> 313.1 ms, one role at 256 bars
+45.1 ms -> 32.3 ms; 64 and 16 bars improve with it. Sixty seeded random lines
+arrange identically to the code before the change.

@@ -75,7 +75,8 @@ def add_second_chords(plan: Plan, line) -> None:
         chord, why = got
         # the chord has to serve the melody that is actually playing there: a
         # preparation that fights the line is not an arrival, it is a mistake
-        half = by_bar[bar]
+        start = bar * plan.bar_len + plan.bar_len / 2
+        half = [n for n in by_bar[bar] if n.start >= start - 1e-6]
         if any((note.pitch - chord.root) % 12 in (1, 2) for note in half):
             # a melody note a step over the new root sits in the same register
             # as the root the bass is about to play: the ear hears a fight, not
