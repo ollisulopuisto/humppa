@@ -187,6 +187,30 @@ class Launch(unittest.TestCase):
                                  "written": [{"track": 2, "slot": 3}], "clashes": []})
         self.assertTrue(any("strut" in str(line) and "slot 3" in str(line) for line in out), out)
 
+    def test_the_everything_panel_says_it_in_words_too(self):
+        """humppa answers in json; a person reads the log."""
+        for answer, word in (({"ok": True, "role": "band", "take": "strut", "parts": [],
+                               "written": [{"track": 2, "slot": 3}], "clashes": []}, "strut"),
+                             ({"ok": False, "error": "no MIDI notes to read"}, "no MIDI notes")):
+            code = "null" if answer["ok"] else "new Error('exit 1')"
+            out = node(
+                "const cp = require('child_process');"
+                "cp.execFile = (program, args, options, done) =>"
+                f" (args[0] === '-c' ? done(null, '', '') : done({code}, "
+                f"{json.dumps(json.dumps(answer))}, ''));"
+                "const max = require('max-api'); require('./device/everything.js');"
+                "max.handlers.write();"
+                "process.stdout.write(JSON.stringify(max.out)); process.exit(0);")
+            top = [line[1] for line in out if line[0] == "status"][-1]
+            self.assertIn(word, top)
+            self.assertNotIn("{", top)
+
+    def test_a_tool_that_fails_in_plain_words_still_says_failed(self):
+        said = node("const p = require('./device/panel.js'); process.stdout.write(JSON.stringify(["
+                    "p.reply('no such preset', new Error('exit 1')),"
+                    "p.reply('', new Error('timed out')), p.reply('wrote 8 chords', null)]));")
+        self.assertEqual(said, ["failed: no such preset", "failed: timed out", "wrote 8 chords"])
+
     def test_an_untouched_instrument_menu_shows_what_it_does(self):
         items = [item for item in boxes(make_device.patcher)["obj-inst"]["items"] if item != ","]
         self.assertEqual(items[0], "auto")

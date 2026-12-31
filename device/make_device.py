@@ -130,6 +130,21 @@ def steps_and_log(boxes: list, lines: list, steps: tuple[str, ...],
         lines.append(_line(f"obj-set{suffix}", f"obj-status{suffix}"))
 
 
+def launch_switch(boxes: list, lines: list, at: tuple[float, float], size: float) -> None:
+    """Play what a press writes as soon as it is written. Off until asked for."""
+    x, y = at
+    boxes.extend([
+        _box("obj-launch", "toggle", [700.0, 220.0, 20.0, 20.0], [x, y, size, size],
+             parameter_enable=0, numoutlets=1, outlettype=["int"], varname="obj-launch"),
+        _box("obj-launch-label", "comment", [724.0, 220.0, 60.0, 16.0],
+             [x + size + 4.0, y + (size - 16.0) / 2, 54.0, 16.0], text="launch",
+             varname="obj-launch-label"),
+        _box("obj-pre-launch", "newobj", [790.0, 220.0, 100.0, 18.0], text="prepend launch"),
+    ])
+    lines.append(_line("obj-launch", "obj-pre-launch"))
+    lines.append(_line("obj-pre-launch", "obj-node"))
+
+
 def target_name(boxes: list, lines: list, outlet: int, rect: list) -> None:
     """What the set calls the track the target number points at."""
     boxes.append(_box("obj-target-name", "comment", [700.0, 170.0, 200.0, 16.0], rect,
@@ -158,7 +173,7 @@ def patcher() -> dict:
              text="instrument"),
         _box("obj-inst", "umenu", [100.0, 90.0, 160.0, 20.0], [86.0, 80.0, 200.0, 20.0],
              parameter_enable=0, numoutlets=3, outlettype=["int", "", ""],
-             items=["electric-guitar", "acoustic-guitar", "electric-bass",
+             items=["auto", "electric-guitar", "acoustic-guitar", "electric-bass",
                     "drum-kit", "percussion", "piano", "electric-piano",
                     "organ", "strings", "brass"]),
         _box("obj-style-label", "comment", [10.0, 118.0, 60.0, 16.0], [8.0, 108.0, 74.0, 16.0],
@@ -279,6 +294,7 @@ def patcher() -> dict:
     ]
     steps_and_log(boxes, lines, STEPS, (644.0, 6.0), (302.0, 112.0, 604.0),
                   "waiting for Live")
+    launch_switch(boxes, lines, (826.0, 56.0), 24.0)
     target_name(boxes, lines, 4, [452.0, 30.0, 176.0, 16.0])
     engine_watch(boxes, lines, [10.0, 320.0])
     return {"patcher": {
@@ -474,6 +490,7 @@ def everything_patcher() -> dict:
     ])
     steps_and_log(boxes, lines, EVERYTHING_STEPS, (588.0, 68.0), (180.0, 120.0, 690.0),
                   "ready")
+    launch_switch(boxes, lines, (8.0, 150.0), 18.0)
     target_name(boxes, lines, 3, [156.0, 70.0, 132.0, 16.0])
     engine_watch(boxes, lines, [10.0, y + 110.0])
     return {"patcher": {

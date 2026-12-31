@@ -12,7 +12,8 @@ const say = panel.log((...args) => maxAPI.outlet(...args));
 
 // 'band' arranges every part in one press; the rest write one part each.
 const ROLES = ['band', 'bass', 'rhythm', 'harmony', 'melody', 'drums'];
-const INSTRUMENTS = ['electric-guitar', 'acoustic-guitar', 'electric-bass',
+// Like the styles, the menu opens on auto: the role brings its own instrument.
+const INSTRUMENTS = ['auto', 'electric-guitar', 'acoustic-guitar', 'electric-bass',
     'drum-kit', 'percussion', 'piano', 'electric-piano', 'organ',
     'strings', 'brass'];
 // The menu in make_device.py sends the index of the item, so this list is the
@@ -41,6 +42,7 @@ const settings = {
     feel: 'flat',
     target: 2,
     slot: 1,
+    launch: false,
 };
 
 function unquote(value) {
@@ -166,17 +168,6 @@ function refresh() {
     });
 }
 
-function bandLine(data) {
-    // one press, every part: say what landed where, in one line
-    const parts = (data.parts || []).map((p) => `${p.role} ${p.notes}`);
-    const landed = (data.written || []).map((w) => w.track);
-    const last = landed.length > 1 ? `-${landed[landed.length - 1]}` : '';
-    const where = landed.length ? ` -> tracks ${landed[0]}${last}` : '';
-    const clashes = (data.clashes || []).length;
-    const verdict = clashes ? `${clashes} clashes` : 'nothing clashes';
-    return `band: ${parts.join(', ')}${where}, ${verdict}`;
-}
-
 function write() {
     const args = ['-m', 'humppa', 'live',
         '--role', settings.role,
@@ -191,22 +182,9 @@ function write() {
         if (settings.style) args.push('--style', settings.style);
     }
     if (settings.feel) args.push('--feel', settings.feel);
+    if (settings.launch) args.push('--fire');
     say(`writing ${settings.role} ...`);
-    run(args, (data) => {
-        if (!data.ok) {
-            say(`failed: ${data.error || 'unknown'}`);
-            return;
-        }
-        if (data.role === 'band') {
-            say(bandLine(data));
-            return;
-        }
-        const line = `${data.role}: ${data.notes} notes, `
-            + `${data.problems.length} fingering, ${data.clashes.length} clashes`;
-        say(data.written
-            ? `${line} -> track ${data.written.track} slot ${data.written.slot}`
-            : line);
-    });
+    run(args, (data) => say(panel.outcome(data)));
 }
 
 // What to do next, said in the panel: the first thing that would stop a press.
@@ -231,6 +209,7 @@ function load() {
 maxAPI.addHandler('load', load);
 maxAPI.addHandler('refresh', refresh);
 maxAPI.addHandler('write', write);
+maxAPI.addHandler('launch', (v) => { settings.launch = Number(v) === 1; });
 // the menu sends its text, "3 Keys": the track number is what it starts with
 maxAPI.addHandler('source', (v) => {
     settings.source = parseInt(v, 10) || settings.source;
@@ -242,7 +221,8 @@ maxAPI.addHandler('target', (v) => {
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || settings.slot; });
 maxAPI.addHandler('role', (v) => { settings.role = pick(v, ROLES, settings.role); });
 maxAPI.addHandler('instrument', (v) => {
-    settings.instrument = pick(v, INSTRUMENTS, settings.instrument);
+    const name = pick(v, INSTRUMENTS, 'auto');
+    settings.instrument = name === 'auto' ? '' : name;
 });
 function styleName(value) {
     const name = pick(value, STYLES, 'auto');

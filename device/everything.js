@@ -24,7 +24,7 @@ const TOOLS = ['humppa: band', 'humppa: strings', 'humppa: organ',
 
 // The fields each tool's command reads. The panel shows these and hides the
 // rest, and a value left behind in a hidden field cannot stop a press.
-const HUMPPA = ['source', 'target', 'slot', 'humppa', 'python'];
+const HUMPPA = ['source', 'target', 'slot', 'launch', 'humppa', 'python'];
 const CHORDS = ['target', 'slot', 'key', 'scale', 'progression', 'ableton', 'uv'];
 const USES = {
     'humppa: band': HUMPPA,
@@ -50,6 +50,7 @@ const settings = {
     source: 1,
     target: 2,
     slot: 1,
+    launch: false,
     key: '',
     scale: '',
     progression: '',
@@ -111,6 +112,7 @@ function humppaArgs(tool, chosen) {
         '--from-track', String(chosen.source),
         '--to-track', String(chosen.target),
         '--slot', String(chosen.slot), '--next-slot', '--json'];
+    if (chosen.launch) args.push('--fire');
     if (tool === 'humppa: strings') args.push('--instrument', 'strings');
     if (tool === 'humppa: organ') args.push('--instrument', 'organ');
     return args;
@@ -249,10 +251,8 @@ function run(command, done) {
             { cwd: command.cwd, timeout: 300000, maxBuffer: 4 * 1024 * 1024 },
             (error, stdout, stderr) => {
                 const text = String(stdout || '').trim() || String(stderr || '').trim();
-                const last = text ? text.split('\n').slice(-3).join(' ') : '';
                 if (done) done(error, text);
-                else if (error) say(`${command.tool} failed: ${last || error.message}`);
-                else say(`${command.tool}: ${last}`);
+                else say(`${command.tool}: ${panel.reply(text, error)}`);
                 finish();
             });
     });
@@ -296,6 +296,7 @@ maxAPI.addHandler('uv', (v) => {
     resolvedUv = null;
 });
 maxAPI.addHandler('write', write);
+maxAPI.addHandler('launch', (v) => { settings.launch = Number(v) === 1; });
 // What to do next, said in the panel rather than in a manual: the first thing
 // that would stop a press, and when nothing would, what the press will do.
 function nextStep(tool) {
