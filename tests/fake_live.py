@@ -52,6 +52,11 @@ class FakeLive:
         # this, so the race is a case rather than an accident.
         self.note_delay = 0.0
         self._delayed = False
+        # AbletonOSC looks at its socket once per 100 ms tick and answers all it
+        # finds there. A test about round trips sets this and counts `ticks`.
+        self.tick = 0.0
+        self.ticks = 0
+        self._tick_ends = 0.0
         self._running = True
         self._thread = threading.Thread(target=self._serve)
         self._thread.daemon = True
@@ -73,6 +78,11 @@ class FakeLive:
                 continue
             except OSError:
                 break
+            if self.tick and time.monotonic() >= self._tick_ends:
+                # the first packet since the last tick waits for the next one
+                self.ticks += 1
+                time.sleep(self.tick)
+                self._tick_ends = time.monotonic() + 0.005
             try:
                 message, args = osc.decode(data)
             except Exception:      # noqa: S112  a packet that does not decode
