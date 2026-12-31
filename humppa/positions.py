@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .fretboard import Candidate, Fretboard, HandState, Note
+from .fretboard import Candidate, Fretboard, HandState
 
 DROP_COST = 40.0        # cheaper to leave a note out than to play it impossible
 
@@ -80,15 +80,3 @@ def plan(events: list[tuple[float, float, int]], board: Fretboard, bpm: float,
 
     _, path = min(states.values(), key=lambda item: item[0])
     return path
-
-
-def to_notes(events: list[tuple[float, float, int, int, str]], placements: list[Candidate | None],
-             role_of: list[str] | None = None) -> list[Note]:
-    """Turn planned placements back into notes, keeping each event's duration."""
-    notes: list[Note] = []
-    for index, placement in enumerate(placements):
-        if placement is None:
-            continue
-        start, dur, _pitch, velocity, role = events[index]
-        notes.append(placement.note(start, dur, role=role, velocity=velocity))
-    return notes

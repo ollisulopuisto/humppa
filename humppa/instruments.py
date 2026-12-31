@@ -139,6 +139,7 @@ SECTION = {
     "violin": VIOLIN,
 }
 
+
 @dataclass(frozen=True)
 class Registration:
     """A drawbar set: what the same chord sounds like pulled out differently.
@@ -173,6 +174,8 @@ def registration(instrument: Instrument, name: str) -> Instrument:
         raise ValueError(f"no registration called {name!r}: there is "
                          f"{', '.join(REGISTRATIONS)}")
     return replace(instrument, registration=name)
+
+
 ORDER = ["electric-guitar", "acoustic-guitar", "electric-bass", "five-string-bass",
          "double-bass", "cello", "drum-kit",
          "percussion", "piano", "electric-piano", "organ", "strings", "brass"]

@@ -176,16 +176,6 @@ def menu(pitches: Iterable[int], state: HandState, gap_beats: float, bpm: float,
             for i, c in enumerate(ranked)]
 
 
-def state_at(notes: list[Note], t: float) -> HandState:
-    """Where the hand is at beat t, given the notes already committed."""
-    earlier = sorted((n for n in notes if n.start <= t), key=lambda n: n.start)
-    if not earlier:
-        return HandState(position=5)
-    last = earlier[-1]
-    held = tuple(n for n in earlier if n.start < t < n.end)
-    return HandState(position=last.position, held=held)
-
-
 def validate(notes: list[Note], bpm: float) -> list[str]:
     """Check the finished line from scratch, sharing nothing with the generator."""
     problems: list[str] = []

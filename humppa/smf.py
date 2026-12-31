@@ -38,14 +38,6 @@ class MidiFile:
     tracks: list[Track] = field(default_factory=list)
     markers: list[tuple[float, str]] = field(default_factory=list)
 
-    @property
-    def length_beats(self) -> float:
-        end = 0.0
-        for t in self.tracks:
-            for n in t.notes:
-                end = max(end, n.start + n.dur)
-        return end
-
 
 def _varint(value: int) -> bytes:
     value = max(value, 0)

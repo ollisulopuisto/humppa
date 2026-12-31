@@ -293,17 +293,6 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
     return plan, bundle, parts_out, line
 
 
-def check_keys(plan: Plan, notes: list[fb.Note]) -> list[str]:
-    problems = [f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the keys band"
-                for n in notes if not plan.in_band("keys", n.pitch)]
-    moments = sorted({round(n.start, 3) for n in notes})
-    for moment in moments:
-        stack = [n for n in notes if n.start <= moment < n.end]
-        if len(stack) > 4:
-            problems.append(f"beat {moment:g}: {len(stack)} keys notes at once")
-    return problems
-
-
 def to_track(part, name: str, profile=None, bpm: float = 120.0) -> smf.Track:
     track = smf.Track(name=name, channel=part.channel, program=part.program,
                       drum=part.drum)
