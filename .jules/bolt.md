@@ -146,6 +146,16 @@ roll are byte-identical.
   calls are a correctness trap for no gain, because a real session presses
   different buttons. Rejected.
 
+## 2026-12-31 - positions.plan path copying: quadratic on paper, too small to matter
+
+**Learning:** replacing the per-candidate path copy with back-pointers changed
+nothing in the output (3000 random phrases) but only took `plan` from 18.2 to
+17.1 ms at 256 bars, about 0.2% of the band. List copies are C-fast. Rejected.
+The other growing walks seen at 1024 bars (`parts._follow_the_bass`,
+`Plan.section_of`) are a few percent there and less at real sizes.
+
+**Action:** do not revisit these unless real sets get past about 1000 bars.
+
 ## Where the time goes now
 
 Whole band at 256 bars: `parts.bass_part` 23%, `physics.apply` 17%, `_avoid`
