@@ -97,6 +97,22 @@ class LiveRoundTrip(unittest.TestCase):
                     for i, prefix in enumerate(expected))
         ), [t["name"] for t in self.live.tracks])
 
+    def test_next_slot_picks_first_empty_slot(self):
+        self.live.tracks[1]["clips"][0] = {"notes": [], "length": 4.0, "name": "old"}
+        code, text = run(["--role", "bass", "--from-track", "1", "--to-track", "2",
+                          "--slot", "1", "--next-slot"])
+        self.assertEqual(code, 0, text)
+        self.assertIn("slot 2", text)
+        self.assertTrue(wait_for_notes(self.live, 1, 1, at_least=9))
+        for name in ("T3", "T4", "T5"):
+            self.live.add_track(name)
+        self.live.tracks[3]["clips"][1] = {"notes": [], "length": 4.0, "name": "old"}
+        code, text = run(["--role", "band", "--from-track", "1", "--to-track", "2",
+                          "--slot", "1", "--next-slot"])
+        self.assertEqual(code, 0, text)
+        self.assertTrue(wait_for(lambda: all(2 in self.live.tracks[i]["clips"]
+                                             for i in range(1, 5))))
+
     def test_refuses_an_occupied_slot(self):
         code, text = run(["--role", "harmony", "--from-track", "1", "--to-track", "1"])
         self.assertEqual(code, 1)

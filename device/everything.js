@@ -94,7 +94,7 @@ function commandFor(chosen) {
         const args = ['-m', 'humppa', 'live', '--role', role,
             '--from-track', String(chosen.source),
             '--to-track', String(chosen.target),
-            '--slot', String(chosen.slot), '--json'];
+            '--slot', String(chosen.slot), '--next-slot', '--json'];
         if (tool === 'humppa: strings') args.push('--instrument', 'strings');
         if (tool === 'humppa: organ') args.push('--instrument', 'organ');
         return { program: chosen.python, args, cwd: expand(chosen.humppa), tool };

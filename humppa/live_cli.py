@@ -31,6 +31,15 @@ def _ensure_tracks(live: Live, have: int, needed: int, max_create: int = 8) -> i
     return live.num_tracks()
 
 
+def _next_free_slot(live: Live, tracks: list[int], start_slot: int) -> int:
+    """First 0-based clip slot at or after start_slot that is empty on all tracks."""
+    lists = [live.clip_names(track) for track in tracks]
+    slot = start_slot
+    while any(slot < len(names) and names[slot] for names in lists):
+        slot += 1
+    return slot
+
+
 def _print_tracks(song: dict) -> None:
     tempo = song["tempo"]
     numerator, denominator = song["signature"]
@@ -63,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", default=None, help="name for the new clip/track")
     parser.add_argument("--fire", action="store_true", help="launch the new clip")
     parser.add_argument("--overwrite", action="store_true", help="replace a clip in that slot")
+    parser.add_argument("--next-slot", action="store_true",
+                        help="advance to the first empty clip slot instead of refusing")
     parser.add_argument("--dry-run", action="store_true", help="arrange but write nothing")
     parser.add_argument("--style", default=None,
                         help="playing style, e.g. heavy, sparse, comp, pad, walking")
@@ -147,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
                        f"{len(song['tracks'])} track(s)")
             print(json.dumps({"ok": False, "error": message}) if args.json else message)
             return 1
+        if args.next_slot and not args.dry_run:
+            slot = _next_free_slot(live, [target], slot)
         names = live.clip_names(target)
         occupied = slot < len(names) and bool(names[slot])
 
@@ -200,12 +213,12 @@ def main(argv: list[str] | None = None) -> int:
             live.set_track_name(target, f"{args.role}: {instrument.name}")
         if args.fire:
             live.fire(target, slot)
-        summary["written"] = {"track": target + 1, "slot": args.slot}
+        summary["written"] = {"track": target + 1, "slot": slot + 1}
         if args.json:
             print(json.dumps(summary))
         else:
             print(f"wrote {len(part.notes)} notes into track {target + 1}, "
-                  f"slot {args.slot}")
+                  f"slot {slot + 1}")
         return 0
     except OscError as exc:
         if args.json:
@@ -261,6 +274,8 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
         message = f"invalid slot {args.slot}: clip slots start at 1"
         print(json.dumps({"ok": False, "error": message}) if args.json else message)
         return 1
+    if args.next_slot and not args.dry_run:
+        slot = _next_free_slot(live, targets, slot)
     taken = []
     for track in targets:
         names = live.clip_names(track)
@@ -287,7 +302,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
             live.fire(track, slot)
         written.append({"role": role, "instrument": item.instrument.name,
                         "notes": len(item.part.notes), "track": track + 1,
-                        "slot": args.slot})
+                        "slot": slot + 1})
 
     summary = {"ok": True, "role": "band", "source": {"index": source.index + 1,
                "name": source.name, "notes": len(notes)}, "bars": bars,

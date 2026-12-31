@@ -166,6 +166,7 @@ function write() {
         '--from-track', String(settings.source),
         '--to-track', String(settings.target),
         '--slot', String(settings.slot),
+        '--next-slot',
         '--json'];
     // a band has its own instruments and styles, so the fields do not apply
     if (settings.role !== 'band') {

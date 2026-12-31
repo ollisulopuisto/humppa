@@ -1038,6 +1038,42 @@
 			},
 			{
 				"box": {
+					"id": "obj-defer",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						10.0,
+						290.0,
+						60.0,
+						18.0
+					],
+					"text": "deferlow"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-start",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						76.0,
+						290.0,
+						74.0,
+						18.0
+					],
+					"text": "script start"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-midiin",
 					"maxclass": "newobj",
 					"numinlets": 1,
@@ -1223,6 +1259,42 @@
 					],
 					"destination": [
 						"obj-pre-load",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-this",
+						0
+					],
+					"destination": [
+						"obj-defer",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-defer",
+						0
+					],
+					"destination": [
+						"obj-start",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-start",
+						0
+					],
+					"destination": [
+						"obj-node",
 						0
 					]
 				}
