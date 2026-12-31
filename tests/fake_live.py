@@ -6,6 +6,8 @@ import time
 
 from humppa import osc
 
+MAX_DATAGRAM = 9216
+
 
 def free_udp_port() -> int:
     """A port nothing is listening on, for tests that do not need a fixed one."""
@@ -90,7 +92,10 @@ class FakeLive:
                 continue
             reply = self._handle(message, list(args))
             if reply is not None:
-                self._socket.sendto(osc.encode(message, *reply), address)
+                packet = osc.encode(message, *reply)
+                # macOS will not send a longer datagram, so Live's answer is lost
+                if len(packet) <= MAX_DATAGRAM:
+                    self._socket.sendto(packet, address)
             # the tick lasts for as long as there is something already waiting
             try:
                 draining = bool(select.select([self._socket], [], [], 0)[0])
@@ -131,18 +136,25 @@ class FakeLive:
             return [args[0]] + [track["clips"][slot].get("name", "")
                                 if slot in track["clips"] else None
                                 for slot in range(self.scenes)]
-        if message == "/live/clip/get/is_midi_clip":
-            clip = self.tracks[args[0]]["clips"][args[1]]
-            return [args[0], args[1], not clip.get("audio", False)]
         if message == "/live/clip/get/notes":
             track = self.tracks[args[0]]
             clip = track["clips"].get(args[1], {"notes": []})
             if clip.get("audio"):
                 return None       # Live raises on an audio clip, so nothing answers
+            _, _, since, span = args[2:] or (0, 127, -8192, 16384)
             flat = []
             for pitch, start, dur, velocity in clip["notes"]:
+                if not since <= start < since + span:
+                    continue
                 flat.extend([pitch, start, dur, velocity, 0])
             return [args[0], args[1], *flat]
+        if message == "/live/track/get/has_midi_input":
+            clips = self.tracks[args[0]]["clips"].values()
+            return [args[0], not any(clip.get("audio") for clip in clips)]
+        if message == "/live/track/get/clips/length":
+            clips = self.tracks[args[0]]["clips"]
+            return [args[0]] + [clips[slot].get("length", 4.0) if slot in clips else None
+                                for slot in range(self.scenes)]
         if message == "/live/clip/get/length":
             track = self.tracks[args[0]]
             return [args[0], args[1], track["clips"].get(args[1], {}).get("length", 4.0)]

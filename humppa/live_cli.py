@@ -66,6 +66,11 @@ def _taken(names: list[str | None], slot: int) -> bool:
     return slot < len(names) and names[slot] is not None
 
 
+def _slots(song: dict, track: int) -> list[str | None]:
+    """The track's slots as the set was read; a track added since has none taken."""
+    return song["tracks"][track].slots if track < len(song["tracks"]) else []
+
+
 def _next_free_slot(lists: list[list[str | None]], start_slot: int) -> int:
     """First 0-based clip slot at or after start_slot that is empty on all tracks."""
     slot = start_slot
@@ -136,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         song = live.describe()
         if args.list:
+            live.read_notes([clip for track in song["tracks"] for clip in track.clips])
             if args.json:
                 print(json.dumps(_jsonable(song)))
             else:
@@ -148,7 +154,9 @@ def main(argv: list[str] | None = None) -> int:
             if not 0 <= index < len(song["tracks"]):
                 return _refuse(args, f"no track {args.from_track}")
             source = song["tracks"][index]
+            live.read_notes(source.clips)
         else:
+            live.read_notes([clip for track in song["tracks"] for clip in track.clips])
             source = next((t for t in song["tracks"] if any(c["notes"] for c in t.clips)), None)
         if source is None or not any(c["notes"] for c in source.clips):
             return _refuse(args, "no MIDI notes to read; put a clip on a track first")
@@ -164,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         notes, length = clip["notes"], clip["length"]
         line = arrange.melody_of(notes)
 
-        reading = live.scale()
+        reading = song["scale"]
         song_scale = reading.scale
         # a bar is as wide as the set says, in quarter-note beats, the same way
         # the file path reads a signature: 6/8 is three, 7/8 is three and a half
@@ -207,8 +215,7 @@ def main(argv: list[str] | None = None) -> int:
             message = (f"no target track {target + 1}; the set has "
                        f"{len(song['tracks'])} track(s)")
             return _refuse(args, message)
-        # a track a dry run would create has no clips to be in the way
-        names = [] if would_create else live.clip_names([target])[0]
+        names = _slots(song, target)
         if args.next_slot and not args.dry_run:
             slot = _next_free_slot([names], slot)
         occupied = _taken(names, slot)
@@ -326,7 +333,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
             print("dry run, nothing written")
         return 0
     slot = args.slot - 1
-    lists = live.clip_names(targets)
+    lists = [_slots(song, track) for track in targets]
     if args.next_slot and not args.dry_run:
         slot = _next_free_slot(lists, slot)
     taken = [track + 1 for track, names in zip(targets, lists, strict=True)

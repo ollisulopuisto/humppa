@@ -146,13 +146,13 @@ class TheSetSaysWhichScale(unittest.TestCase):
 
     def test_a_dorian_set_is_read_as_dorian(self):
         self.live.root_note, self.live.scale_name = 2, "Dorian"
-        reading = self.client().scale()
+        reading = self.client().describe()["scale"]
         self.assertEqual(reading.scale.pcs, (2, 4, 5, 7, 9, 11, 0))
         self.assertEqual(reading.name, "Dorian")
 
     def test_a_scale_humppa_does_not_know_is_said_out_loud(self):
         self.live.root_note, self.live.scale_name = 2, "Klingon"
-        reading = self.client().scale()
+        reading = self.client().describe()["scale"]
         self.assertIsNone(reading.scale)
         self.assertEqual(reading.name, "Klingon")
         self.assertIn("Klingon", reading.note())

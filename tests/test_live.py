@@ -162,14 +162,15 @@ class LiveRoundTrip(unittest.TestCase):
         real_handle = self.live._handle
 
         def with_muted(message, args):
-            if message == "/live/clip/get/notes" and args == [0, 1]:
+            if message == "/live/clip/get/notes" and args[:2] == [0, 1]:
                 return [0, 1, 60, 0.0, 1.0, 96, 1, 64, 1.0, 1.0, 96, 0]
             return real_handle(message, args)
 
         self.live._handle = with_muted
         client = Live("127.0.0.1", SEND, REPLY)
         try:
-            notes = client.describe()["tracks"][0].clips[1]["notes"]
+            clips = client.describe()["tracks"][0].clips
+            notes = client.read_notes(clips)[1]["notes"]
             self.assertEqual([n.pitch for n in notes], [64])
         finally:
             client.close()
