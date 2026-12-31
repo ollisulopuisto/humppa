@@ -83,16 +83,20 @@ def choir(previous: list[int] | None, chord: Chord, lo: int, hi: int,
     underneath, no two voices closer than a third, the whole block inside an
     octave, and every voice as near to where it was as the chord allows.
     """
+    if lead is None:
+        return _plain(previous, chord, lo, hi, voices)
     pcs = set(chord.pcs)
-    ceiling = hi if lead is None else min(hi, lead - 3)
+    # never on or above the singer, and never a second under either: a low line
+    # at the bottom of the range gets the harmony below it, or nothing at all
+    ceiling = min(hi, lead - 3)
     top = None
-    for distance in range(13):
+    for distance in range(ceiling - lo + 1):
         candidate = ceiling - distance
         if candidate >= lo and candidate % 12 in pcs:
             top = candidate
             break
     if top is None:
-        return _plain(previous, chord, lo, hi, voices)
+        return []
 
     notes = [top]
     floor = max(lo, top - 12)
@@ -111,8 +115,8 @@ def choir(previous: list[int] | None, chord: Chord, lo: int, hi: int,
             break
         notes.append(best)
     if len(notes) < voices:
-        # no room under the line: fill upwards rather than hand back a hole
-        for pitch in range(top + 3, hi + 1):
+        # no room under the line: fill upwards, but still under the singer
+        for pitch in range(top + 3, min(hi, lead - 3) + 1):
             if len(notes) >= voices:
                 break
             if pitch % 12 in pcs and all(abs(pitch - other) >= 3 for other in notes):

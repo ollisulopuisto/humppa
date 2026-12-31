@@ -53,8 +53,25 @@ class TheBlock(unittest.TestCase):
     def test_a_line_note_off_the_chord_takes_the_nearest_one_below(self):
         chord = Chord(0, "")            # C E G, and the line sings F#
         voices = voicing.choir(None, chord, LO, HI, voices=3, lead=66)
-        self.assertEqual(voices[-1], 64, "E is the nearest chord tone under F#")
-        self.assertLessEqual(voices[-1], 66 - 2)
+        # E is only a second under F#, so the stack sits on C: a third under the
+        # line is the closest a separate voice can be without crowding it
+        self.assertEqual(voices[-1], 60)
+        self.assertLessEqual(voices[-1], 66 - 3)
+
+    def test_a_low_line_is_never_sung_over(self):
+        """A lead at the bottom of the range: the harmony stays under it, or silent.
+
+        The strings go down to C3 and the brass to A2, so a low line leaves no
+        room for a third voice under it. The block must shrink or fall silent
+        rather than put a voice on the singer.
+        """
+        for lo, hi in ((48, 91), (45, 84)):
+            for lead in (49, 52, 55, 60):
+                voices = voicing.choir(None, Chord(0, ""), lo, hi, voices=3,
+                                       lead=lead)
+                self.assertTrue(all(lo <= pitch < lead for pitch in voices),
+                                f"{lo}-{hi} with a lead of {lead}: {voices} "
+                                f"reaches the singer")
 
     def test_the_voices_move_as_little_as_they_can(self):
         first = voicing.choir(None, Chord(0, ""), LO, HI, voices=3, lead=72)
