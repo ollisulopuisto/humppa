@@ -89,10 +89,11 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  seed: int = 7, swing: float = 0.0, humanise: float = 0.12,
                  drum_map=None, metre: tuple[int, int] | None = None,
                  scale=None, feel_sections: bool = False,
-                 take: int = 0) -> Band:
+                 take: int = 0, loops: bool = False) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network.
 
     `take` counts from zero and goes round: each one casts the band in other styles.
+    A band that `loops` plays its last bar into its first.
     """
     cast = TAKES[take % len(TAKES)]
     # a line, whatever the caller handed over: a clip's raw notes overlap, and a
@@ -100,6 +101,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     # one the file command reads
     line = arrange.melody_of(line)
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
+    plan.loops = loops
     rng = random.Random(seed)
     space = Space()
     space.add("line", line)

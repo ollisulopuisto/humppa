@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
             tonic=song_scale.root if song_scale else None,
             mode=song_scale.mode if song_scale else None,
             metre=(numerator, denominator), scale=song_scale,
-            feel_sections=args.feel == "sections")
+            feel_sections=args.feel == "sections", loops=True)
         if reading.note():
             plan.log(reading.note())
 
@@ -326,7 +326,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
         mode=song_scale.mode if song_scale else None,
         seed=args.seed, swing=args.swing, humanise=args.humanise,
         metre=(numerator, denominator), scale=song_scale,
-        feel_sections=args.feel == "sections", take=take)
+        feel_sections=args.feel == "sections", take=take, loops=True)
     have_tracks = len(song["tracks"])
     would_create = []
     if targets[0] > source.index and targets[-1] >= have_tracks:

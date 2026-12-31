@@ -180,7 +180,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
 
     for bar in range(plan.bars):
         chord = plan.chords[bar]
-        nxt = plan.chords[bar + 1] if bar + 1 < plan.bars else chord
+        nxt = plan.next_chord(bar)
         bar_start = bar * plan.bar_len
         loud = plan.section_of(bar).energy >= 0.7
 
@@ -266,7 +266,7 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
             end = max(end, n.end)
         previous = added[-1] if added else last_note
         chord = plan.chords[bar]
-        nxt = plan.chords[bar + 1] if bar + 1 < plan.bars else chord
+        nxt = plan.next_chord(bar)
         state = HandState(position=latest.position if latest else 5,
                           held=tuple(held))
         gap = t - end if latest is not None else t
@@ -738,8 +738,8 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
             pattern = DRUM_PATTERNS.get(style.slug, DRUM_PATTERNS["rock"])
         step = pattern["hats"][0]
         # a fill belongs on the bar that leads into the next phrase, not on the
-        # last bar of the piece, which leads nowhere
-        last_bar = section.fill and bar == section.end_bar - 1
+        # last bar of the piece, which leads nowhere unless the piece goes round
+        last_bar = (section.fill and bar == section.end_bar - 1) or plan.turns_round(bar)
 
         for i in range(int(plan.bar_len / step)):
             beat = i * step

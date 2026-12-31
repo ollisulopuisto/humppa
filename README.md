@@ -119,6 +119,10 @@ single part goes through its instrument's own styles unless `--style` names one.
 Set the first slot below the takes you have to start again from the first, or
 ask for one with `--take`.
 
+Clips loop, so a part written into Live turns round: the bass approaches the
+first chord again and the kit fills into the top, in a loop of four bars or
+more. A MIDI file still ends where it ends.
+
 One clip is the line: the one playing on the source track, or the first with
 notes if nothing is. `--from-slot` names another.
 
