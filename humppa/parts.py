@@ -562,6 +562,13 @@ def perc_part(plan: Plan, space: Space, style: Style, rng: random.Random) -> Par
 
 # ---------------------------------------------------------------- bowed and blown
 
+def _sung_here(line: list[Note], start: float, dur: float) -> int | None:
+    """The line's highest note sounding in this stretch, which harmony sings under."""
+    inside = [note.pitch for note in line
+              if note.start < start + dur and note.start + note.dur > start]
+    return max(inside) if inside else None
+
+
 def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
                  style: Style, rng: random.Random) -> Part:
     part = Part(instrument.name.title(), instrument.slug, channel=5,
@@ -589,9 +596,20 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
                 part.notes.append(Note(pitch=pitch, start=t, dur=dur,
                                        velocity=instrument.vel(96), role="line"))
                 continue
-            notes = voicing.lead(held, chord, instrument.lo, instrument.hi,
-                                 4 if section.energy < 0.7 else 3)
-            notes = _fit_register(notes, space, t, dur, instrument.lo, instrument.hi)
+            if style.texture == "choir":
+                # the voices stack under the line, and a loud section adds one
+                notes = voicing.choir(
+                    held, chord, instrument.lo, instrument.hi,
+                    4 if section.energy >= 0.7 else 3,
+                    lead=_sung_here(space.line(), t, dur))
+            else:
+                notes = voicing.lead(held, chord, instrument.lo, instrument.hi,
+                                     4 if section.energy < 0.7 else 3)
+            if style.texture != "choir":
+                # a choir's register is the line's, not the roomiest one: moving
+                # the block an octave up would put the harmony over the singer
+                notes = _fit_register(notes, space, t, dur, instrument.lo,
+                                      instrument.hi)
             notes = _take(space, notes, t, dur, hi=instrument.hi)
             held = notes
             for pitch in notes:

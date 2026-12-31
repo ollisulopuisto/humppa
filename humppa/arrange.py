@@ -289,10 +289,7 @@ def _string_section(plan: Plan, space: Space, style, bpm: float):
 
 def _line_of(space: Space) -> list[fb.Note]:
     """The sung line as the space holds it, whichever name the path gave it."""
-    for name in ("line", "source"):
-        if name in space.parts:
-            return space.parts[name]
-    return []
+    return space.line()
 
 
 def _place_on_board(notes: list[fb.Note], board, bpm: float) -> list[fb.Note]:

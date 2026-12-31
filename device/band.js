@@ -17,7 +17,7 @@ const INSTRUMENTS = ['electric-guitar', 'acoustic-guitar', 'electric-bass',
 // picks its own, which is what auto is.
 const STYLES = ['auto', 'heavy', 'sparse', 'stabs', 'strummed', 'picked',
     'driving', 'walking', 'rock', 'halftime', 'busy', 'shaker', 'tambourine',
-    'comp', 'broken', 'pad', 'swell', 'line'];
+    'comp', 'broken', 'pad', 'swell', 'line', 'queen'];
 // Live is launched from the Dock and has no shell PATH, so python3 often is not
 // on it. Try the field first, then the usual places, then remember what worked.
 const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',

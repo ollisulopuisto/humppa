@@ -97,11 +97,15 @@ STYLES = {
         Style("swell", "swell", (0.0, 2.0), 1.6, "hold", 0.9, "two bows a bar"),
         Style("stabs", "stabs", (0.0, 1.5, 3.0), 0.5, "block", 0.8,
               "short bow strokes"),
+        Style("queen", "queen", (0.0,), 3.5, "choir", 1.0,
+              "a block of voices under the line, the way Queen stacked them"),
     ],
     "brass": [
         Style("stabs", "stabs", (1.0, 3.0), 0.4, "block", 1.0, "backbeat stabs"),
         Style("line", "line", (0.0, 2.0), 1.2, "single", 0.9, "a written line"),
         Style("pad", "pad", (0.0,), 3.0, "hold", 0.6, "sustained swells"),
+        Style("queen", "queen", (0.0,), 3.0, "choir", 1.0,
+              "a block of voices under the line, the way Queen stacked them"),
     ],
 }
 
