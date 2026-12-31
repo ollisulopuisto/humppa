@@ -11,13 +11,32 @@
 // Nothing here arranges or generates anything itself.
 const maxAPI = require('max-api');
 const { execFile } = require('child_process');
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
+const panel = require('./panel.js');
 
 // The menu in make_device.py sends the index of the item, so this is the menu's
 // list, in the menu's order.
 const TOOLS = ['humppa: band', 'humppa: strings', 'humppa: organ',
     'ableton: chords', 'ableton: drums', 'ableton: harmonize',
     'ableton: reharmonize', 'imagine: generate'];
+
+// The fields each tool's command reads. The panel shows these and hides the
+// rest, and a value left behind in a hidden field cannot stop a press.
+const HUMPPA = ['source', 'target', 'slot', 'humppa', 'python'];
+const CHORDS = ['target', 'slot', 'key', 'scale', 'progression', 'ableton', 'uv'];
+const USES = {
+    'humppa: band': HUMPPA,
+    'humppa: strings': HUMPPA,
+    'humppa: organ': HUMPPA,
+    'ableton: chords': CHORDS,
+    'ableton: drums': ['target', 'slot', 'time-signature', 'style', 'ableton', 'uv'],
+    'ableton: harmonize': ['source', 'target', 'slot', 'clips', 'ableton', 'uv'],
+    'ableton: reharmonize': CHORDS,
+    'imagine: generate': ['imagine', 'uv'],
+};
+const HIDEABLE = Array.from(new Set([].concat(...Object.values(USES))));
 
 // Live launches from the Dock with no shell PATH, so neither python3 nor uv is
 // on it. Each has a field, and these are the fallbacks.
@@ -72,13 +91,15 @@ function pick(value, list, fallback) {
 // What to run, for a set of settings. Pure, so it can be checked without Live.
 // A value that starts with "-" is an option to the tool that receives it, not a
 // value, so it is refused here rather than handed over to mean something else.
-const VALUE_FIELDS = ['key', 'scale', 'progression', 'clips', 'time-signature', 'style'];
+const VALUE_FIELDS = { key: 'key', scale: 'scale', progression: 'progression',
+    clips: 'clips', 'time-signature': 'timeSignature', style: 'style' };
 
 function commandFor(chosen) {
     const tool = String(chosen.tool);
     const where = String(chosen.target) + ':' + String(chosen.slot);
-    for (const name of VALUE_FIELDS) {
-        const value = String(chosen[name] === undefined ? '' : chosen[name]);
+    for (const name of (USES[tool] || []).filter((field) => VALUE_FIELDS[field])) {
+        const given = chosen[VALUE_FIELDS[name]];
+        const value = String(given === undefined ? '' : given);
         if (value.indexOf('-') === 0) {
             return { error: 'the ' + name + ' field starts with "-", which the tool '
                 + 'would read as an option' };
@@ -143,8 +164,35 @@ const pending = [];
 let resolvedPython = null;
 let resolvedUv = null;
 
-function say(text) {
-    maxAPI.outlet('status', String(text));
+const say = panel.log((...args) => maxAPI.outlet(...args));
+
+// Which boxes a tool shows and which it hides, by their names in the patcher.
+function view(tool) {
+    const boxes = { show: [], hide: [] };
+    const put = (shown, ...names) => {
+        boxes[shown ? 'show' : 'hide'].push(...names.map((name) => 'obj-' + name));
+    };
+    const uses = USES[tool];
+    for (const field of HIDEABLE) {
+        const shown = uses.indexOf(field) >= 0;
+        put(shown, field);
+        if (field !== 'slot') put(shown, field + '-label');
+    }
+    // humppa takes the next free slot when the one named is taken; the ableton
+    // tools write to the slot they are given
+    const slot = uses.indexOf('slot') >= 0;
+    const engine = tool.split(':')[0];
+    put(slot && engine === 'humppa', 'slot-first-label');
+    put(slot && engine !== 'humppa', 'slot-label');
+    put(uses.indexOf('target') >= 0, 'target-name');
+    for (const name of ['humppa', 'ableton', 'imagine']) put(name === engine, 'group-' + name);
+    return boxes;
+}
+
+function redraw() {
+    const boxes = view(settings.tool);
+    boxes.hide.forEach((name) => maxAPI.outlet('panel', 'script', 'hide', name));
+    boxes.show.forEach((name) => maxAPI.outlet('panel', 'script', 'show', name));
 }
 
 function withBinary(kind, done) {
@@ -195,9 +243,9 @@ function run(command, done) {
             (error, stdout, stderr) => {
                 const text = String(stdout || '').trim() || String(stderr || '').trim();
                 const last = text ? text.split('\n').slice(-3).join(' ') : '';
-                if (error) say(command.tool + ' failed: ' + (last || error.message));
-                else say(command.tool + ': ' + last);
                 if (done) done(error, text);
+                else if (error) say(command.tool + ' failed: ' + (last || error.message));
+                else say(command.tool + ': ' + last);
                 finish();
             });
     });
@@ -213,9 +261,15 @@ function write() {
     run(command);
 }
 
-maxAPI.addHandler('tool', (v) => { settings.tool = pick(v, TOOLS, TOOLS[0]); });
+maxAPI.addHandler('tool', (v) => {
+    settings.tool = pick(v, TOOLS, TOOLS[0]);
+    ready();
+});
 maxAPI.addHandler('source', (v) => { settings.source = Number(v) || 1; });
-maxAPI.addHandler('target', (v) => { settings.target = Number(v) || 1; });
+maxAPI.addHandler('target', (v) => {
+    settings.target = Number(v) || 1;
+    nameTarget();
+});
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || 1; });
 maxAPI.addHandler('key', (v) => { settings.key = unquote(v); });
 maxAPI.addHandler('scale', (v) => { settings.scale = unquote(v); });
@@ -265,16 +319,46 @@ function advice(chosen) {
 }
 
 function ready() {
+    redraw();
     say(settings.tool + ': ' + advice(settings));
 }
 
-maxAPI.addHandler('refresh', ready);
-maxAPI.addHandler('help', ready);
+let tracks = [];
+
+function nameTarget() {
+    maxAPI.outlet('target-name', panel.targetName(tracks, settings.target));
+}
+
+// Reading the set is humppa's job whichever tool is picked, so without the
+// package there is nothing to read it with and the advice is all there is.
+function refresh() {
+    ready();
+    const cwd = expand(settings.humppa);
+    if (!fs.existsSync(path.join(cwd, 'humppa', '__main__.py'))) return;
+    run({ tool: 'humppa: read', args: ['-m', 'humppa', 'live', '--list', '--json'], cwd },
+        (error, text) => {
+            let data = {};
+            try {
+                data = JSON.parse(text.split('\n').pop());
+            } catch (err) {
+                data = { error: 'could not read the set' };
+            }
+            if (!data.ok) {
+                say(data.error || 'could not read the set');
+                return;
+            }
+            tracks = data.tracks;
+            nameTarget();
+            say('read the set: ' + tracks.length + ' tracks');
+        });
+}
+
+maxAPI.addHandler('refresh', refresh);
 // the patcher sends this when the set opens, the way the humppa device does
 maxAPI.addHandler('load', ready);
 
 const startup = setTimeout(ready, 1500);
 if (startup.unref) startup.unref();
 
-module.exports = { commandFor, advice, TOOLS,
+module.exports = { commandFor, advice, view, TOOLS,
     state: () => ({ settings, resolvedPython, resolvedUv }) };

@@ -6,6 +6,9 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const panel = require('./panel.js');
+
+const say = panel.log((...args) => maxAPI.outlet(...args));
 
 // 'band' arranges every part in one press; the rest write one part each.
 const ROLES = ['band', 'bass', 'rhythm', 'harmony', 'melody', 'drums'];
@@ -102,7 +105,7 @@ function withPython(work, onFail) {
     probe([settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
         (found) => {
             if (!found) {
-                maxAPI.outlet('status', 'no python3 found: set the python field');
+                say('no python3 found: set the python field');
                 if (onFail) onFail();
                 return;
             }
@@ -119,14 +122,14 @@ function runWith(python, args, done, finish) {
                 if (!text) {
                     const why = String(stderr || (error && error.message) || 'no output')
                         .split('\n')[0];
-                    maxAPI.outlet('status', 'python failed: ' + why);
+                    say('python failed: ' + why);
                     return;
                 }
                 let data;
                 try {
                     data = JSON.parse(text.split('\n').pop());
                 } catch (err) {
-                    maxAPI.outlet('status', 'could not read the answer from python');
+                    say('could not read the answer from python');
                     return;
                 }
                 done(data);
@@ -136,20 +139,31 @@ function runWith(python, args, done, finish) {
         });
 }
 
+// The set as last read, so the panel can name the track the number points at.
+let tracks = [];
+
+function nameTarget() {
+    maxAPI.outlet('target-name', panel.targetName(tracks, settings.target));
+}
+
 function refresh() {
     run(['-m', 'humppa', 'live', '--list', '--json'], (data) => {
         if (!data.ok) {
-            maxAPI.outlet('status', data.error || 'cannot read the Live set');
+            say(data.error || 'cannot read the Live set');
             return;
         }
         const items = data.tracks.map((t) => (t.index + 1) + ' ' + t.name);
         if (items.length) {
             maxAPI.outlet('tracks', 'clear');
             items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
+            // refilling a menu puts it back on its first item
+            maxAPI.outlet('tracks', 'set', settings.source - 1);
         }
+        tracks = data.tracks;
+        nameTarget();
         const where = data.tempo + ' bpm ' + data.signature.join('/') + ', ' +
             data.tracks.length + ' tracks';
-        maxAPI.outlet('status', 'Live: ' + where);
+        say('Live: ' + where);
     });
 }
 
@@ -179,18 +193,19 @@ function write() {
         if (settings.style) args.push('--style', settings.style);
     }
     if (settings.feel) args.push('--feel', settings.feel);
+    say('writing ' + settings.role + ' ...');
     run(args, (data) => {
         if (!data.ok) {
-            maxAPI.outlet('status', 'failed: ' + (data.error || 'unknown'));
+            say('failed: ' + (data.error || 'unknown'));
             return;
         }
         if (data.role === 'band') {
-            maxAPI.outlet('status', bandLine(data));
+            say(bandLine(data));
             return;
         }
         const line = data.role + ': ' + data.notes + ' notes, ' +
             data.problems.length + ' fingering, ' + data.clashes.length + ' clashes';
-        maxAPI.outlet('status', data.written
+        say(data.written
             ? line + ' -> track ' + data.written.track + ' slot ' + data.written.slot
             : line);
     });
@@ -211,16 +226,21 @@ function advice() {
 
 function load() {
     const problem = advice();
-    if (problem) maxAPI.outlet('status', problem);
+    if (problem) say(problem);
     else refresh();
 }
 
 maxAPI.addHandler('load', load);
-maxAPI.addHandler('help', load);
 maxAPI.addHandler('refresh', refresh);
 maxAPI.addHandler('write', write);
-maxAPI.addHandler('source', (v) => { settings.source = Number(v) || settings.source; });
-maxAPI.addHandler('target', (v) => { settings.target = Number(v) || settings.target; });
+// the menu sends its text, "3 Keys": the track number is what it starts with
+maxAPI.addHandler('source', (v) => {
+    settings.source = parseInt(v, 10) || settings.source;
+});
+maxAPI.addHandler('target', (v) => {
+    settings.target = Number(v) || settings.target;
+    nameTarget();
+});
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || settings.slot; });
 maxAPI.addHandler('role', (v) => { settings.role = pick(v, ROLES, settings.role); });
 maxAPI.addHandler('instrument', (v) => {
@@ -238,4 +258,4 @@ maxAPI.addHandler('python', (v) => { settings.python = unquote(v); resolved = nu
 // The set is not always ready the instant the device loads.
 setTimeout(load, 1500);
 
-module.exports = { advice };
+module.exports = { advice, settings };

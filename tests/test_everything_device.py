@@ -101,7 +101,7 @@ class EverythingDevice(unittest.TestCase):
         """The patcher sends load on open; without a handler the status never moves."""
         script = ("const maxAPI = require('max-api'); require('./device/everything.js');"
                   "maxAPI.handlers.load();"
-                  "process.stdout.write(JSON.stringify(maxAPI.out));")
+                  "process.stdout.write(JSON.stringify(maxAPI.out)); process.exit(0);")
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
         result = subprocess.run(   # noqa: PLW1510  the return code is checked below
             ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
@@ -185,10 +185,10 @@ class EverythingDevice(unittest.TestCase):
             self.assertIn("WRITE", line)
             self.assertNotIn("set the", line)
 
-    def test_the_help_button_asks_the_panel_what_to_do_next(self):
+    def test_refresh_says_what_to_do_next(self):
         script = ("const maxAPI = require('max-api'); require('./device/everything.js');"
-                  "maxAPI.handlers.help();"
-                  "process.stdout.write(JSON.stringify(maxAPI.out));")
+                  "maxAPI.handlers.refresh();"
+                  "process.stdout.write(JSON.stringify(maxAPI.out)); process.exit(0);")
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
         result = subprocess.run(   # noqa: PLW1510  the return code is checked below
             ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
@@ -218,7 +218,7 @@ class EverythingDevice(unittest.TestCase):
         with open(guide) as handle:
             text = handle.read()
         self.assertIn("WRITE", text)
-        self.assertIn("help", text)
+        self.assertIn("refresh", text)
         self.assertIn("docs/quick-start.md", _read("README.md"))
 
     def test_the_device_container_carries_the_panel(self):

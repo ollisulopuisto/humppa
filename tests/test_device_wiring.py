@@ -29,8 +29,6 @@ REQUIRED = [
     ("obj-pre-write", "obj-node"),
     ("obj-refresh", "obj-pre-refresh"),
     ("obj-pre-refresh", "obj-node"),
-    ("obj-help", "obj-pre-help"),
-    ("obj-pre-help", "obj-node"),
     ("obj-this", "obj-pre-load"),
     ("obj-pre-load", "obj-node"),
     ("obj-node", "obj-route-out"),
@@ -114,9 +112,3 @@ class Wiring(unittest.TestCase):
                                  "a field default names a personal folder")
                 self.assertNotIn("Documents", value,
                                  "a field default names a personal folder")
-
-    def test_the_panels_have_a_help_button(self):
-        for name, build in (("Humppa", make_device.patcher),
-                            ("HumppaEverything", make_device.everything_patcher)):
-            ids = {box["box"]["id"] for box in build()["patcher"]["boxes"]}
-            self.assertIn("obj-help", ids, f"{name} has no help button")
