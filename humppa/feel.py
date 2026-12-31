@@ -48,10 +48,13 @@ def by_section(notes: list[Note], plan, amount: float = 0.12, swing: float = 0.0
     """Play each section the way it asks to be played: tight or loose.
 
     A loud section is the one the band pushes through, so it is played tight: a
-    fifth of the drift and half the swing. A quiet one is where it breathes, so
-    it drifts and swings more. A section between the two is left as asked for.
-    Each bar gets its own seed, so a section keeps one coherent drift instead of
-    every note wandering on its own.
+    fifth of the drift and half the swing it was given. A quiet one is where it
+    breathes, so it drifts half again as much and keeps the swing. A section
+    between the two gets the drift and swing it was asked for.
+
+    Each bar is seeded on its own, so a section keeps one coherent drift instead
+    of every note wandering; that also means this is not the same as one flat
+    pass over the whole part, even in a middle section.
     """
     if not notes:
         return notes
