@@ -89,6 +89,13 @@ def add_second_chords(plan: Plan, line, scale=None) -> None:
             # as the root the bass is about to play: the ear hears a fight, not
             # an arrival, and no voicing rescues it
             continue
+        if any(harmony.rubs(chord, note.pitch) for note in half):
+            held = harmony.suspended(chord, scale)
+            if held is None or any(harmony.rubs(held, note.pitch) for note in half):
+                continue
+            why = (f"{chord.name()} would put a tone a semitone from the tune, so its "
+                   f"third is suspended and the pull to {plan.chords[bar + 1].name()} stays")
+            chord = held
         plan.halves[bar] = chord
         plan.decide("chord", f"bar {bar + 1}, second half", chord.name(), why)
 

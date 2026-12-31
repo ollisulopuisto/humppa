@@ -32,6 +32,10 @@ class SecondChord(unittest.TestCase):
                 self.assertFalse(pc not in chord.pcs and rubs,
                                  f"bar {bar + 1}: {chord.name()} under {fb.pitch_name(note.pitch)}")
 
+    def test_a_sung_third_suspends_the_preparation_instead_of_losing_it(self):
+        _, plan = demo_plan()
+        self.assertEqual(plan.halves[7].name(), "Esus4")
+
     def test_a_preparation_the_tune_agrees_with_is_kept(self):
         """The rule is about rubs, not about having fewer chords."""
         line = [fb.Note(pitch=p, start=float(i), dur=1.0, velocity=112)

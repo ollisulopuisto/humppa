@@ -306,6 +306,28 @@ def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: f
     return explain_chord(chord, notes, bar_start, bar_len, previous, inside).total
 
 
+def rubs(chord: Chord, pitch: int) -> bool:
+    """Is this note outside the chord and a semitone from one of its tones?
+
+    A sung G natural over the G sharp of an E7 is the plainest case: both notes
+    claim the same place in the scale, so one of them sounds like a mistake.
+    """
+    pc = pitch % 12
+    return pc not in chord.pcs and any((tone - pc) % 12 in (1, 11) for tone in chord.pcs)
+
+
+def suspended(chord: Chord, scale=None) -> Chord | None:
+    """The same preparation with its third held up to the fourth.
+
+    It still pulls to the next bar, and it leaves the third to whoever is
+    singing one of their own.
+    """
+    fourth = (chord.root + 5) % 12
+    if scale is not None and fourth not in scale.pcs:
+        return None
+    return Chord(chord.root, "sus4")
+
+
 def second_chord(current: Chord, nxt: Chord, scale=None) -> tuple[Chord, str] | None:
     """The chord for the second half of a bar whose next bar lands somewhere new.
 

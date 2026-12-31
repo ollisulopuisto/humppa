@@ -433,6 +433,9 @@ def guitar_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
 
 # ---------------------------------------------------------------- keys
 
+TOP_VOICE_LEAN = 10
+
+
 def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
               rng: random.Random) -> Part:
     part = Part("Keys", "keys", channel=2, program=instrument.program)
@@ -478,9 +481,13 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
             notes = _take(space, notes, t, dur, (klo + khi) // 2, hi=khi)
             if not notes:
                 continue
+            level = 84 if section.energy >= 0.7 else 70
             for pitch in notes:
+                # the top of a chord is the tune a listener follows, so the
+                # inner voices sit back and leave it room
+                inner = TOP_VOICE_LEAN if pitch != max(notes) else 0
                 part.notes.append(Note(pitch=pitch, start=t, dur=dur,
-                                       velocity=instrument.vel(84 if section.energy >= 0.7 else 70),
+                                       velocity=instrument.vel(level - inner),
                                        role="comp" if style.texture != "hold" else "pad"))
             prev = notes
     pulled = _pulled(instrument)
@@ -643,6 +650,20 @@ DRUM_PATTERNS = {
     "busy": {"hats": (0.25,), "kick": (0.0, 1.5, 2.0), "snare": (1.0, 3.0)},
 }
 
+# A hand on a hat leans on the beat and lets the notes between fall away; level
+# hats are what makes programmed drums sound programmed.
+OFFBEAT_HAT, SIXTEENTH_HAT = 12, 24
+# Snare taps around the backbeat, felt more than heard.
+GHOST_BEATS, GHOST_VELOCITY = (1.75, 2.25), 34
+
+
+def _hat_lean(beat: float) -> int:
+    """How far under the beat's own hat this one is played."""
+    if abs(beat - round(beat)) < EPS:
+        return 0
+    return OFFBEAT_HAT if abs(beat * 2 - round(beat * 2)) < EPS else SIXTEENTH_HAT
+
+
 # What a style plays when the section is loud: a busier pattern of the same
 # family, not the same pattern with the velocity up.
 LOUDER = {"rock": "busy", "halftime": "rock"}
@@ -746,7 +767,8 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
             open_here = hot and not high and abs(beat - 3.5) < 1e-6
             pitch = ohat if open_here else hat
             part.notes.append(Note(pitch=pitch, start=bar_start + beat, dur=0.2,
-                                   velocity=(70 if not hot else 86) - (6 if pitch == hat else 0)))
+                                   velocity=(86 if hot else 70)
+                                   - (_hat_lean(beat) if pitch == hat else 0)))
         if abs(plan.bar_len - 4.0) < 1e-9:
             kicks, snares = pattern["kick"], pattern["snare"]
         else:
@@ -775,6 +797,10 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
                 continue      # the fill takes the backbeat, it does not double it
             part.notes.append(Note(pitch=snare, start=bar_start + beat, dur=0.25,
                                    velocity=100 if hot else 88))
+        # the end of a section belongs to its fill, or to the ending
+        if hot and bar != section.end_bar - 1 and abs(plan.bar_len - 4.0) < 1e-9:
+            part.notes.extend(Note(pitch=snare, start=bar_start + beat, dur=0.1,
+                                   velocity=GHOST_VELOCITY) for beat in GHOST_BEATS)
         if bar == section.start_bar and hot:
             part.notes.append(Note(pitch=cymbal, start=bar_start, dur=1.0,
                                    velocity=84 if high else 96))
