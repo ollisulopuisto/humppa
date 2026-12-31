@@ -166,10 +166,11 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      seed: int = 7, style: str | None = None,
                      swing: float = 0.0, humanise: float = 0.12,
                      drum_map=None, metre: tuple[int, int] | None = None,
-                     scale=None, feel_sections: bool = False
+                     scale=None, feel_sections: bool = False, loops: bool = False
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
+    plan.loops = loops
     key = BAND_KEY.get(role, "keys")
     plan.bands[key] = (instrument.lo, instrument.hi)
     rng = random.Random(seed)
