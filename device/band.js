@@ -122,13 +122,13 @@ function runWith(python, args, done, finish) {
                 if (!text) {
                     const why = String(stderr || (error && error.message) || 'no output')
                         .split('\n')[0];
-                    say('python failed: ' + why);
+                    say(`python failed: ${why}`);
                     return;
                 }
                 let data;
                 try {
                     data = JSON.parse(text.split('\n').pop());
-                } catch (err) {
+                } catch {
                     say('could not read the answer from python');
                     return;
                 }
@@ -152,7 +152,7 @@ function refresh() {
             say(data.error || 'cannot read the Live set');
             return;
         }
-        const items = data.tracks.map((t) => (t.index + 1) + ' ' + t.name);
+        const items = data.tracks.map((t) => `${t.index + 1} ${t.name}`);
         if (items.length) {
             maxAPI.outlet('tracks', 'clear');
             items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
@@ -161,22 +161,20 @@ function refresh() {
         }
         tracks = data.tracks;
         nameTarget();
-        const where = data.tempo + ' bpm ' + data.signature.join('/') + ', ' +
-            data.tracks.length + ' tracks';
-        say('Live: ' + where);
+        const metre = data.signature.join('/');
+        say(`Live: ${data.tempo} bpm ${metre}, ${tracks.length} tracks`);
     });
 }
 
 function bandLine(data) {
     // one press, every part: say what landed where, in one line
-    const parts = (data.parts || []).map((p) => p.role + ' ' + p.notes);
-    const tracks = (data.written || []).map((w) => w.track);
-    const where = tracks.length
-        ? ' -> tracks ' + tracks[0] + (tracks.length > 1 ? '-' + tracks[tracks.length - 1] : '')
-        : '';
+    const parts = (data.parts || []).map((p) => `${p.role} ${p.notes}`);
+    const landed = (data.written || []).map((w) => w.track);
+    const last = landed.length > 1 ? `-${landed[landed.length - 1]}` : '';
+    const where = landed.length ? ` -> tracks ${landed[0]}${last}` : '';
     const clashes = (data.clashes || []).length;
-    return 'band: ' + parts.join(', ') + where +
-        (clashes ? ', ' + clashes + ' clashes' : ', nothing clashes');
+    const verdict = clashes ? `${clashes} clashes` : 'nothing clashes';
+    return `band: ${parts.join(', ')}${where}, ${verdict}`;
 }
 
 function write() {
@@ -193,20 +191,20 @@ function write() {
         if (settings.style) args.push('--style', settings.style);
     }
     if (settings.feel) args.push('--feel', settings.feel);
-    say('writing ' + settings.role + ' ...');
+    say(`writing ${settings.role} ...`);
     run(args, (data) => {
         if (!data.ok) {
-            say('failed: ' + (data.error || 'unknown'));
+            say(`failed: ${data.error || 'unknown'}`);
             return;
         }
         if (data.role === 'band') {
             say(bandLine(data));
             return;
         }
-        const line = data.role + ': ' + data.notes + ' notes, ' +
-            data.problems.length + ' fingering, ' + data.clashes.length + ' clashes';
+        const line = `${data.role}: ${data.notes} notes, `
+            + `${data.problems.length} fingering, ${data.clashes.length} clashes`;
         say(data.written
-            ? line + ' -> track ' + data.written.track + ' slot ' + data.written.slot
+            ? `${line} -> track ${data.written.track} slot ${data.written.slot}`
             : line);
     });
 }
@@ -218,7 +216,7 @@ function write() {
 function advice() {
     const main = path.join(folderPath(), 'humppa', '__main__.py');
     if (!fs.existsSync(main)) {
-        return 'no humppa/ in ' + folderPath() + ': unzip the package there, or '
+        return `no humppa/ in ${folderPath()}: unzip the package there, or `
             + 'set the folder';
     }
     return '';

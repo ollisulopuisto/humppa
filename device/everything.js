@@ -76,10 +76,6 @@ function expand(value) {
     return text.startsWith('~') ? os.homedir() + text.slice(1) : text;
 }
 
-function clip() {
-    return String(settings.target) + ':' + String(settings.slot);
-}
-
 function pick(value, list, fallback) {
     if (typeof value === 'number' || /^\d+$/.test(String(value))) {
         const index = Number(value);
@@ -94,57 +90,68 @@ function pick(value, list, fallback) {
 const VALUE_FIELDS = { key: 'key', scale: 'scale', progression: 'progression',
     clips: 'clips', 'time-signature': 'timeSignature', style: 'style' };
 
+function engineOf(tool) {
+    return tool.split(':')[0];
+}
+
+// Why this press cannot run, or nothing when it can.
+function refusal(tool, chosen) {
+    for (const name of (USES[tool] || []).filter((field) => VALUE_FIELDS[field])) {
+        if (String(chosen[VALUE_FIELDS[name]] || '').startsWith('-')) {
+            return `the ${name} field starts with "-", which the tool would read as an option`;
+        }
+    }
+    const engine = engineOf(tool);
+    return String(chosen[engine] || '').trim() ? '' : `set the ${engine} folder first`;
+}
+
+function humppaArgs(tool, chosen) {
+    const args = ['-m', 'humppa', 'live',
+        '--role', tool === 'humppa: band' ? 'band' : 'harmony',
+        '--from-track', String(chosen.source),
+        '--to-track', String(chosen.target),
+        '--slot', String(chosen.slot), '--next-slot', '--json'];
+    if (tool === 'humppa: strings') args.push('--instrument', 'strings');
+    if (tool === 'humppa: organ') args.push('--instrument', 'organ');
+    return args;
+}
+
+function abletonArgs(tool, chosen) {
+    const where = `${chosen.target}:${chosen.slot}`;
+    const args = ['run', 'ableton_ui.py', '--mode', tool === 'ableton: drums' ? 'drums' : 'chords'];
+    const given = (option, value) => {
+        if (value) args.push(option, value);
+    };
+    if (tool === 'ableton: drums') {
+        given('--time-signature', chosen.timeSignature);
+        given('--style', chosen.style);
+    } else if (tool === 'ableton: harmonize') {
+        // the clips field is the pair the progression is inferred from, so
+        // the progression field is not read at all here: a chord string
+        // left over from the chords tool would mean something else
+        given('--harmonize', chosen.clips || `${chosen.source}:1,${where}`);
+    } else {
+        given('--key', chosen.key);
+        given('--scale', chosen.scale);
+        given('--progression', chosen.progression);
+    }
+    if (tool === 'ableton: reharmonize') args.push('--reharmonize');
+    args.push('--to-live', where);
+    return args;
+}
+
 function commandFor(chosen) {
     const tool = String(chosen.tool);
-    const where = String(chosen.target) + ':' + String(chosen.slot);
-    for (const name of (USES[tool] || []).filter((field) => VALUE_FIELDS[field])) {
-        const given = chosen[VALUE_FIELDS[name]];
-        const value = String(given === undefined ? '' : given);
-        if (value.indexOf('-') === 0) {
-            return { error: 'the ' + name + ' field starts with "-", which the tool '
-                + 'would read as an option' };
-        }
+    const error = refusal(tool, chosen);
+    if (error) return { error };
+    const engine = engineOf(tool);
+    const cwd = expand(chosen[engine]);
+    if (engine === 'humppa') {
+        return { program: chosen.python, args: humppaArgs(tool, chosen), cwd, tool };
     }
-    const needs = tool.indexOf('humppa') === 0 ? 'humppa'
-        : (tool.indexOf('ableton') === 0 ? 'ableton' : 'imagine');
-    if (!String(chosen[needs] || '').trim()) {
-        return { error: 'set the ' + needs + ' folder first' };
-    }
-    if (tool.indexOf('humppa') === 0) {
-        const role = tool === 'humppa: band' ? 'band' : 'harmony';
-        const args = ['-m', 'humppa', 'live', '--role', role,
-            '--from-track', String(chosen.source),
-            '--to-track', String(chosen.target),
-            '--slot', String(chosen.slot), '--next-slot', '--json'];
-        if (tool === 'humppa: strings') args.push('--instrument', 'strings');
-        if (tool === 'humppa: organ') args.push('--instrument', 'organ');
-        return { program: chosen.python, args, cwd: expand(chosen.humppa), tool };
-    }
-    if (tool.indexOf('ableton') === 0) {
-        const args = ['run', 'ableton_ui.py'];
-        if (tool === 'ableton: drums') {
-            args.push('--mode', 'drums');
-            if (chosen.timeSignature) args.push('--time-signature', chosen.timeSignature);
-            if (chosen.style) args.push('--style', chosen.style);
-        } else if (tool === 'ableton: harmonize') {
-            // the clips field is the pair the progression is inferred from, so
-            // the progression field is not read at all here: a chord string
-            // left over from the chords tool would mean something else
-            args.push('--mode', 'chords');
-            args.push('--harmonize',
-                chosen.clips || (String(chosen.source) + ':1,' + where));
-        } else {
-            args.push('--mode', 'chords');
-            if (chosen.key) args.push('--key', chosen.key);
-            if (chosen.scale) args.push('--scale', chosen.scale);
-            if (chosen.progression) args.push('--progression', chosen.progression);
-        }
-        if (tool === 'ableton: reharmonize') args.push('--reharmonize');
-        args.push('--to-live', where);
-        return { program: chosen.uv, args, cwd: expand(chosen.ableton), tool };
-    }
-    return { program: chosen.uv, args: ['run', 'imagine-music.py', '--generate'],
-        cwd: expand(chosen.imagine), tool };
+    const args = engine === 'ableton' ? abletonArgs(tool, chosen)
+        : ['run', 'imagine-music.py', '--generate'];
+    return { program: chosen.uv, args, cwd, tool };
 }
 
 function probe(candidates, args, done) {
@@ -170,22 +177,22 @@ const say = panel.log((...args) => maxAPI.outlet(...args));
 function view(tool) {
     const boxes = { show: [], hide: [] };
     const put = (shown, ...names) => {
-        boxes[shown ? 'show' : 'hide'].push(...names.map((name) => 'obj-' + name));
+        boxes[shown ? 'show' : 'hide'].push(...names.map((name) => `obj-${name}`));
     };
     const uses = USES[tool];
     for (const field of HIDEABLE) {
         const shown = uses.indexOf(field) >= 0;
         put(shown, field);
-        if (field !== 'slot') put(shown, field + '-label');
+        if (field !== 'slot') put(shown, `${field}-label`);
     }
     // humppa takes the next free slot when the one named is taken; the ableton
     // tools write to the slot they are given
     const slot = uses.indexOf('slot') >= 0;
-    const engine = tool.split(':')[0];
+    const engine = engineOf(tool);
     put(slot && engine === 'humppa', 'slot-first-label');
     put(slot && engine !== 'humppa', 'slot-label');
     put(uses.indexOf('target') >= 0, 'target-name');
-    for (const name of ['humppa', 'ableton', 'imagine']) put(name === engine, 'group-' + name);
+    for (const name of ['humppa', 'ableton', 'imagine']) put(name === engine, `group-${name}`);
     return boxes;
 }
 
@@ -219,7 +226,7 @@ function run(command, done) {
     // press waits for the first instead of talking over it.
     if (running) {
         if (pending.length >= 2) {
-            say('busy: ' + running + ' and ' + pending.length + ' waiting; try again');
+            say(`busy, with ${pending.length} waiting: try again`);
             return;
         }
         pending.push([command, done]);
@@ -234,7 +241,7 @@ function run(command, done) {
     const kind = command.tool.indexOf('humppa') === 0 ? 'python' : 'uv';
     withBinary(kind, (binary) => {
         if (!binary) {
-            say('no ' + kind + ' found: set it in the field');
+            say(`no ${kind} found: set it in the field`);
             finish();
             return;
         }
@@ -244,8 +251,8 @@ function run(command, done) {
                 const text = String(stdout || '').trim() || String(stderr || '').trim();
                 const last = text ? text.split('\n').slice(-3).join(' ') : '';
                 if (done) done(error, text);
-                else if (error) say(command.tool + ' failed: ' + (last || error.message));
-                else say(command.tool + ': ' + last);
+                else if (error) say(`${command.tool} failed: ${last || error.message}`);
+                else say(`${command.tool}: ${last}`);
                 finish();
             });
     });
@@ -257,7 +264,7 @@ function write() {
         say(command.error);
         return;
     }
-    say('running ' + command.tool + ' ...');
+    say(`running ${command.tool} ...`);
     run(command);
 }
 
@@ -310,17 +317,16 @@ function nextStep(tool) {
 
 function advice(chosen) {
     const tool = String(chosen.tool);
-    const needs = tool.indexOf('humppa') === 0 ? 'humppa'
-        : (tool.indexOf('ableton') === 0 ? 'ableton' : 'imagine');
+    const needs = engineOf(tool);
     if (!String(chosen[needs] || '').trim()) {
-        return 'set the ' + needs + ' folder first: the install note says which one';
+        return `set the ${needs} folder first: the install note says which one`;
     }
     return nextStep(tool);
 }
 
 function ready() {
     redraw();
-    say(settings.tool + ': ' + advice(settings));
+    say(`${settings.tool}: ${advice(settings)}`);
 }
 
 let tracks = [];
@@ -337,10 +343,10 @@ function refresh() {
     if (!fs.existsSync(path.join(cwd, 'humppa', '__main__.py'))) return;
     run({ tool: 'humppa: read', args: ['-m', 'humppa', 'live', '--list', '--json'], cwd },
         (error, text) => {
-            let data = {};
+            let data;
             try {
                 data = JSON.parse(text.split('\n').pop());
-            } catch (err) {
+            } catch {
                 data = { error: 'could not read the set' };
             }
             if (!data.ok) {
@@ -349,7 +355,7 @@ function refresh() {
             }
             tracks = data.tracks;
             nameTarget();
-            say('read the set: ' + tracks.length + ' tracks');
+            say(`read the set: ${tracks.length} tracks`);
         });
 }
 
