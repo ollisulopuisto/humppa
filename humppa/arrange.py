@@ -65,6 +65,7 @@ def add_second_chords(plan: Plan, line) -> None:
     """
     plan.halves = [None] * plan.bars
     raw = _raw(line)
+    by_bar = _by_bar(raw, plan.bars, plan.bar_len)
     for bar in range(plan.bars - 1):
         if plan.section_of(bar).energy < LOUD:
             continue
@@ -74,9 +75,7 @@ def add_second_chords(plan: Plan, line) -> None:
         chord, why = got
         # the chord has to serve the melody that is actually playing there: a
         # preparation that fights the line is not an arrival, it is a mistake
-        start = bar * plan.bar_len + plan.bar_len / 2
-        half = [n for n in raw
-                if start - 1e-6 <= n.start < (bar + 1) * plan.bar_len - 1e-6]
+        half = by_bar[bar]
         if any((note.pitch - chord.root) % 12 in (1, 2) for note in half):
             # a melody note a step over the new root sits in the same register
             # as the root the bass is about to play: the ear hears a fight, not
@@ -107,9 +106,10 @@ def record_reasons(plan: Plan, line, chords: list[Chord], candidates, confidence
                     f"{section.bars} bars at energy {section.energy:.2f}",
                     section.why)
     raw = _raw(line)
+    by_bar = _by_bar(raw, plan.bars, bar_len)
     for bar in range(plan.bars):
         start = bar * bar_len
-        inside = [n for n in raw if start - 1e-6 <= n.start < start + bar_len - 1e-6]
+        inside = by_bar[bar]
         previous = chords[bar - 1] if bar else None
         mine = harmony.explain_chord(chords[bar], raw, start, bar_len, previous, inside)
         theirs = None
@@ -120,6 +120,24 @@ def record_reasons(plan: Plan, line, chords: list[Chord], candidates, confidence
                                                previous, inside)
         plan.decide("chord", f"bar {bar + 1}", chords[bar].name(),
                     mine.describe(theirs))
+
+
+def _by_bar(raw, bars: int, bar_len: float):
+    """The line's notes filed by the bar they sound in.
+
+    Both passes over the plan ask for one bar's notes, and walking the whole
+    line for each bar made the work grow with bars times notes.
+    """
+    out = [[] for _ in range(bars)]
+    for note in raw:
+        index = int(note.start / bar_len)
+        for bar in (index - 1, index, index + 1):
+            if not 0 <= bar < bars:
+                continue
+            start = bar * bar_len
+            if start - 1e-6 <= note.start < start + bar_len - 1e-6:
+                out[bar].append(note)
+    return out
 
 
 def _raw(notes: list[fb.Note]):
