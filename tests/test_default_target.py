@@ -58,6 +58,20 @@ class DefaultTarget(unittest.TestCase):
         self.assertEqual(self.live.tracks[0]["clips"][0]["notes"], MELODY,
                          "the default write landed on the source track")
 
+    def test_a_dry_run_says_which_track_it_would_make(self):
+        """A dry run creates nothing, so it counts the track a real run would."""
+        code, text = run(["--role", "bass", "--from-track", "1", "--dry-run"])
+        self.assertEqual(code, 0, text)
+        self.assertIn("would create track 2", text)
+        self.assertEqual(len(self.live.tracks), 1, "the dry run created a track")
+
+    def test_a_band_dry_run_says_which_tracks_it_would_make(self):
+        code, text = run(["--role", "band", "--from-track", "1", "--dry-run"])
+        self.assertEqual(code, 0, text)
+        self.assertIn("would create track 2", text)
+        self.assertIn("would create track 5", text)
+        self.assertEqual(len(self.live.tracks), 1, "the dry run created a track")
+
     def test_a_two_track_set_still_uses_the_next_one(self):
         self.live.add_track("New")
         code, text = run(["--role", "bass", "--from-track", "1"])

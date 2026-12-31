@@ -161,8 +161,14 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"ok": False, "error": message}) if args.json else message)
             return 1
         have_tracks = len(song["tracks"])
-        if not args.dry_run and target >= have_tracks:
-            have_tracks = _ensure_tracks(live, have_tracks, target + 1)
+        would_create = []
+        if target >= have_tracks:
+            if args.dry_run:
+                # nothing is created in a dry run, so count what a real one would
+                would_create = list(range(have_tracks + 1, target + 2))
+                have_tracks = target + 1
+            else:
+                have_tracks = _ensure_tracks(live, have_tracks, target + 1)
         if not 0 <= target < have_tracks:
             message = (f"no target track {target + 1}; the set has "
                        f"{len(song['tracks'])} track(s)")
@@ -170,7 +176,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         if args.next_slot and not args.dry_run:
             slot = _next_free_slot(live, [target], slot)
-        names = live.clip_names(target)
+        # a track a dry run would create has no clips to be in the way
+        names = [] if would_create else live.clip_names(target)
         occupied = slot < len(names) and bool(names[slot])
 
         summary = {
@@ -180,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
             "bars": bars, "notes": len(part.notes), "style": used_style.slug,
             "chords": [c.name() for c in plan.chords],
             "problems": problems, "clashes": [f.render() for f in findings],
-            "written": None,
+            "written": None, "would_create": would_create,
         }
         if args.json:
             pass
@@ -202,6 +209,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.json:
                 print(json.dumps(summary))
             else:
+                for track in would_create:
+                    print(f"would create track {track}")
                 print("dry run, nothing written")
             return 0
         if occupied and not args.overwrite:
@@ -258,8 +267,13 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
     first = (args.to_track - 1) if args.to_track else source.index + 1
     targets = [first + offset for offset in range(len(roles))]
     have_tracks = len(song["tracks"])
-    if not args.dry_run and targets[0] > source.index and targets[-1] >= have_tracks:
-        have_tracks = _ensure_tracks(live, have_tracks, targets[-1] + 1)
+    would_create = []
+    if targets[0] > source.index and targets[-1] >= have_tracks:
+        if args.dry_run:
+            would_create = list(range(have_tracks + 1, targets[-1] + 2))
+            have_tracks = targets[-1] + 1
+        else:
+            have_tracks = _ensure_tracks(live, have_tracks, targets[-1] + 1)
     if targets[0] <= source.index or targets[-1] >= have_tracks:
         message = (f"band mode needs {len(roles)} tracks of its own starting at track "
                    f"{first + 1}; the set has {have_tracks}. Add MIDI tracks, "
@@ -273,13 +287,16 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
                               "track": track + 1, "slot": args.slot}
                              for role, track in zip(roles, targets, strict=False)],
                    "clashes": [f.render() for f in arranged.findings],
-                   "chords": [c.name() for c in arranged.plan.chords]}
+                   "chords": [c.name() for c in arranged.plan.chords],
+                   "would_create": would_create}
         if args.json:
             print(json.dumps(summary))
         else:
             for item in summary["parts"]:
                 print(f"  {item['role']:8} {item['instrument']:16} "
                       f"{item['notes']:4} notes -> track {item['track']}")
+            for track in would_create:
+                print(f"would create track {track}")
             print("dry run, nothing written")
         return 0
     slot = args.slot - 1
