@@ -41,7 +41,7 @@ of the User Library instead, copy the files so they sit together:
 
 ```zsh
 cd ~/Music/Ableton/"User Library"/humppa/device
-cp Humppa.amxd HumppaEverything.amxd band.js everything.js ~/Music/Ableton/"User Library"/
+cp Humppa.amxd HumppaEverything.amxd band.js everything.js panel.js ~/Music/Ableton/"User Library"/
 ls ~/Music/Ableton/"User Library"/Humppa*.amxd ~/Music/Ableton/"User Library"/*.js
 ```
 

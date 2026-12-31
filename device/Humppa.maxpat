@@ -38,8 +38,8 @@
 		"boxanimatetime": 500,
 		"enablehscroll": 1,
 		"enablevscroll": 1,
-		"devicewidth": 640.0,
-		"deviceheight": 190.0,
+		"devicewidth": 914.0,
+		"deviceheight": 168.0,
 		"description": "Reads MIDI tracks in the set and writes a new part back. Rules only.",
 		"digest": "",
 		"tags": "",
@@ -386,7 +386,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						378.0,
+						396.0,
 						28.0,
 						52.0,
 						20.0
@@ -411,12 +411,12 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						442.0,
-						30.0,
-						30.0,
+						302.0,
+						58.0,
+						90.0,
 						16.0
 					],
-					"text": "slot"
+					"text": "first slot to try"
 				}
 			},
 			{
@@ -437,8 +437,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						476.0,
-						28.0,
+						396.0,
+						56.0,
 						52.0,
 						20.0
 					],
@@ -464,9 +464,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
-						104.0,
-						28.0,
+						644.0,
+						56.0,
+						24.0,
 						24.0
 					],
 					"parameter_enable": 0
@@ -487,8 +487,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						334.0,
-						108.0,
+						672.0,
+						60.0,
 						60.0,
 						16.0
 					],
@@ -513,8 +513,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						404.0,
-						104.0,
+						740.0,
+						56.0,
 						24.0,
 						24.0
 					],
@@ -536,99 +536,12 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						432.0,
-						108.0,
+						768.0,
+						60.0,
 						52.0,
 						16.0
 					],
 					"text": "refresh"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-help",
-					"maxclass": "live.button",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						250.0,
-						176.0,
-						30.0,
-						20.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						494.0,
-						104.0,
-						24.0,
-						24.0
-					],
-					"parameter_enable": 0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-help-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						285.0,
-						176.0,
-						60.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						522.0,
-						108.0,
-						44.0,
-						16.0
-					],
-					"text": "help"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-help",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						310.0,
-						296.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend help"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-status",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						206.0,
-						400.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						8.0,
-						160.0,
-						620.0,
-						18.0
-					],
-					"text": "waiting for Live"
 				}
 			},
 			{
@@ -647,7 +560,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						302.0,
-						56.0,
+						86.0,
 						44.0,
 						16.0
 					],
@@ -675,7 +588,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						350.0,
-						54.0,
+						84.0,
 						278.0,
 						20.0
 					],
@@ -716,8 +629,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
-						82.0,
+						644.0,
+						86.0,
 						44.0,
 						16.0
 					],
@@ -744,9 +657,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						350.0,
-						80.0,
-						278.0,
+						692.0,
+						84.0,
+						214.0,
 						20.0
 					],
 					"lines": 1,
@@ -1059,8 +972,11 @@
 					"id": "obj-route-out",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 3,
+					"numoutlets": 6,
 					"outlettype": [
+						"",
+						"",
+						"",
 						"",
 						"",
 						""
@@ -1071,23 +987,7 @@
 						120.0,
 						18.0
 					],
-					"text": "route status tracks"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-set",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						310.0,
-						236.0,
-						70.0,
-						18.0
-					],
-					"text": "prepend set"
+					"text": "route status status-2 status-3 tracks target-name"
 				}
 			},
 			{
@@ -1212,6 +1112,262 @@
 						18.0
 					],
 					"text": "node.script band.js @autostart 1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-1",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						10.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						644.0,
+						6.0,
+						262.0,
+						12.0
+					],
+					"text": "1. put a MIDI clip with your line on a track",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-2",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						28.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						644.0,
+						18.0,
+						262.0,
+						12.0
+					],
+					"text": "2. refresh, then pick that track as the source",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-3",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						46.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						644.0,
+						30.0,
+						262.0,
+						12.0
+					],
+					"text": "3. choose what to add, and the track it goes on",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-4",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						64.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						644.0,
+						42.0,
+						262.0,
+						12.0
+					],
+					"text": "4. WRITE: new clips land in the set, yours stays",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-status",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						100.0,
+						400.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						302.0,
+						112.0,
+						604.0,
+						15.0
+					],
+					"text": "waiting for Live",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						100.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-status-2",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						118.0,
+						400.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						302.0,
+						127.0,
+						604.0,
+						15.0
+					],
+					"text": "",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-2",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						118.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-status-3",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						136.0,
+						400.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						302.0,
+						142.0,
+						604.0,
+						15.0
+					],
+					"text": "",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-3",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						136.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-target-name",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						170.0,
+						200.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						452.0,
+						30.0,
+						176.0,
+						16.0
+					],
+					"text": "",
+					"varname": "obj-target-name"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-target-name",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						170.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
 				}
 			},
 			{
@@ -1362,7 +1518,7 @@
 				"patchline": {
 					"source": [
 						"obj-src",
-						0
+						1
 					],
 					"destination": [
 						"obj-pre-src",
@@ -1438,30 +1594,6 @@
 					],
 					"destination": [
 						"obj-pre-refresh",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-help",
-						0
-					],
-					"destination": [
-						"obj-pre-help",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-help",
-						0
-					],
-					"destination": [
-						"obj-node",
 						0
 					]
 				}
@@ -1782,6 +1914,18 @@
 				"patchline": {
 					"source": [
 						"obj-route-out",
+						3
+					],
+					"destination": [
+						"obj-src",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
 						0
 					],
 					"destination": [
@@ -1809,7 +1953,67 @@
 						1
 					],
 					"destination": [
-						"obj-src",
+						"obj-set-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-2",
+						0
+					],
+					"destination": [
+						"obj-status-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
+						2
+					],
+					"destination": [
+						"obj-set-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-3",
+						0
+					],
+					"destination": [
+						"obj-status-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
+						4
+					],
+					"destination": [
+						"obj-set-target-name",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-target-name",
+						0
+					],
+					"destination": [
+						"obj-target-name",
 						0
 					]
 				}

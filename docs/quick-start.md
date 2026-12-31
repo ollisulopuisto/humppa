@@ -33,9 +33,9 @@ line goes in with `--in my-line.mid`.
    **target** track and slot.
 4. Press **WRITE**. Role `band` writes four parts at once and needs four free
    tracks after the source; the other roles write one part.
-5. If the status line is not telling you what to do, press **help**. It says the
-   first thing that would stop a press: a missing folder, no interpreter found,
-   or which field to fill. Then it says what WRITE will do.
+5. The same steps are on the panel, beside a three-line log with the newest line
+   on top. **refresh** reads the set again, names the target track and says the
+   first thing that would stop a press.
 
 ## What to try, in order
 
@@ -51,7 +51,7 @@ line goes in with `--in my-line.mid`.
 
 ## When something does not work
 
-- **The status line is stuck or says nothing useful.** Press **help**. If it
+- **The status line is stuck or says nothing useful.** Press **refresh**. If it
   says there is no `humppa/` in the folder, the package is not unzipped where
   the device looks; if it says no python3, put an absolute path in the python
   field (Live has no shell PATH, and macOS's `/usr/bin/python3` is too old).

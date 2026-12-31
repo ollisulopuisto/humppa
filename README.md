@@ -10,7 +10,7 @@ else works without it.
 
 Three ways in: a Max for Live device inside Live, a terminal command over OSC,
 or plain MIDI files. New here: `docs/quick-start.md` is the five-minute path,
-and the device's **help** button says what to do next.
+and the device carries the same steps on its panel.
 
 The name is from the Finnish dance band music: it plays the rest of the band
 around your line.
@@ -28,16 +28,17 @@ Install, once:
 
 1. Unzip this package to `~/Music/Ableton/User Library/humppa`, so that
    folder holds `humppa/`.
-2. Copy `device/Humppa.amxd` **and** `device/band.js` into
+2. Copy `device/Humppa.amxd`, `device/band.js` **and** `device/panel.js` into
    `~/Music/Ableton/User Library/` — they have to sit in the same folder,
-   because the device finds its Node script by relative path.
+   because the device finds its Node scripts by relative path.
 3. In Live, open the browser's User Library and drag **Humppa** onto a
    MIDI track. It is a MIDI effect, so it goes before the instrument.
 4. The device reads the set on load: the source menu fills with your track names
-   and the status line shows tempo and track count. Press **refresh** after
+   and the log shows tempo and track count, newest line on top. Press **refresh** after
    adding tracks.
 
-Fields: source track, role, instrument, target track, clip slot, plus the folder
+Fields: source track, role, instrument, target track, first slot to try
+(the next free one is used if it is taken), plus the folder
 the Python lives in and the Python command (default `python3`). WRITE reports
 how many notes it wrote, how many fingering problems it found and how many
 clashes with the source track, or the error.

@@ -95,6 +95,51 @@ def engine_watch(boxes: list, lines: list, origin: list) -> None:
     ])
 
 
+STEPS = (
+    "1. put a MIDI clip with your line on a track",
+    "2. refresh, then pick that track as the source",
+    "3. choose what to add, and the track it goes on",
+    "4. WRITE: new clips land in the set, yours stays",
+)
+EVERYTHING_STEPS = (
+    "1. pick a tool: only the fields it uses are shown",
+    "2. set the engine's folder above, once",
+    "3. refresh names the target track from the set",
+    "4. WRITE runs it, and the log says what came back",
+)
+
+
+def steps_and_log(boxes: list, lines: list, steps: tuple[str, ...],
+                  steps_at: tuple[float, float], log_rect: tuple[float, float, float],
+                  waiting: str) -> None:
+    """The quick start, always in view, and three lines of log, newest on top."""
+    x, y = steps_at
+    for index, text in enumerate(steps):
+        boxes.append(_box(f"obj-step-{index + 1}", "comment",
+                          [700.0, 10.0 + index * 18.0, 280.0, 16.0],
+                          [x, y + index * 12.0, 262.0, 12.0], text=text, fontsize=9.0))
+    x, y, width = log_rect
+    for index, suffix in enumerate(("", "-2", "-3")):
+        boxes.append(_box(f"obj-status{suffix}", "comment",
+                          [700.0, 100.0 + index * 18.0, 400.0, 16.0],
+                          [x, y + index * 15.0, width, 15.0],
+                          text="" if suffix else waiting, fontsize=10.0))
+        boxes.append(_box(f"obj-set{suffix}", "newobj",
+                          [1110.0, 100.0 + index * 18.0, 70.0, 18.0], text="prepend set"))
+        lines.append(_line("obj-route-out", f"obj-set{suffix}", outlet=index))
+        lines.append(_line(f"obj-set{suffix}", f"obj-status{suffix}"))
+
+
+def target_name(boxes: list, lines: list, outlet: int, rect: list) -> None:
+    """What the set calls the track the target number points at."""
+    boxes.append(_box("obj-target-name", "comment", [700.0, 170.0, 200.0, 16.0], rect,
+                      text="", varname="obj-target-name"))
+    boxes.append(_box("obj-set-target-name", "newobj", [1110.0, 170.0, 70.0, 18.0],
+                      text="prepend set"))
+    lines.append(_line("obj-route-out", "obj-set-target-name", outlet=outlet))
+    lines.append(_line("obj-set-target-name", "obj-target-name"))
+
+
 def patcher() -> dict:
     boxes = [
         _box("obj-title", "comment", [10.0, 10.0, 200.0, 18.0], [8.0, 6.0, 180.0, 18.0],
@@ -126,40 +171,33 @@ def patcher() -> dict:
                     "queen"]),
         _box("obj-tgt-label", "comment", [10.0, 144.0, 60.0, 16.0], [302.0, 30.0, 72.0, 16.0],
              text="target track"),
-        _box("obj-tgt", "number", [100.0, 142.0, 60.0, 18.0], [378.0, 28.0, 52.0, 20.0],
+        _box("obj-tgt", "number", [100.0, 142.0, 60.0, 18.0], [396.0, 28.0, 52.0, 20.0],
              parameter_enable=0, numoutlets=2, outlettype=["", "bang"],
              minimum=1, maximum=99),
-        _box("obj-slot-label", "comment", [170.0, 144.0, 40.0, 16.0], [442.0, 30.0, 30.0, 16.0],
-             text="slot"),
-        _box("obj-slot", "number", [210.0, 142.0, 50.0, 18.0], [476.0, 28.0, 52.0, 20.0],
+        _box("obj-slot-label", "comment", [170.0, 144.0, 40.0, 16.0], [302.0, 58.0, 90.0, 16.0],
+             text="first slot to try"),
+        _box("obj-slot", "number", [210.0, 142.0, 50.0, 18.0], [396.0, 56.0, 52.0, 20.0],
              parameter_enable=0, numoutlets=2, outlettype=["", "bang"],
              minimum=1, maximum=16),
-        _box("obj-write", "live.button", [10.0, 176.0, 60.0, 20.0], [302.0, 104.0, 28.0, 24.0],
+        _box("obj-write", "live.button", [10.0, 176.0, 60.0, 20.0], [644.0, 56.0, 24.0, 24.0],
              parameter_enable=0, numoutlets=1, outlettype=[""]),
-        _box("obj-write-label", "comment", [80.0, 176.0, 80.0, 16.0], [334.0, 108.0, 60.0, 16.0],
+        _box("obj-write-label", "comment", [80.0, 176.0, 80.0, 16.0], [672.0, 60.0, 60.0, 16.0],
              text="WRITE", fontsize=12.0),
-        _box("obj-refresh", "live.button", [170.0, 176.0, 30.0, 20.0], [404.0, 104.0, 24.0, 24.0],
+        _box("obj-refresh", "live.button", [170.0, 176.0, 30.0, 20.0], [740.0, 56.0, 24.0, 24.0],
              parameter_enable=0, numoutlets=1, outlettype=[""]),
         _box("obj-refresh-label", "comment", [205.0, 176.0, 60.0, 16.0],
-             [432.0, 108.0, 52.0, 16.0], text="refresh"),
-        _box("obj-help", "live.button", [250.0, 176.0, 30.0, 20.0],
-             [494.0, 104.0, 24.0, 24.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
-        _box("obj-help-label", "comment", [285.0, 176.0, 60.0, 16.0],
-             [522.0, 108.0, 44.0, 16.0], text="help"),
-        _box("obj-pre-help", "newobj", [310.0, 296.0, 90.0, 18.0], text="prepend help"),
-        _box("obj-status", "comment", [10.0, 206.0, 400.0, 16.0], [8.0, 160.0, 620.0, 18.0],
-             text="waiting for Live"),
-        _box("obj-folder-label", "comment", [10.0, 226.0, 40.0, 16.0], [302.0, 56.0, 44.0, 16.0],
+             [768.0, 60.0, 52.0, 16.0], text="refresh"),
+        _box("obj-folder-label", "comment", [10.0, 226.0, 40.0, 16.0], [302.0, 86.0, 44.0, 16.0],
              text="folder"),
         _box("obj-folder", "textedit", [60.0, 224.0, 260.0, 18.0],
-             [350.0, 54.0, 278.0, 20.0], lines=1, keymode=1, outputmode=1,
+             [350.0, 84.0, 278.0, 20.0], lines=1, keymode=1, outputmode=1,
              numoutlets=4, outlettype=["", "int", "", ""],
              text="~/Music/Ableton/User Library/humppa"),
         _box("obj-route-folder", "newobj", [310.0, 280.0, 70.0, 18.0], text="route text"),
-        _box("obj-python-label", "comment", [10.0, 246.0, 40.0, 16.0], [302.0, 82.0, 44.0, 16.0],
+        _box("obj-python-label", "comment", [10.0, 246.0, 40.0, 16.0], [644.0, 86.0, 44.0, 16.0],
              text="python"),
         _box("obj-python", "textedit", [60.0, 244.0, 120.0, 18.0],
-             [350.0, 80.0, 278.0, 20.0], lines=1, keymode=1, outputmode=1,
+             [692.0, 84.0, 214.0, 20.0], lines=1, keymode=1, outputmode=1,
              numoutlets=4, outlettype=["", "int", "", ""],
              text="python3"),
         _box("obj-route-python", "newobj", [410.0, 280.0, 70.0, 18.0], text="route text"),
@@ -186,8 +224,8 @@ def patcher() -> dict:
         _box("obj-set-tgt", "newobj", [176.0, 124.0, 70.0, 18.0],
              text="prepend set", numoutlets=1, outlettype=[""]),
         _box("obj-route-out", "newobj", [310.0, 250.0, 120.0, 18.0],
-             text="route status tracks", numoutlets=3, outlettype=["", "", ""]),
-        _box("obj-set", "newobj", [310.0, 236.0, 70.0, 18.0], text="prepend set"),
+             text="route status status-2 status-3 tracks target-name",
+             numoutlets=6, outlettype=[""] * 6),
         _box("obj-this", "newobj", [10.0, 266.0, 90.0, 18.0],
              text="live.thisdevice", numoutlets=2, outlettype=["bang", "bang"]),
         _box("obj-defer", "newobj", [10.0, 290.0, 60.0, 18.0],
@@ -204,15 +242,13 @@ def patcher() -> dict:
              numinlets=1, numoutlets=2, outlettype=["", ""]),
     ]
     lines = [
-        _line("obj-src", "obj-pre-src"),
+        _line("obj-src", "obj-pre-src", outlet=1),
         _line("obj-role", "obj-pre-role"),
         _line("obj-inst", "obj-pre-inst"),
         _line("obj-tgt", "obj-pre-tgt"),
         _line("obj-slot", "obj-pre-slot"),
         _line("obj-write", "obj-pre-write"),
         _line("obj-refresh", "obj-pre-refresh"),
-        _line("obj-help", "obj-pre-help"),
-        _line("obj-pre-help", "obj-node"),
         _line("obj-this", "obj-pre-load"),
         _line("obj-this", "obj-defer"),
         _line("obj-defer", "obj-start"),
@@ -239,10 +275,11 @@ def patcher() -> dict:
         _line("obj-init-tgt", "obj-set-tgt"),
         _line("obj-set-tgt", "obj-tgt"),
         _line("obj-node", "obj-route-out", outlet=0),
-        _line("obj-route-out", "obj-set", outlet=0),
-        _line("obj-set", "obj-status"),
-        _line("obj-route-out", "obj-src", outlet=1),
+        _line("obj-route-out", "obj-src", outlet=3),
     ]
+    steps_and_log(boxes, lines, STEPS, (644.0, 6.0), (302.0, 112.0, 604.0),
+                  "waiting for Live")
+    target_name(boxes, lines, 4, [452.0, 30.0, 176.0, 16.0])
     engine_watch(boxes, lines, [10.0, 320.0])
     return {"patcher": {
         "fileversion": 1,
@@ -265,8 +302,8 @@ def patcher() -> dict:
         "boxanimatetime": 500,
         "enablehscroll": 1,
         "enablevscroll": 1,
-        "devicewidth": 640.0,
-        "deviceheight": 190.0,
+        "devicewidth": 914.0,
+        "deviceheight": 168.0,
         "description": "Reads MIDI tracks in the set and writes a new part back. Rules only.",
         "digest": "",
         "tags": "",
@@ -307,35 +344,66 @@ FIELDS = [
 ]
 
 
+# Where each field sits: column, row. Fields that share a place belong to
+# different tools, and everything.js shows one tool's at a time.
+PLACES = {
+    "tool": (0, 0), "source": (0, 1), "target": (0, 2), "slot": (0, 3),
+    "key": (1, 0), "scale": (1, 1), "progression": (1, 2),
+    "time-signature": (1, 0), "style": (1, 1), "clips": (1, 0),
+    "humppa": (2, 0), "ableton": (2, 0), "imagine": (2, 0),
+    "python": (2, 1), "uv": (2, 1),
+}
+# What the first tool in the menu uses, so the file opens on that view before
+# the engine is there to ask for one.
+FIRST_VIEW = {"tool", "source", "target", "slot", "humppa", "python"}
+FIELD_LABELS = {"humppa": "folder", "ableton": "folder", "imagine": "folder"}
+ENGINES = ("humppa", "ableton", "imagine")
+
+
+def _named(name: str, shown: bool) -> dict:
+    """What a box needs for the patcher to show and hide it."""
+    return {"varname": name} if shown else {"varname": name, "hidden": 1}
+
+
 def everything_patcher() -> dict:
     boxes = [
-        _box("obj-title", "comment", [10.0, 8.0, 220.0, 18.0], [8.0, 6.0, 300.0, 18.0],
+        _box("obj-title", "comment", [10.0, 8.0, 220.0, 18.0], [8.0, 6.0, 260.0, 18.0],
              text="HUMPPA EVERYTHING", fontsize=13.0),
+        _box("obj-slot-first-label", "comment", [10.0, 480.0, 90.0, 16.0],
+             [8.0, 92.0, 88.0, 16.0], text="first slot to try",
+             **_named("obj-slot-first-label", True)),
     ]
+    boxes.extend(_box(f"obj-group-{engine}", "comment", [700.0, 200.0, 200.0, 16.0],
+                      [588.0, 6.0, 262.0, 16.0], text=f"{engine} engine",
+                      **_named(f"obj-group-{engine}", engine == ENGINES[0]))
+                 for engine in ENGINES)
     lines = []
     for index, (name, kind, items, value) in enumerate(FIELDS):
         y = 32.0 + index * 24.0
-        col = index // 5
-        row = index % 5
+        col, row = PLACES[name]
+        shown = name in FIRST_VIEW
+        named = _named(f"obj-{name}", shown)
         px = 8.0 + col * 290.0
         py = 26.0 + row * 22.0
         boxes.append(_box(f"obj-{name}-label", "comment", [10.0, y, 90.0, 16.0],
-                          [px, py, 88.0, 16.0], text=name))
+                          [px, py, 88.0, 16.0], text=FIELD_LABELS.get(name, name),
+                          **_named(f"obj-{name}-label", shown and name != "slot")))
         rect = [104.0, y, 200.0, 20.0]
-        present = [px + 90.0, py - 2.0, 190.0, 19.0]
+        present = [px + 90.0, py - 2.0, 52.0 if kind == "numbox" else 190.0, 19.0]
         if kind == "menu":
             boxes.append(_box(f"obj-{name}", "umenu", rect, present,
                               parameter_enable=0, numoutlets=3,
-                              outlettype=["int", "", ""], items=list(items)))
+                              outlettype=["int", "", ""], items=list(items), **named))
         elif kind == "numbox":
             boxes.append(_box(f"obj-{name}", "number", rect, present,
                               parameter_enable=0, numoutlets=2,
-                              outlettype=["", "bang"], minimum=1, maximum=99))
+                              outlettype=["", "bang"], minimum=1, maximum=99,
+                              **named))
         else:
             boxes.append(_box(f"obj-{name}", "textedit", rect, present,
                               lines=1, keymode=1, outputmode=1,
                               numoutlets=4, outlettype=["", "int", "", ""],
-                              text=str(value)))
+                              text=str(value), **named))
             boxes.append(_box(f"obj-route-{name}", "newobj", [260.0, y, 70.0, 18.0],
                               text="route text"))
         boxes.append(_box(f"obj-pre-{name}", "newobj", [330.0, y, 110.0, 18.0],
@@ -349,32 +417,28 @@ def everything_patcher() -> dict:
 
     y = 32.0 + len(FIELDS) * 24.0
     boxes.extend([
-        _box("obj-write", "live.button", [10.0, y, 60.0, 20.0], [8.0, 138.0, 22.0, 22.0],
+        _box("obj-write", "live.button", [10.0, y, 60.0, 20.0], [8.0, 126.0, 22.0, 22.0],
              parameter_enable=0, numoutlets=1, outlettype=[""]),
-        _box("obj-write-label", "comment", [80.0, y, 80.0, 16.0], [34.0, 141.0, 48.0, 16.0],
+        _box("obj-write-label", "comment", [80.0, y, 80.0, 16.0], [34.0, 129.0, 48.0, 16.0],
              text="WRITE", fontsize=12.0),
         _box("obj-refresh", "live.button", [170.0, y, 30.0, 20.0],
-             [90.0, 138.0, 22.0, 22.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
+             [90.0, 126.0, 22.0, 22.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
         _box("obj-refresh-label", "comment", [205.0, y, 60.0, 16.0],
-             [116.0, 141.0, 48.0, 16.0], text="refresh"),
-        _box("obj-help", "live.button", [250.0, y, 30.0, 20.0],
-             [172.0, 138.0, 22.0, 22.0], parameter_enable=0, numoutlets=1, outlettype=[""]),
-        _box("obj-help-label", "comment", [285.0, y, 60.0, 16.0],
-             [198.0, 141.0, 36.0, 16.0], text="help"),
-        _box("obj-status", "comment", [10.0, y + 30.0, 400.0, 16.0],
-             [246.0, 141.0, 624.0, 18.0], text="ready"),
+             [116.0, 129.0, 48.0, 16.0], text="refresh"),
         _box("obj-pre-write", "newobj", [330.0, y, 90.0, 18.0], text="prepend write"),
         _box("obj-pre-refresh", "newobj", [330.0, y + 24.0, 90.0, 18.0],
              text="prepend refresh"),
-        _box("obj-pre-help", "newobj", [330.0, y + 48.0, 90.0, 18.0], text="prepend help"),
         _box("obj-pre-load", "newobj", [430.0, y + 24.0, 90.0, 18.0], text="prepend load"),
         _box("obj-init-tgt", "newobj", [104.0, y + 60.0, 70.0, 18.0],
              text="loadmess 2", numoutlets=1, outlettype=[""]),
         _box("obj-set-tgt", "newobj", [180.0, y + 60.0, 70.0, 18.0],
              text="prepend set", numoutlets=1, outlettype=[""]),
         _box("obj-route-out", "newobj", [430.0, y + 24.0, 90.0, 18.0],
-             text="route status", numoutlets=2, outlettype=["", ""]),
-        _box("obj-set", "newobj", [430.0, y, 70.0, 18.0], text="prepend set"),
+             text="route status status-2 status-3 target-name panel",
+             numoutlets=6, outlettype=[""] * 6),
+        # shows and hides the fields by name, when the tool changes
+        _box("obj-patcher", "newobj", [700.0, y + 24.0, 80.0, 18.0],
+             text="thispatcher", numoutlets=2, outlettype=["", ""]),
         _box("obj-this", "newobj", [10.0, y + 60.0, 90.0, 18.0],
              text="live.thisdevice", numoutlets=2, outlettype=["bang", "bang"]),
         _box("obj-defer", "newobj", [10.0, y + 84.0, 60.0, 18.0],
@@ -395,22 +459,22 @@ def everything_patcher() -> dict:
     lines.extend([
         _line("obj-write", "obj-pre-write"),
         _line("obj-refresh", "obj-pre-refresh"),
-        _line("obj-help", "obj-pre-help"),
         _line("obj-this", "obj-pre-load"),
         _line("obj-this", "obj-defer"),
         _line("obj-defer", "obj-start"),
         _line("obj-start", "obj-node"),
         _line("obj-pre-write", "obj-node"),
         _line("obj-pre-refresh", "obj-node"),
-        _line("obj-pre-help", "obj-node"),
         _line("obj-pre-load", "obj-node"),
         _line("obj-midiin", "obj-midiout"),
         _line("obj-init-tgt", "obj-set-tgt"),
         _line("obj-set-tgt", "obj-target"),
         _line("obj-node", "obj-route-out", outlet=0),
-        _line("obj-route-out", "obj-set", outlet=0),
-        _line("obj-set", "obj-status"),
+        _line("obj-route-out", "obj-patcher", outlet=4),
     ])
+    steps_and_log(boxes, lines, EVERYTHING_STEPS, (588.0, 68.0), (180.0, 120.0, 690.0),
+                  "ready")
+    target_name(boxes, lines, 3, [156.0, 70.0, 132.0, 16.0])
     engine_watch(boxes, lines, [10.0, y + 110.0])
     return {"patcher": {
         "fileversion": 1,
