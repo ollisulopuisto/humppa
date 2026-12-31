@@ -12,8 +12,8 @@
 		"rect": [
 			40.0,
 			40.0,
-			560.0,
-			480.0
+			640.0,
+			580.0
 		],
 		"openrect": [
 			0.0,
@@ -1725,6 +1725,132 @@
 					],
 					"text": "node.script everything.js @autostart 1"
 				}
+			},
+			{
+				"box": {
+					"id": "obj-declare",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						10.0,
+						502.0,
+						240.0,
+						18.0
+					],
+					"text": "declare path \"~/Music/Ableton/User Library\""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-engine",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						""
+					],
+					"patching_rect": [
+						260.0,
+						502.0,
+						150.0,
+						18.0
+					],
+					"text": "route loadend terminated"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-engine-ok",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						260.0,
+						526.0,
+						80.0,
+						18.0
+					],
+					"text": "prepend stop"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-engine-bang",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"bang"
+					],
+					"patching_rect": [
+						350.0,
+						526.0,
+						40.0,
+						18.0
+					],
+					"text": "t b"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-engine-stopped",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						400.0,
+						526.0,
+						220.0,
+						18.0
+					],
+					"text": "set engine stopped: open Edit in Max for the reason"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-wait",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"bang"
+					],
+					"patching_rect": [
+						10.0,
+						526.0,
+						90.0,
+						18.0
+					],
+					"text": "delay 8000"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-late",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						10.0,
+						550.0,
+						220.0,
+						18.0
+					],
+					"text": "set engine did not start: open Edit in Max for the reason"
+				}
 			}
 		],
 		"lines": [
@@ -2403,18 +2529,6 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-node",
-						1
-					],
-					"destination": [
-						"obj-print",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-route-out",
 						0
 					],
@@ -2432,6 +2546,126 @@
 					],
 					"destination": [
 						"obj-status",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-this",
+						0
+					],
+					"destination": [
+						"obj-wait",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-wait",
+						0
+					],
+					"destination": [
+						"obj-late",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-late",
+						0
+					],
+					"destination": [
+						"obj-status",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-node",
+						1
+					],
+					"destination": [
+						"obj-engine",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine",
+						0
+					],
+					"destination": [
+						"obj-engine-ok",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine-ok",
+						0
+					],
+					"destination": [
+						"obj-wait",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine",
+						1
+					],
+					"destination": [
+						"obj-engine-bang",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine-bang",
+						0
+					],
+					"destination": [
+						"obj-engine-stopped",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine-stopped",
+						0
+					],
+					"destination": [
+						"obj-status",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine",
+						2
+					],
+					"destination": [
+						"obj-print",
 						0
 					]
 				}
