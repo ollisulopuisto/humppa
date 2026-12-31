@@ -36,9 +36,8 @@ def _taken(names: list[str | None], slot: int) -> bool:
     return slot < len(names) and names[slot] is not None
 
 
-def _next_free_slot(live: Live, tracks: list[int], start_slot: int) -> int:
+def _next_free_slot(lists: list[list[str | None]], start_slot: int) -> int:
     """First 0-based clip slot at or after start_slot that is empty on all tracks."""
-    lists = [live.clip_names(track) for track in tracks]
     slot = start_slot
     while any(_taken(names, slot) for names in lists):
         slot += 1
@@ -179,10 +178,10 @@ def main(argv: list[str] | None = None) -> int:
                        f"{len(song['tracks'])} track(s)")
             print(json.dumps({"ok": False, "error": message}) if args.json else message)
             return 1
-        if args.next_slot and not args.dry_run:
-            slot = _next_free_slot(live, [target], slot)
         # a track a dry run would create has no clips to be in the way
-        names = [] if would_create else live.clip_names(target)
+        names = [] if would_create else live.clip_names([target])[0]
+        if args.next_slot and not args.dry_run:
+            slot = _next_free_slot([names], slot)
         occupied = _taken(names, slot)
 
         summary = {
@@ -309,13 +308,11 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
         message = f"invalid slot {args.slot}: clip slots start at 1"
         print(json.dumps({"ok": False, "error": message}) if args.json else message)
         return 1
+    lists = live.clip_names(targets)
     if args.next_slot and not args.dry_run:
-        slot = _next_free_slot(live, targets, slot)
-    taken = []
-    for track in targets:
-        names = live.clip_names(track)
-        if _taken(names, slot):
-            taken.append(track + 1)
+        slot = _next_free_slot(lists, slot)
+    taken = [track + 1 for track, names in zip(targets, lists, strict=True)
+             if _taken(names, slot)]
     if taken and not args.overwrite:
         message = (f"slot {args.slot} already has a clip on track(s) "
                    f"{', '.join(str(t) for t in taken)}; pick another --slot "
@@ -325,10 +322,8 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
 
     written = []
     for role, track in zip(roles, targets, strict=False):
-        if args.overwrite:
-            names = live.clip_names(track)
-            if _taken(names, slot):
-                live.client.send("/live/clip_slot/delete_clip", track, slot)
+        if track + 1 in taken:
+            live.client.send("/live/clip_slot/delete_clip", track, slot)
         item = arranged.parts[role]
         live.create_clip(track, slot, bars * bar_len)
         live.add_notes(track, slot, item.part.notes)

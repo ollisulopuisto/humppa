@@ -1,4 +1,5 @@
 """A stand-in for AbletonOSC: enough of the OSC surface to test against."""
+import select
 import socket
 import threading
 import time
@@ -56,7 +57,6 @@ class FakeLive:
         # finds there. A test about round trips sets this and counts `ticks`.
         self.tick = 0.0
         self.ticks = 0
-        self._tick_ends = 0.0
         self._running = True
         self._thread = threading.Thread(target=self._serve)
         self._thread.daemon = True
@@ -71,6 +71,7 @@ class FakeLive:
         self._socket.close()
 
     def _serve(self):
+        draining = False
         while self._running:
             try:
                 data, address = self._socket.recvfrom(65535)
@@ -78,11 +79,10 @@ class FakeLive:
                 continue
             except OSError:
                 break
-            if self.tick and time.monotonic() >= self._tick_ends:
-                # the first packet since the last tick waits for the next one
+            if self.tick and not draining:
+                # this packet found the socket unwatched: it waits for the tick
                 self.ticks += 1
                 time.sleep(self.tick)
-                self._tick_ends = time.monotonic() + 0.005
             try:
                 message, args = osc.decode(data)
             except Exception:      # noqa: S112  a packet that does not decode
@@ -90,6 +90,11 @@ class FakeLive:
             reply = self._handle(message, list(args))
             if reply is not None:
                 self._socket.sendto(osc.encode(message, *reply), address)
+            # the tick lasts for as long as there is something already waiting
+            try:
+                draining = bool(select.select([self._socket], [], [], 0)[0])
+            except (OSError, ValueError):      # stopped, and the socket is closed
+                break
 
     def _handle(self, message, args):
         if message == "/live/song/get/tempo":

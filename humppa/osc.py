@@ -36,6 +36,11 @@ def encode(address: str, *args) -> bytes:
     return _pad(address.encode("utf-8")) + _pad(tags.encode("utf-8")) + payload
 
 
+# Questions sent in one go: few enough that a set full of long clips does not
+# overrun the socket buffers on either side.
+BATCH = 64
+
+
 class OscError(RuntimeError):
     pass
 
@@ -152,28 +157,50 @@ class Client:
 
     def query(self, address: str, *args, timeout: float | None = None) -> list:
         """Ask, and wait for the reply carrying the same address and prefix."""
-        # Drain stale replies sitting in the queue before issuing the new query.
+        return self.ask([(address, *args)], timeout)[0]
+
+    def ask(self, questions: list[tuple], timeout: float | None = None) -> list[list]:
+        """Ask several things at once; the answers come back in the order asked.
+
+        AbletonOSC reads its socket once per 100 ms tick and answers everything
+        it finds there, so questions sent together cost one tick between them
+        and questions asked in turn cost one each.
+        """
+        answers: list[list] = []
+        for first in range(0, len(questions), BATCH):
+            answers.extend(self._ask(questions[first:first + BATCH],
+                                     self.timeout if timeout is None else timeout))
+        return answers
+
+    def _ask(self, questions: list[tuple], timeout: float) -> list[list]:
+        # Drain stale replies sitting in the queue before issuing new questions.
         while True:
             try:
                 self._replies.get_nowait()
             except queue.Empty:   # noqa: PERF203  the queue ends when it is empty
                 break
-        self.send(address, *args)
-        expected = list(args)
-        deadline = time.time() + (timeout if timeout is not None else self.timeout)
-        while time.time() < deadline:
+        waiting = dict(enumerate(questions))
+        answers: list[list] = [[] for _ in questions]
+        for address, *args in questions:
+            self.send(address, *args)
+        deadline = time.monotonic() + timeout
+        while waiting and (left := deadline - time.monotonic()) > 0:
             try:
-                reply_address, reply_args = self._replies.get(timeout=0.1)
+                address, reply = self._replies.get(timeout=left)
             except queue.Empty:
-                continue
-            if reply_address != address:
-                continue
-            if expected and reply_args[:len(expected)] != expected:
-                continue
-            return reply_args
-        raise OscError(f"Live did not answer {address} within "
-                       f"{timeout if timeout is not None else self.timeout:g}s. "
-                       f"Is AbletonOSC installed and set as a Control Surface?")
+                break
+            for index, (asked, *args) in waiting.items():
+                if asked == address and reply[:len(args)] == args:
+                    answers[index] = reply
+                    del waiting[index]
+                    # silence is what ends the wait, not the size of the set
+                    deadline = time.monotonic() + timeout
+                    break
+        if waiting:
+            address = next(iter(waiting.values()))[0]
+            raise OscError(f"Live did not answer {address} within {timeout:g}s. "
+                           f"Is AbletonOSC installed and set as a Control Surface?")
+        return answers
 
     def close(self):
         self._running = False
