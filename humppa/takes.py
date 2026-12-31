@@ -48,8 +48,11 @@ def main(argv: list[str] | None = None) -> int:
     folder = Path(args.out_dir)
     folder.mkdir(parents=True, exist_ok=True)
     for number, take in enumerate(band.TAKES, 1):
+        # the same band a press writes into Live: the last bar loops into the
+        # first and takes the fill that leads there, or the file is a different
+        # arrangement from the one he hears
         played = band.arrange_band(line, float(midi.tempo or 120.0), bar_len, bars,
-                                   metre=midi.signature, take=number - 1)
+                                   metre=midi.signature, take=number - 1, loops=True)
         path = folder / f"{number} {take.name}.mid"
         smf.write(str(path), _file(midi, played))
         print(f"{path}: {take.note}")
