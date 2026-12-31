@@ -65,8 +65,6 @@ def contrast_ratio(ink: str, paper: str) -> float:
 
 LANES = [("line", "YOUR LINE", 2.2), ("bass", "BASS", 1.5),
          ("guitar", "GUITAR", 1.5), ("keys", "KEYS", 1.5), ("drums", "DRUMS", 1.3)]
-DRUM_NAMES = {36: "kick", 38: "snare", 42: "hat", 46: "open hat", 49: "crash",
-              43: "floor", 45: "tom", 47: "tom", 50: "tom"}
 # One row per drum, bottom up, so the lane is a map of the kit rather than dots
 # at heights nobody can name. The toms share a row: they are the same drum in
 # different sizes and a reader only needs to know a tom was hit.

@@ -216,14 +216,6 @@ class Candidate:
         return f"{pitch_name(self.pitch)} {self.string}:{self.fret} f{self.finger}"
 
 
-def state_at(notes: list[Note], t: float) -> HandState:
-    earlier = sorted((n for n in notes if n.start <= t), key=lambda n: n.start)
-    if not earlier:
-        return HandState(position=5)
-    held = tuple(n for n in earlier if n.start < t < n.end)
-    return HandState(position=earlier[-1].position, held=held)
-
-
 def validate(board: Fretboard, notes: list[Note], bpm: float) -> list[str]:
     """Check a finished part from scratch. Shares nothing with the generator."""
     problems: list[str] = []

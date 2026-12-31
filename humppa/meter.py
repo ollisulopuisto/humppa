@@ -49,8 +49,3 @@ def backbeat(numerator: int) -> list[int]:
     if numerator == 3:
         return [1]
     return [beat for beat in (1, 3) if beat < numerator]
-
-
-def offbeat(beat: float, numerator: int) -> bool:
-    """True for the second half of a beat, used for hats and swing."""
-    return abs(beat - int(beat) - 0.5) < 1e-6

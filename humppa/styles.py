@@ -109,8 +109,6 @@ STYLES = {
     ],
 }
 
-ALL_SLUGS = sorted({style.slug for group in STYLES.values() for style in group})
-
 
 def styles_for(slug: str) -> list[Style]:
     return STYLES.get(slug, [])

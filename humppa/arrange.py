@@ -484,17 +484,6 @@ def _strum(notes: list[fb.Note]) -> list[fb.Note]:
     return out
 
 
-def _check_band(plan: Plan, notes: list[fb.Note], key: str) -> list[str]:
-    problems = [f"beat {n.start:g}: {fb.pitch_name(n.pitch)} outside the band"
-                for n in notes if not plan.in_band(key, n.pitch)]
-    moments = sorted({round(n.start, 3) for n in notes})
-    for moment in moments:
-        stack = [n for n in notes if n.start <= moment < n.end]
-        if len(stack) > 6:
-            problems.append(f"beat {moment:g}: {len(stack)} notes at once")
-    return problems
-
-
 def melody_of(notes: list[fb.Note]) -> list[fb.Note]:
     """One line from a polyphonic clip: the top note of each onset."""
     ordered = sorted(notes, key=lambda n: (round(n.start, 4), -n.pitch))
