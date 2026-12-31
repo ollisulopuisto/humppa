@@ -104,3 +104,20 @@ class BarIndex(unittest.TestCase):
             self.assertEqual([n.pitch for n in got[bar]],
                              [n.pitch for n in want],
                              f"bar {bar}")
+
+    def _second_chord_for(self, note_start):
+        from humppa import arrange, harmony, smf
+        from humppa.plan import Plan, Section
+        plan = Plan(bpm=120.0, bar_len=4.0, bars=2, tonic=0, mode="major",
+                    sections=[Section("A", 0, 2, 0.85)],
+                    chords=[harmony.Chord(0, "maj"), harmony.Chord(2, "min")])
+        # Bb is a step over the A7 the preparation would put in the second half.
+        line = [smf.RawNote(70, note_start, 0.5, 96, 0)]
+        arrange.add_second_chords(plan, line)
+        return plan.halves[0]
+
+    def test_the_second_chord_pass_reads_only_the_second_half_of_the_bar(self):
+        self.assertIsNotNone(self._second_chord_for(0.5),
+                             "a note in the first half must not stop the second chord")
+        self.assertIsNone(self._second_chord_for(2.5),
+                          "a note a step over the new root in the second half must")
