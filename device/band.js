@@ -32,7 +32,7 @@ const settings = {
     folder: '~/Music/Ableton/User Library/humppa',
     python: 'python3',
     source: 1,
-    role: 'harmony',
+    role: 'band',
     instrument: '',
     style: '',
     feel: 'flat',

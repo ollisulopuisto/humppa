@@ -35,7 +35,9 @@ ls ~/Music/Ableton/"User Library"/humppa/humppa/__main__.py
 ## 2. The devices and their Node scripts, side by side
 
 Each device looks for its script by name in the User Library, which it puts on
-Max's search path, so the files have to sit together there:
+Max's search path. It also searches `humppa/device` there, so with the step
+above you can drag the device straight from that folder. To have it in the root
+of the User Library instead, copy the files so they sit together:
 
 ```zsh
 cd ~/Music/Ableton/"User Library"/humppa/device

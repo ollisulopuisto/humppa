@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -201,10 +202,13 @@ class EverythingDevice(unittest.TestCase):
         """The first-run failure is a folder that does not hold humppa/."""
         script = ("const m = require('./device/band.js');"
                   "process.stdout.write(m.advice()); process.exit(0);")
-        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
-        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
-            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
-            env=env, timeout=60)
+        # an empty home: a real install in the developer's own must not answer
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, HOME=home,
+                       NODE_PATH=os.path.join(ROOT, "device", "test"))
+            result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+                ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         self.assertIn("no humppa/", result.stdout)
 
