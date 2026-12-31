@@ -2011,6 +2011,72 @@
 			},
 			{
 				"box": {
+					"id": "obj-launch",
+					"maxclass": "toggle",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"int"
+					],
+					"patching_rect": [
+						700.0,
+						220.0,
+						20.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						150.0,
+						18.0,
+						18.0
+					],
+					"parameter_enable": 0,
+					"varname": "obj-launch"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-launch-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						724.0,
+						220.0,
+						60.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						30.0,
+						151.0,
+						54.0,
+						16.0
+					],
+					"text": "launch",
+					"varname": "obj-launch-label"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-launch",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						790.0,
+						220.0,
+						100.0,
+						18.0
+					],
+					"text": "prepend launch"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-target-name",
 					"maxclass": "comment",
 					"numinlets": 1,
@@ -2921,6 +2987,30 @@
 					],
 					"destination": [
 						"obj-status-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-launch",
+						0
+					],
+					"destination": [
+						"obj-pre-launch",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-launch",
+						0
+					],
+					"destination": [
+						"obj-node",
 						0
 					]
 				}

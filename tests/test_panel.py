@@ -85,7 +85,7 @@ class ByTool(unittest.TestCase):
             " seen.delete('tool'); out[tool] = [...seen].map((k) =>"
             " k === 'timeSignature' ? 'time-signature' : k); }"
             "process.stdout.write(JSON.stringify(out)); process.exit(0);")
-        fields = {name for name, *_ in make_device.FIELDS}
+        fields = {name for name, *_ in make_device.FIELDS} | {"launch"}
         for tool, view in self.views.items():
             shown = {name[4:] for name in view["show"]} & fields
             # imagine takes no clip, so its command never looks at one
@@ -150,6 +150,77 @@ class Log(unittest.TestCase):
                         f"max.handlers.source({sent});"
                         "process.stdout.write(JSON.stringify(m.settings)); process.exit(0);")
             self.assertEqual(args["source"], 3)
+
+
+@unittest.skipIf(shutil.which("node") is None, "node is not installed")
+class Launch(unittest.TestCase):
+    """What band.js would run, and what it says when the answer comes back."""
+
+    def press(self, presses, answer):
+        return node(
+            "const cp = require('child_process'); const ran = [];"
+            "cp.execFile = (program, args, options, done) => { ran.push(args);"
+            f" done(null, args[0] === '-c' ? '' : {json.dumps(json.dumps(answer))}, ''); }};"
+            "const max = require('max-api'); require('./device/band.js');"
+            f"{presses} max.handlers.write();"
+            "process.stdout.write(JSON.stringify([ran[ran.length - 1], max.out]));"
+            "process.exit(0);")
+
+    def test_the_switch_launches_what_was_written(self):
+        answer = {"ok": False, "error": "x"}
+        self.assertNotIn("--fire", self.press("", answer)[0])
+        self.assertIn("--fire", self.press("max.handlers.launch(1);", answer)[0])
+        self.assertNotIn("--fire", self.press(
+            "max.handlers.launch(1); max.handlers.launch(0);", answer)[0])
+
+    def test_everything_launches_too_and_only_with_humppa(self):
+        band, chords = node(
+            "const m = require('./device/everything.js');"
+            "const s = {humppa: '~/h', ableton: '~/a', target: 2, slot: 1, launch: true};"
+            "process.stdout.write(JSON.stringify(['humppa: band', 'ableton: chords'].map("
+            "(tool) => m.commandFor({...s, tool}).args))); process.exit(0);")
+        self.assertIn("--fire", band)
+        self.assertNotIn("--fire", chords)
+
+    def test_the_log_names_the_take(self):
+        _, out = self.press("", {"ok": True, "role": "band", "take": "strut", "parts": [],
+                                 "written": [{"track": 2, "slot": 3}], "clashes": []})
+        self.assertTrue(any("strut" in str(line) and "slot 3" in str(line) for line in out), out)
+
+    def test_the_everything_panel_says_it_in_words_too(self):
+        """humppa answers in json; a person reads the log."""
+        for answer, word in (({"ok": True, "role": "band", "take": "strut", "parts": [],
+                               "written": [{"track": 2, "slot": 3}], "clashes": []}, "strut"),
+                             ({"ok": False, "error": "no MIDI notes to read"}, "no MIDI notes")):
+            code = "null" if answer["ok"] else "new Error('exit 1')"
+            out = node(
+                "const cp = require('child_process');"
+                "cp.execFile = (program, args, options, done) =>"
+                f" (args[0] === '-c' ? done(null, '', '') : done({code}, "
+                f"{json.dumps(json.dumps(answer))}, ''));"
+                "const max = require('max-api'); require('./device/everything.js');"
+                "max.handlers.write();"
+                "process.stdout.write(JSON.stringify(max.out)); process.exit(0);")
+            top = [line[1] for line in out if line[0] == "status"][-1]
+            self.assertIn(word, top)
+            self.assertNotIn("{", top)
+
+    def test_a_tool_that_fails_in_plain_words_still_says_failed(self):
+        said = node("const p = require('./device/panel.js'); process.stdout.write(JSON.stringify(["
+                    "p.reply('no such preset', new Error('exit 1')),"
+                    "p.reply('', new Error('timed out')), p.reply('wrote 8 chords', null)]));")
+        self.assertEqual(said, ["failed: no such preset", "failed: timed out", "wrote 8 chords"])
+
+    def test_an_untouched_instrument_menu_shows_what_it_does(self):
+        items = [item for item in boxes(make_device.patcher)["obj-inst"]["items"] if item != ","]
+        self.assertEqual(items[0], "auto")
+        answer = {"ok": False, "error": "x"}
+        role = "max.handlers.role(1);"
+        self.assertNotIn("--instrument", self.press(role, answer)[0])
+        ran = self.press(role + f"max.handlers.instrument({items.index('strings')});", answer)[0]
+        self.assertEqual(ran[ran.index("--instrument") + 1], "strings")
+        back = self.press(role + "max.handlers.instrument(3); max.handlers.instrument(0);", answer)
+        self.assertNotIn("--instrument", back[0])
 
 
 class Install(unittest.TestCase):

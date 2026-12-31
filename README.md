@@ -35,7 +35,7 @@ Install, once:
    MIDI track. It is a MIDI effect, so it goes before the instrument.
 4. The device reads the set on load: the source menu fills with your track names
    and the log shows tempo and track count, newest line on top. Press **refresh** after
-   adding tracks.
+   adding tracks. **launch** plays what WRITE writes as soon as it is there.
 
 Fields: source track, role, instrument, target track, first slot to try
 (the next free one is used if it is taken), plus the folder
