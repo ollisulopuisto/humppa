@@ -18,6 +18,10 @@ const INSTRUMENTS = ['electric-guitar', 'acoustic-guitar', 'electric-bass',
 const STYLES = ['auto', 'heavy', 'sparse', 'stabs', 'strummed', 'picked',
     'driving', 'walking', 'rock', 'halftime', 'busy', 'shaker', 'tambourine',
     'comp', 'broken', 'pad', 'swell', 'line', 'queen'];
+// How tightly the band plays: flat is every bar the same, sections plays a loud
+// one tight and a quiet one loose. The menu sends the index, so this is the
+// menu's list in the menu's order.
+const FEELS = ['flat', 'sections'];
 // Live is launched from the Dock and has no shell PATH, so python3 often is not
 // on it. Try the field first, then the usual places, then remember what worked.
 const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
@@ -31,6 +35,7 @@ const settings = {
     role: 'harmony',
     instrument: '',
     style: '',
+    feel: 'flat',
     target: 2,
     slot: 1,
 };
@@ -173,6 +178,7 @@ function write() {
         if (settings.instrument) args.push('--instrument', settings.instrument);
         if (settings.style) args.push('--style', settings.style);
     }
+    if (settings.feel) args.push('--feel', settings.feel);
     run(args, (data) => {
         if (!data.ok) {
             maxAPI.outlet('status', 'failed: ' + (data.error || 'unknown'));
@@ -225,6 +231,7 @@ function styleName(value) {
     return name === 'auto' ? '' : name;      // auto means "the part decides"
 }
 maxAPI.addHandler('style', (v) => { settings.style = styleName(v); });
+maxAPI.addHandler('feel', (v) => { settings.feel = pick(v, FEELS, 'flat'); });
 maxAPI.addHandler('folder', (v) => { settings.folder = unquote(v); });
 maxAPI.addHandler('python', (v) => { settings.python = unquote(v); resolved = null; });
 

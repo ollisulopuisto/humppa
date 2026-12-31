@@ -4,6 +4,7 @@ His words: "some points we want loose, some points we want the bad closer
 together". A loud section is played tight, a quiet one is allowed to drift and
 swing, and nothing moves unless the arrangement asks for it.
 """
+import importlib.util
 import inspect
 import os
 import sys
@@ -13,6 +14,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from humppa import arrange, feel
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+_spec = importlib.util.spec_from_file_location(
+    "make_device", os.path.join(ROOT, "device", "make_device.py"))
+make_device = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(make_device)
 
 
 def a_plan():
@@ -87,6 +95,23 @@ class BySection(unittest.TestCase):
                                                          feel_sections=True)
         self.assertNotEqual([round(note.start, 6) for note in flat.notes],
                             [round(note.start, 6) for note in sectioned.notes])
+
+
+class TheDeviceMenu(unittest.TestCase):
+    def test_the_device_offers_the_feel_and_in_the_same_order(self):
+        """The menu sends the index, so band.js and the panel are one list."""
+        with open(os.path.join(ROOT, "device", "band.js")) as handle:
+            source = handle.read()
+        listed = source.split("const FEELS = [", 1)[1].split("];", 1)[0]
+        js = [item.strip().strip("'\"") for item in listed.replace("\n", " ").split(",")]
+        js = [item for item in js if item]
+        menu = None
+        for box in make_device.patcher()["patcher"]["boxes"]:
+            if box["box"]["id"] == "obj-feel":
+                menu = [item for item in box["box"]["items"] if item != ","]
+        self.assertIsNotNone(menu, "the panel has no feel menu")
+        self.assertEqual(js, menu, "the feel menu and band.js disagree")
+        self.assertIn("sections", menu)
 
 
 if __name__ == "__main__":

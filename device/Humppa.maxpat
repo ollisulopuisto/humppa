@@ -39,7 +39,7 @@
 		"enablehscroll": 1,
 		"enablevscroll": 1,
 		"devicewidth": 640.0,
-		"deviceheight": 168.0,
+		"deviceheight": 190.0,
 		"description": "Reads MIDI tracks in the set and writes a new part back. Rules only.",
 		"digest": "",
 		"tags": "",
@@ -624,7 +624,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						138.0,
+						160.0,
 						620.0,
 						18.0
 					],
@@ -945,6 +945,77 @@
 						18.0
 					],
 					"text": "prepend python"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-feel-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						440.0,
+						140.0,
+						40.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						134.0,
+						74.0,
+						16.0
+					],
+					"text": "feel"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-feel",
+					"maxclass": "umenu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"int",
+						"",
+						""
+					],
+					"patching_rect": [
+						486.0,
+						138.0,
+						160.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						86.0,
+						132.0,
+						200.0,
+						20.0
+					],
+					"parameter_enable": 0,
+					"items": [
+						"flat",
+						",",
+						"sections"
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-feel",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						656.0,
+						138.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend feel"
 				}
 			},
 			{
@@ -1591,6 +1662,30 @@
 					],
 					"destination": [
 						"obj-pre-python",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-feel",
+						0
+					],
+					"destination": [
+						"obj-pre-feel",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-feel",
+						0
+					],
+					"destination": [
+						"obj-node",
 						0
 					]
 				}
