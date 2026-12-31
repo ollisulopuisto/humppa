@@ -256,8 +256,10 @@ def validate(board: Fretboard, notes: list[Note], bpm: float) -> list[str]:
             problems.append(f"{where}: finger {n.finger} does not exist")
 
     # a finger can hold a barre (one fret, several strings) but not two frets
+    # by index: slicing the tail copies the rest of the part once per note
     for i, a in enumerate(ordered):
-        for b in ordered[i + 1:]:
+        for j in range(i + 1, len(ordered)):
+            b = ordered[j]
             if b.start >= a.end:
                 break
             # a missing string is already reported above and has no name
