@@ -363,6 +363,11 @@ come from the scale's own steps, so a Dorian set gets Dorian chords and a
 harmonic minor set gets its major dominant. A scale humppa does not know is named
 in the plan sheet instead of being arranged in another key.
 
+Three choices are there for the ear. A preparing chord never puts a tone a
+semitone from the tune: an E7 under a sung G becomes Esus4, and is dropped if
+that rubs too. The hats lean on the beat, and a loud bar gets ghost notes on the
+snare. The top note of a keys chord is played over the ones inside it.
+
 ## The hand
 
 A four-string bass, E A D G, one finger per fret, index finger on fret *p* and

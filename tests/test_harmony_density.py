@@ -42,7 +42,7 @@ class TheChordBefore(unittest.TestCase):
 
 class InThePlan(unittest.TestCase):
     def plan(self):
-        return arrange.make_plan(demo_notes(), 96.0, 4.0, 8)
+        return arrange.make_plan(demo_notes(), 96.0, 4.0, 16)
 
     def loud_changing_bars(self, plan):
         return [bar for bar in range(plan.bars - 1)
@@ -91,7 +91,7 @@ class InThePlan(unittest.TestCase):
 
 class InTheParts(unittest.TestCase):
     def band(self):
-        return bandmod.arrange_band(demo_notes(), 96.0, 4.0, 8, humanise=0.0)
+        return bandmod.arrange_band(demo_notes(), 96.0, 4.0, 16, humanise=0.0)
 
     def split_bar(self, arranged):
         return next(b for b in range(arranged.plan.bars - 1)
