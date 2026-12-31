@@ -13,6 +13,7 @@ class TrackInfo:
     index: int
     name: str
     clips: list[dict]
+    playing: int = -1       # the slot that is playing, or a negative number
 
 
 def _notes(values: list) -> list[Note]:
@@ -67,8 +68,10 @@ class Live:
             ("/live/song/get/signature_denominator",), ("/live/song/get/num_tracks",)]))
         count = int(count)
         read = self.client.ask([(f"/live/track/get/{what}", index)
-                                for what in ("name", "clips/name") for index in range(count)])
-        named, slots = read[:count], [args[1:] for args in read[count:]]
+                                for what in ("name", "playing_slot_index", "clips/name")
+                                for index in range(count)])
+        named, playing = read[:count], read[count:2 * count]
+        slots = [args[1:] for args in read[2 * count:]]
         clips = [(track, slot) for track, names in enumerate(slots)
                  for slot, name in enumerate(names) if name is not None]
         # Live has no notes to give for an audio clip, and never answers for one
@@ -78,14 +81,15 @@ class Live:
                                 for what in ("length", "notes") for clip in clips])
         lengths, notes = read[:len(clips)], read[len(clips):]
 
-        tracks = [TrackInfo(index, args[1] if len(args) > 1 else f"track {index}", [])
-                  for index, args in enumerate(named)]
+        tracks = [TrackInfo(index, args[1] if len(args) > 1 else f"track {index}", [],
+                            int(now[1]))
+                  for index, (args, now) in enumerate(zip(named, playing, strict=True))]
         for (track, slot), length, played in zip(clips, lengths, notes, strict=True):
             tracks[track].clips.append({
                 "slot": slot, "name": slots[track][slot], "notes": _notes(played[2:]),
                 "length": float(length[2]) if len(length) > 2 else 0.0})
         return {"tempo": float(tempo), "signature": (int(numerator), int(denominator)),
-                "tracks": tracks}
+                "tracks": tracks, "scenes": max(map(len, slots), default=0)}
 
     # ---- writing ----
     def create_clip(self, track: int, slot: int, length: float) -> None:
@@ -106,6 +110,9 @@ class Live:
 
     def create_midi_track(self, index: int = -1) -> None:
         self.client.send("/live/song/create_midi_track", int(index))
+
+    def create_scene(self) -> None:
+        self.client.send("/live/song/create_scene", -1)
 
     def set_track_name(self, track: int, name: str) -> None:
         self.client.send("/live/track/set/name", track, name)

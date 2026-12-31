@@ -108,7 +108,11 @@ you read off the Live window; the OSC layer converts.
 
 An occupied slot is refused rather than layered over, because Live ignores
 `create_clip` on a slot that already holds a clip and then happily accepts the
-notes on top of the old ones. `--overwrite` deletes the clip first.
+notes on top of the old ones. `--overwrite` deletes the clip first, `--next-slot`
+takes the next free one, and a scene is added when the track is full.
+
+One clip is the line: the one playing on the source track, or the first with
+notes if nothing is. `--from-slot` names another.
 
 Roles: `bass`, `rhythm`, `harmony`, `melody`, `drums`, or `band` for all four
 band parts in one go (bass, guitar, keys, drums, each on its own track starting

@@ -180,6 +180,7 @@ class LiveRoundTrip(unittest.TestCase):
         try:
             many = [fb.Note(pitch=60, start=i * 0.25, dur=0.2, velocity=90)
                     for i in range(450)]
+            client.create_clip(1, 0, 112.5)
             client.add_notes(1, 0, many)
             self.assertTrue(wait_for(
                 lambda: len(self.live.tracks[1]["clips"].get(0, {}).get("notes", [])) == 450
