@@ -81,6 +81,8 @@ def _decode(data: bytes) -> tuple[str, list]:
             args.append(True)
         elif tag == "F":
             args.append(False)
+        elif tag == "N":
+            args.append(None)      # AbletonOSC's word for an empty clip slot
         else:
             break
     return address, args

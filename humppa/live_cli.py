@@ -31,11 +31,16 @@ def _ensure_tracks(live: Live, have: int, needed: int, max_create: int = 8) -> i
     return live.num_tracks()
 
 
+def _taken(names: list[str | None], slot: int) -> bool:
+    """Is there a clip in this slot? An unnamed one is still a clip."""
+    return slot < len(names) and names[slot] is not None
+
+
 def _next_free_slot(live: Live, tracks: list[int], start_slot: int) -> int:
     """First 0-based clip slot at or after start_slot that is empty on all tracks."""
     lists = [live.clip_names(track) for track in tracks]
     slot = start_slot
-    while any(slot < len(names) and names[slot] for names in lists):
+    while any(_taken(names, slot) for names in lists):
         slot += 1
     return slot
 
@@ -178,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
             slot = _next_free_slot(live, [target], slot)
         # a track a dry run would create has no clips to be in the way
         names = [] if would_create else live.clip_names(target)
-        occupied = slot < len(names) and bool(names[slot])
+        occupied = _taken(names, slot)
 
         summary = {
             "ok": True, "role": args.role, "instrument": instrument.name,
@@ -309,7 +314,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
     taken = []
     for track in targets:
         names = live.clip_names(track)
-        if slot < len(names) and names[slot]:
+        if _taken(names, slot):
             taken.append(track + 1)
     if taken and not args.overwrite:
         message = (f"slot {args.slot} already has a clip on track(s) "
@@ -322,7 +327,7 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
     for role, track in zip(roles, targets, strict=False):
         if args.overwrite:
             names = live.clip_names(track)
-            if slot < len(names) and names[slot]:
+            if _taken(names, slot):
                 live.client.send("/live/clip_slot/delete_clip", track, slot)
         item = arranged.parts[role]
         live.create_clip(track, slot, bars * bar_len)
