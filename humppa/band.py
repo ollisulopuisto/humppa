@@ -62,13 +62,14 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  tonic: int | None = None, mode: str | None = None,
                  seed: int = 7, swing: float = 0.0, humanise: float = 0.12,
                  drum_map=None, metre: tuple[int, int] | None = None,
+                 scale=None,
                  ) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network."""
     # a line, whatever the caller handed over: a clip's raw notes overlap, and a
     # pass that asks how long a note lasts would hear a different line from the
     # one the file command reads
     line = arrange.melody_of(line)
-    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre)
+    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
     rng = random.Random(seed)
     space = Space()
     space.add("line", line)
