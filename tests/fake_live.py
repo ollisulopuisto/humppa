@@ -111,11 +111,18 @@ class FakeLive:
             return None
         if message == "/live/track/get/clips/name":
             track = self.tracks[args[0]]
-            return [args[0]] + [track["clips"].get(slot, {}).get("name", "")
+            # what AbletonOSC sends: Nil for an empty slot, "" for an unnamed clip
+            return [args[0]] + [track["clips"][slot].get("name", "")
+                                if slot in track["clips"] else None
                                 for slot in range(8)]
+        if message == "/live/clip/get/is_midi_clip":
+            clip = self.tracks[args[0]]["clips"][args[1]]
+            return [args[0], args[1], not clip.get("audio", False)]
         if message == "/live/clip/get/notes":
             track = self.tracks[args[0]]
             clip = track["clips"].get(args[1], {"notes": []})
+            if clip.get("audio"):
+                return None       # Live raises on an audio clip, so nothing answers
             flat = []
             for pitch, start, dur, velocity in clip["notes"]:
                 flat.extend([pitch, start, dur, velocity, 0])
