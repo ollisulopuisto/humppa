@@ -10,7 +10,7 @@ else works without it.
 
 Three ways in: a Max for Live device inside Live, a terminal command over OSC,
 or plain MIDI files. New here: `docs/quick-start.md` is the five-minute path,
-and the device's **help** button says what to do next.
+and the device carries the same steps on its panel.
 
 The name is from the Finnish dance band music: it plays the rest of the band
 around your line.
@@ -28,16 +28,17 @@ Install, once:
 
 1. Unzip this package to `~/Music/Ableton/User Library/humppa`, so that
    folder holds `humppa/`.
-2. Copy `device/Humppa.amxd` **and** `device/band.js` into
+2. Copy `device/Humppa.amxd`, `device/band.js` **and** `device/panel.js` into
    `~/Music/Ableton/User Library/` — they have to sit in the same folder,
-   because the device finds its Node script by relative path.
+   because the device finds its Node scripts by relative path.
 3. In Live, open the browser's User Library and drag **Humppa** onto a
    MIDI track. It is a MIDI effect, so it goes before the instrument.
 4. The device reads the set on load: the source menu fills with your track names
-   and the status line shows tempo and track count. Press **refresh** after
-   adding tracks.
+   and the log shows tempo and track count, newest line on top. Press **refresh** after
+   adding tracks. **launch** plays what WRITE writes as soon as it is there.
 
-Fields: source track, role, instrument, target track, clip slot, plus the folder
+Fields: source track, role, instrument, target track, first slot to try
+(the next free one is used if it is taken), plus the folder
 the Python lives in and the Python command (default `python3`). WRITE reports
 how many notes it wrote, how many fingering problems it found and how many
 clashes with the source track, or the error.
@@ -108,7 +109,25 @@ you read off the Live window; the OSC layer converts.
 
 An occupied slot is refused rather than layered over, because Live ignores
 `create_clip` on a slot that already holds a clip and then happily accepts the
-notes on top of the old ones. `--overwrite` deletes the clip first.
+notes on top of the old ones. `--overwrite` deletes the clip first, `--next-slot`
+takes the next free one, and a scene is added when the track is full.
+
+**A second press is a second take.** With `--next-slot`, which the device always
+uses, each new slot plays the line another way and the clip is named after it. A
+band goes round four takes, `straight`, `strut`, `laid back` and `full tilt`; a
+single part goes through its instrument's own styles unless `--style` names one.
+Set the first slot below the takes you have to start again from the first, or
+ask for one with `--take`.
+
+To hear the four side by side without Live, `python3 -m humppa takes --in
+line.mid` (or `--demo`) writes one MIDI file each into `takes/`.
+
+Clips loop, so a part written into Live turns round: the bass approaches the
+first chord again and the kit fills into the top, in a loop of four bars or
+more. A MIDI file still ends where it ends.
+
+One clip is the line: the one playing on the source track, or the first with
+notes if nothing is. `--from-slot` names another.
 
 Roles: `bass`, `rhythm`, `harmony`, `melody`, `drums`, or `band` for all four
 band parts in one go (bass, guitar, keys, drums, each on its own track starting
@@ -344,6 +363,11 @@ come from the scale's own steps, so a Dorian set gets Dorian chords and a
 harmonic minor set gets its major dominant. A scale humppa does not know is named
 in the plan sheet instead of being arranged in another key.
 
+Three choices are there for the ear. A preparing chord never puts a tone a
+semitone from the tune: an E7 under a sung G becomes Esus4, and is dropped if
+that rubs too. The hats lean on the beat, and a loud bar gets ghost notes on the
+snare. The top note of a keys chord is played over the ones inside it.
+
 ## The hand
 
 A four-string bass, E A D G, one finger per fret, index finger on fret *p* and
@@ -436,6 +460,7 @@ humppa/          the package: one module per idea
   osc.py           OSC encode and decode
   live_osc.py      the AbletonOSC client
   live_cli.py      the terminal command that drives Live
+  takes.py         every take of a tune, one MIDI file each
   cli.py           the file-in, files-out command
   render.py        the piano roll and the tab
   llm.py           the optional local model, off by default

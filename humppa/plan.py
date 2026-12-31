@@ -39,6 +39,9 @@ class Section:
         return self.start_bar + self.bars
 
 
+FILL_BARS = 4       # a fill in a shorter loop comes round before it is missed
+
+
 @dataclass
 class Plan:
     bpm: float
@@ -56,6 +59,18 @@ class Plan:
     # bar length in beats is derived from it, so a 6/8 bar is three quarter
     # notes wide and the sheet can say 6/8 instead of 3/4.
     signature: tuple[int, int] | None = None
+    # a clip in Live plays round and round, so its last bar leads to its first
+    loops: bool = False
+
+    def next_chord(self, bar: int) -> Chord:
+        """What the bar after this one plays; the end of a piece leads nowhere."""
+        if bar + 1 < self.bars:
+            return self.chords[bar + 1]
+        return self.chords[0 if self.loops else bar]
+
+    def turns_round(self, bar: int) -> bool:
+        """Is this the last bar of a loop long enough to want a fill?"""
+        return self.loops and bar == self.bars - 1 and self.bars >= FILL_BARS
 
     def section_of(self, bar: int) -> Section:
         for s in self.sections:

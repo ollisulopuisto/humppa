@@ -12,6 +12,7 @@ what it does when nothing is running to answer it.
 import importlib.util
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -27,6 +28,8 @@ make_device = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(make_device)
 
 INSTALL_FOLDER = "~/Music/Ableton/User Library"
+# where the scripts are when the package is unzipped or linked and nothing is copied
+PACKAGE_FOLDER = INSTALL_FOLDER + "/humppa/device"
 
 # The engine's own report, and the clock that notices its silence.
 WIRES = [
@@ -41,6 +44,14 @@ WIRES = [
     ("obj-wait", "obj-late", 0),
     ("obj-late", "obj-status", 0),
 ]
+
+
+class PanelDefaults(unittest.TestCase):
+    def test_an_untouched_role_menu_writes_the_role_it_shows(self):
+        shown = boxes(make_device.patcher()["patcher"])["obj-role"]["items"][0]
+        with open(os.path.join(ROOT, "device", "band.js")) as handle:
+            assumed = re.search(r"^    role: '(\w+)',$", handle.read(), re.MULTILINE)
+        self.assertEqual(assumed.group(1), shown)
 
 
 def boxes(patcher):
@@ -65,6 +76,8 @@ class EngineStart(unittest.TestCase):
                         f"{name}: nothing puts {INSTALL_FOLDER} on the search path, "
                         f"so band.js is found only when the patch folder is searched "
                         f"(the Max editor), not when Live loads the device")
+        self.assertIn(f'declare path "{PACKAGE_FOLDER}"', declares,
+                      f"{name}: a device dragged out of the package cannot find its script")
         for late in ("obj-late", "obj-engine-stopped"):
             self.assertIn("Edit in Max", found[late].get("text", ""),
                           f"{name}: {late} does not say where the reason is")

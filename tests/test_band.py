@@ -60,7 +60,7 @@ class ArrangeBandTest(unittest.TestCase):
                          # the guitar is also lighter now: its doubled roots go to
                          # the bass, which already has them, so the chord is divided
                          # between the parts instead of played by all of them
-                         [63, 148, 120, 290])
+                         [63, 144, 120, 302])
 
     def test_matches_the_band_the_file_command_writes(self):
         """The shipped demo is the reference: same notes, whichever way in."""

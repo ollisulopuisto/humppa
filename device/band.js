@@ -6,10 +6,14 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const panel = require('./panel.js');
+
+const say = panel.log((...args) => maxAPI.outlet(...args));
 
 // 'band' arranges every part in one press; the rest write one part each.
 const ROLES = ['band', 'bass', 'rhythm', 'harmony', 'melody', 'drums'];
-const INSTRUMENTS = ['electric-guitar', 'acoustic-guitar', 'electric-bass',
+// Like the styles, the menu opens on auto: the role brings its own instrument.
+const INSTRUMENTS = ['auto', 'electric-guitar', 'acoustic-guitar', 'electric-bass',
     'drum-kit', 'percussion', 'piano', 'electric-piano', 'organ',
     'strings', 'brass'];
 // The menu in make_device.py sends the index of the item, so this list is the
@@ -32,12 +36,13 @@ const settings = {
     folder: '~/Music/Ableton/User Library/humppa',
     python: 'python3',
     source: 1,
-    role: 'harmony',
+    role: 'band',
     instrument: '',
     style: '',
     feel: 'flat',
     target: 2,
     slot: 1,
+    launch: false,
 };
 
 function unquote(value) {
@@ -102,7 +107,7 @@ function withPython(work, onFail) {
     probe([settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
         (found) => {
             if (!found) {
-                maxAPI.outlet('status', 'no python3 found: set the python field');
+                say('no python3 found: set the python field');
                 if (onFail) onFail();
                 return;
             }
@@ -119,14 +124,14 @@ function runWith(python, args, done, finish) {
                 if (!text) {
                     const why = String(stderr || (error && error.message) || 'no output')
                         .split('\n')[0];
-                    maxAPI.outlet('status', 'python failed: ' + why);
+                    say(`python failed: ${why}`);
                     return;
                 }
                 let data;
                 try {
                     data = JSON.parse(text.split('\n').pop());
-                } catch (err) {
-                    maxAPI.outlet('status', 'could not read the answer from python');
+                } catch {
+                    say('could not read the answer from python');
                     return;
                 }
                 done(data);
@@ -136,33 +141,31 @@ function runWith(python, args, done, finish) {
         });
 }
 
+// The set as last read, so the panel can name the track the number points at.
+let tracks = [];
+
+function nameTarget() {
+    maxAPI.outlet('target-name', panel.targetName(tracks, settings.target));
+}
+
 function refresh() {
     run(['-m', 'humppa', 'live', '--list', '--json'], (data) => {
         if (!data.ok) {
-            maxAPI.outlet('status', data.error || 'cannot read the Live set');
+            say(data.error || 'cannot read the Live set');
             return;
         }
-        const items = data.tracks.map((t) => (t.index + 1) + ' ' + t.name);
+        const items = data.tracks.map((t) => `${t.index + 1} ${t.name}`);
         if (items.length) {
             maxAPI.outlet('tracks', 'clear');
             items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
+            // refilling a menu puts it back on its first item
+            maxAPI.outlet('tracks', 'set', settings.source - 1);
         }
-        const where = data.tempo + ' bpm ' + data.signature.join('/') + ', ' +
-            data.tracks.length + ' tracks';
-        maxAPI.outlet('status', 'Live: ' + where);
+        tracks = data.tracks;
+        nameTarget();
+        const metre = data.signature.join('/');
+        say(`Live: ${data.tempo} bpm ${metre}, ${tracks.length} tracks`);
     });
-}
-
-function bandLine(data) {
-    // one press, every part: say what landed where, in one line
-    const parts = (data.parts || []).map((p) => p.role + ' ' + p.notes);
-    const tracks = (data.written || []).map((w) => w.track);
-    const where = tracks.length
-        ? ' -> tracks ' + tracks[0] + (tracks.length > 1 ? '-' + tracks[tracks.length - 1] : '')
-        : '';
-    const clashes = (data.clashes || []).length;
-    return 'band: ' + parts.join(', ') + where +
-        (clashes ? ', ' + clashes + ' clashes' : ', nothing clashes');
 }
 
 function write() {
@@ -179,21 +182,9 @@ function write() {
         if (settings.style) args.push('--style', settings.style);
     }
     if (settings.feel) args.push('--feel', settings.feel);
-    run(args, (data) => {
-        if (!data.ok) {
-            maxAPI.outlet('status', 'failed: ' + (data.error || 'unknown'));
-            return;
-        }
-        if (data.role === 'band') {
-            maxAPI.outlet('status', bandLine(data));
-            return;
-        }
-        const line = data.role + ': ' + data.notes + ' notes, ' +
-            data.problems.length + ' fingering, ' + data.clashes.length + ' clashes';
-        maxAPI.outlet('status', data.written
-            ? line + ' -> track ' + data.written.track + ' slot ' + data.written.slot
-            : line);
-    });
+    if (settings.launch) args.push('--fire');
+    say(`writing ${settings.role} ...`);
+    run(args, (data) => say(panel.outcome(data)));
 }
 
 // What to do next, said in the panel: the first thing that would stop a press.
@@ -203,7 +194,7 @@ function write() {
 function advice() {
     const main = path.join(folderPath(), 'humppa', '__main__.py');
     if (!fs.existsSync(main)) {
-        return 'no humppa/ in ' + folderPath() + ': unzip the package there, or '
+        return `no humppa/ in ${folderPath()}: unzip the package there, or `
             + 'set the folder';
     }
     return '';
@@ -211,20 +202,27 @@ function advice() {
 
 function load() {
     const problem = advice();
-    if (problem) maxAPI.outlet('status', problem);
+    if (problem) say(problem);
     else refresh();
 }
 
 maxAPI.addHandler('load', load);
-maxAPI.addHandler('help', load);
 maxAPI.addHandler('refresh', refresh);
 maxAPI.addHandler('write', write);
-maxAPI.addHandler('source', (v) => { settings.source = Number(v) || settings.source; });
-maxAPI.addHandler('target', (v) => { settings.target = Number(v) || settings.target; });
+maxAPI.addHandler('launch', (v) => { settings.launch = Number(v) === 1; });
+// the menu sends its text, "3 Keys": the track number is what it starts with
+maxAPI.addHandler('source', (v) => {
+    settings.source = parseInt(v, 10) || settings.source;
+});
+maxAPI.addHandler('target', (v) => {
+    settings.target = Number(v) || settings.target;
+    nameTarget();
+});
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || settings.slot; });
 maxAPI.addHandler('role', (v) => { settings.role = pick(v, ROLES, settings.role); });
 maxAPI.addHandler('instrument', (v) => {
-    settings.instrument = pick(v, INSTRUMENTS, settings.instrument);
+    const name = pick(v, INSTRUMENTS, 'auto');
+    settings.instrument = name === 'auto' ? '' : name;
 });
 function styleName(value) {
     const name = pick(value, STYLES, 'auto');
@@ -238,4 +236,4 @@ maxAPI.addHandler('python', (v) => { settings.python = unquote(v); resolved = nu
 // The set is not always ready the instant the device loads.
 setTimeout(load, 1500);
 
-module.exports = { advice };
+module.exports = { advice, settings };

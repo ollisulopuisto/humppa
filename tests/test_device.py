@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import shutil
@@ -35,12 +36,14 @@ class Device(unittest.TestCase):
     def test_the_style_menu_and_the_script_agree(self):
         """A live.menu sends an index: one extra item at the top shifts every style."""
         import re
-        menu = os.path.join(ROOT, "device", "make_device.py")
+        spec = importlib.util.spec_from_file_location(
+            "make_device", os.path.join(ROOT, "device", "make_device.py"))
+        make_device = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(make_device)
+        menu = next(box["box"] for box in make_device.patcher()["patcher"]["boxes"]
+                    if box["box"]["id"] == "obj-style")
+        items = [item for item in menu["items"] if item != ","]
         script = os.path.join(ROOT, "device", "band.js")
-        with open(menu) as handle:
-            text = handle.read()
-        block = re.search(r'items=\["auto".*?\]\)', text, re.S).group(0)
-        items = re.findall(r'"([a-z]+)"', block)
         with open(script) as handle:
             js = handle.read()
         styles = re.search(r"const STYLES = \[(.*?)\];", js, re.S).group(1)

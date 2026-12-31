@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,7 +101,7 @@ class EverythingDevice(unittest.TestCase):
         """The patcher sends load on open; without a handler the status never moves."""
         script = ("const maxAPI = require('max-api'); require('./device/everything.js');"
                   "maxAPI.handlers.load();"
-                  "process.stdout.write(JSON.stringify(maxAPI.out));")
+                  "process.stdout.write(JSON.stringify(maxAPI.out)); process.exit(0);")
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
         result = subprocess.run(   # noqa: PLW1510  the return code is checked below
             ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
@@ -184,10 +185,10 @@ class EverythingDevice(unittest.TestCase):
             self.assertIn("WRITE", line)
             self.assertNotIn("set the", line)
 
-    def test_the_help_button_asks_the_panel_what_to_do_next(self):
+    def test_refresh_says_what_to_do_next(self):
         script = ("const maxAPI = require('max-api'); require('./device/everything.js');"
-                  "maxAPI.handlers.help();"
-                  "process.stdout.write(JSON.stringify(maxAPI.out));")
+                  "maxAPI.handlers.refresh();"
+                  "process.stdout.write(JSON.stringify(maxAPI.out)); process.exit(0);")
         env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
         result = subprocess.run(   # noqa: PLW1510  the return code is checked below
             ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
@@ -201,10 +202,13 @@ class EverythingDevice(unittest.TestCase):
         """The first-run failure is a folder that does not hold humppa/."""
         script = ("const m = require('./device/band.js');"
                   "process.stdout.write(m.advice()); process.exit(0);")
-        env = dict(os.environ, NODE_PATH=os.path.join(ROOT, "device", "test"))
-        result = subprocess.run(   # noqa: PLW1510  the return code is checked below
-            ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
-            env=env, timeout=60)
+        # an empty home: a real install in the developer's own must not answer
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, HOME=home,
+                       NODE_PATH=os.path.join(ROOT, "device", "test"))
+            result = subprocess.run(   # noqa: PLW1510  the return code is checked below
+                ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         self.assertIn("no humppa/", result.stdout)
 
@@ -214,7 +218,7 @@ class EverythingDevice(unittest.TestCase):
         with open(guide) as handle:
             text = handle.read()
         self.assertIn("WRITE", text)
-        self.assertIn("help", text)
+        self.assertIn("refresh", text)
         self.assertIn("docs/quick-start.md", _read("README.md"))
 
     def test_the_device_container_carries_the_panel(self):

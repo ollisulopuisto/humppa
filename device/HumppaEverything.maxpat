@@ -62,11 +62,109 @@
 					"presentation_rect": [
 						8.0,
 						6.0,
-						300.0,
+						260.0,
 						18.0
 					],
 					"text": "HUMPPA EVERYTHING",
 					"fontsize": 13.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-slot-first-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						10.0,
+						480.0,
+						90.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						92.0,
+						88.0,
+						16.0
+					],
+					"text": "first slot to try",
+					"varname": "obj-slot-first-label"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-group-humppa",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						200.0,
+						200.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						6.0,
+						262.0,
+						16.0
+					],
+					"text": "humppa engine",
+					"varname": "obj-group-humppa"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-group-ableton",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						200.0,
+						200.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						6.0,
+						262.0,
+						16.0
+					],
+					"text": "ableton engine",
+					"varname": "obj-group-ableton",
+					"hidden": 1
+				}
+			},
+			{
+				"box": {
+					"id": "obj-group-imagine",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						200.0,
+						200.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						6.0,
+						262.0,
+						16.0
+					],
+					"text": "imagine engine",
+					"varname": "obj-group-imagine",
+					"hidden": 1
 				}
 			},
 			{
@@ -89,7 +187,8 @@
 						88.0,
 						16.0
 					],
-					"text": "tool"
+					"text": "tool",
+					"varname": "obj-tool-label"
 				}
 			},
 			{
@@ -133,7 +232,8 @@
 						"ableton: reharmonize",
 						",",
 						"imagine: generate"
-					]
+					],
+					"varname": "obj-tool"
 				}
 			},
 			{
@@ -172,7 +272,8 @@
 						88.0,
 						16.0
 					],
-					"text": "source"
+					"text": "source",
+					"varname": "obj-source-label"
 				}
 			},
 			{
@@ -195,12 +296,13 @@
 					"presentation_rect": [
 						98.0,
 						46.0,
-						190.0,
+						52.0,
 						19.0
 					],
 					"parameter_enable": 0,
 					"minimum": 1,
-					"maximum": 99
+					"maximum": 99,
+					"varname": "obj-source"
 				}
 			},
 			{
@@ -239,7 +341,8 @@
 						88.0,
 						16.0
 					],
-					"text": "target"
+					"text": "target",
+					"varname": "obj-target-label"
 				}
 			},
 			{
@@ -262,12 +365,13 @@
 					"presentation_rect": [
 						98.0,
 						68.0,
-						190.0,
+						52.0,
 						19.0
 					],
 					"parameter_enable": 0,
 					"minimum": 1,
-					"maximum": 99
+					"maximum": 99,
+					"varname": "obj-target"
 				}
 			},
 			{
@@ -306,7 +410,9 @@
 						88.0,
 						16.0
 					],
-					"text": "slot"
+					"text": "slot",
+					"varname": "obj-slot-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -329,12 +435,13 @@
 					"presentation_rect": [
 						98.0,
 						90.0,
-						190.0,
+						52.0,
 						19.0
 					],
 					"parameter_enable": 0,
 					"minimum": 1,
-					"maximum": 99
+					"maximum": 99,
+					"varname": "obj-slot"
 				}
 			},
 			{
@@ -368,12 +475,14 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						8.0,
-						114.0,
+						298.0,
+						26.0,
 						88.0,
 						16.0
 					],
-					"text": "key"
+					"text": "key",
+					"varname": "obj-key-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -396,15 +505,17 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						98.0,
-						112.0,
+						388.0,
+						24.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-key",
+					"hidden": 1
 				}
 			},
 			{
@@ -455,11 +566,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						298.0,
-						26.0,
+						48.0,
 						88.0,
 						16.0
 					],
-					"text": "scale"
+					"text": "scale",
+					"varname": "obj-scale-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -483,14 +596,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						388.0,
-						24.0,
+						46.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-scale",
+					"hidden": 1
 				}
 			},
 			{
@@ -541,11 +656,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						298.0,
-						48.0,
+						70.0,
 						88.0,
 						16.0
 					],
-					"text": "progression"
+					"text": "progression",
+					"varname": "obj-progression-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -569,14 +686,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						388.0,
-						46.0,
+						68.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-progression",
+					"hidden": 1
 				}
 			},
 			{
@@ -627,11 +746,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						298.0,
-						70.0,
+						26.0,
 						88.0,
 						16.0
 					],
-					"text": "clips"
+					"text": "clips",
+					"varname": "obj-clips-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -655,14 +776,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						388.0,
-						68.0,
+						24.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-clips",
+					"hidden": 1
 				}
 			},
 			{
@@ -713,11 +836,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						298.0,
-						92.0,
+						26.0,
 						88.0,
 						16.0
 					],
-					"text": "time-signature"
+					"text": "time-signature",
+					"varname": "obj-time-signature-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -741,14 +866,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						388.0,
-						90.0,
+						24.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-time-signature",
+					"hidden": 1
 				}
 			},
 			{
@@ -799,11 +926,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						298.0,
-						114.0,
+						48.0,
 						88.0,
 						16.0
 					],
-					"text": "style"
+					"text": "style",
+					"varname": "obj-style-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -827,14 +956,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						388.0,
-						112.0,
+						46.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-style",
+					"hidden": 1
 				}
 			},
 			{
@@ -889,7 +1020,8 @@
 						88.0,
 						16.0
 					],
-					"text": "humppa"
+					"text": "folder",
+					"varname": "obj-humppa-label"
 				}
 			},
 			{
@@ -920,7 +1052,8 @@
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": "~/Music/Ableton/User Library/humppa"
+					"text": "~/Music/Ableton/User Library/humppa",
+					"varname": "obj-humppa"
 				}
 			},
 			{
@@ -971,11 +1104,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						588.0,
-						48.0,
+						26.0,
 						88.0,
 						16.0
 					],
-					"text": "ableton"
+					"text": "folder",
+					"varname": "obj-ableton-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -999,14 +1134,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						678.0,
-						46.0,
+						24.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-ableton",
+					"hidden": 1
 				}
 			},
 			{
@@ -1057,11 +1194,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						588.0,
-						70.0,
+						26.0,
 						88.0,
 						16.0
 					],
-					"text": "imagine"
+					"text": "folder",
+					"varname": "obj-imagine-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -1085,14 +1224,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						678.0,
-						68.0,
+						24.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": ""
+					"text": "",
+					"varname": "obj-imagine",
+					"hidden": 1
 				}
 			},
 			{
@@ -1143,11 +1284,12 @@
 					"presentation": 1,
 					"presentation_rect": [
 						588.0,
-						92.0,
+						48.0,
 						88.0,
 						16.0
 					],
-					"text": "python"
+					"text": "python",
+					"varname": "obj-python-label"
 				}
 			},
 			{
@@ -1171,14 +1313,15 @@
 					"presentation": 1,
 					"presentation_rect": [
 						678.0,
-						90.0,
+						46.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": "python3"
+					"text": "python3",
+					"varname": "obj-python"
 				}
 			},
 			{
@@ -1229,11 +1372,13 @@
 					"presentation": 1,
 					"presentation_rect": [
 						588.0,
-						114.0,
+						48.0,
 						88.0,
 						16.0
 					],
-					"text": "uv"
+					"text": "uv",
+					"varname": "obj-uv-label",
+					"hidden": 1
 				}
 			},
 			{
@@ -1257,14 +1402,16 @@
 					"presentation": 1,
 					"presentation_rect": [
 						678.0,
-						112.0,
+						46.0,
 						190.0,
 						19.0
 					],
 					"lines": 1,
 					"keymode": 1,
 					"outputmode": 1,
-					"text": "uv"
+					"text": "uv",
+					"varname": "obj-uv",
+					"hidden": 1
 				}
 			},
 			{
@@ -1317,7 +1464,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						138.0,
+						126.0,
 						22.0,
 						22.0
 					],
@@ -1340,7 +1487,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						34.0,
-						141.0,
+						129.0,
 						48.0,
 						16.0
 					],
@@ -1366,7 +1513,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						90.0,
-						138.0,
+						126.0,
 						22.0,
 						22.0
 					],
@@ -1389,82 +1536,11 @@
 					"presentation": 1,
 					"presentation_rect": [
 						116.0,
-						141.0,
+						129.0,
 						48.0,
 						16.0
 					],
 					"text": "refresh"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-help",
-					"maxclass": "live.button",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						250.0,
-						392.0,
-						30.0,
-						20.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						172.0,
-						138.0,
-						22.0,
-						22.0
-					],
-					"parameter_enable": 0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-help-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						285.0,
-						392.0,
-						60.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						198.0,
-						141.0,
-						36.0,
-						16.0
-					],
-					"text": "help"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-status",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						422.0,
-						400.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						246.0,
-						141.0,
-						624.0,
-						18.0
-					],
-					"text": "ready"
 				}
 			},
 			{
@@ -1497,22 +1573,6 @@
 						18.0
 					],
 					"text": "prepend refresh"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-help",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						330.0,
-						440.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend help"
 				}
 			},
 			{
@@ -1572,8 +1632,12 @@
 					"id": "obj-route-out",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 2,
+					"numoutlets": 6,
 					"outlettype": [
+						"",
+						"",
+						"",
+						"",
 						"",
 						""
 					],
@@ -1583,23 +1647,26 @@
 						90.0,
 						18.0
 					],
-					"text": "route status"
+					"text": "route status status-2 status-3 target-name panel"
 				}
 			},
 			{
 				"box": {
-					"id": "obj-set",
+					"id": "obj-patcher",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
 					"patching_rect": [
-						430.0,
-						392.0,
-						70.0,
+						700.0,
+						416.0,
+						80.0,
 						18.0
 					],
-					"text": "prepend set"
+					"text": "thispatcher"
 				}
 			},
 			{
@@ -1728,7 +1795,329 @@
 			},
 			{
 				"box": {
-					"id": "obj-declare",
+					"id": "obj-step-1",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						10.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						68.0,
+						262.0,
+						12.0
+					],
+					"text": "1. pick a tool: only the fields it uses are shown",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-2",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						28.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						80.0,
+						262.0,
+						12.0
+					],
+					"text": "2. set the engine's folder above, once",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-3",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						46.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						92.0,
+						262.0,
+						12.0
+					],
+					"text": "3. refresh names the target track from the set",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-step-4",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						64.0,
+						280.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						588.0,
+						104.0,
+						262.0,
+						12.0
+					],
+					"text": "4. WRITE runs it, and the log says what came back",
+					"fontsize": 9.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-status",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						100.0,
+						400.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						180.0,
+						120.0,
+						690.0,
+						15.0
+					],
+					"text": "ready",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						100.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-status-2",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						118.0,
+						400.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						180.0,
+						135.0,
+						690.0,
+						15.0
+					],
+					"text": "",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-2",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						118.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-status-3",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						136.0,
+						400.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						180.0,
+						150.0,
+						690.0,
+						15.0
+					],
+					"text": "",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-3",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						136.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-launch",
+					"maxclass": "toggle",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"int"
+					],
+					"patching_rect": [
+						700.0,
+						220.0,
+						20.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						150.0,
+						18.0,
+						18.0
+					],
+					"parameter_enable": 0,
+					"varname": "obj-launch"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-launch-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						724.0,
+						220.0,
+						60.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						30.0,
+						151.0,
+						54.0,
+						16.0
+					],
+					"text": "launch",
+					"varname": "obj-launch-label"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-launch",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						790.0,
+						220.0,
+						100.0,
+						18.0
+					],
+					"text": "prepend launch"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-target-name",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						700.0,
+						170.0,
+						200.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						156.0,
+						70.0,
+						132.0,
+						16.0
+					],
+					"text": "",
+					"varname": "obj-target-name"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-target-name",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1110.0,
+						170.0,
+						70.0,
+						18.0
+					],
+					"text": "prepend set"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-declare-0",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 0,
@@ -1740,6 +2129,22 @@
 						18.0
 					],
 					"text": "declare path \"~/Music/Ableton/User Library\""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-declare-1",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						10.0,
+						478.0,
+						240.0,
+						18.0
+					],
+					"text": "declare path \"~/Music/Ableton/User Library/humppa/device\""
 				}
 			},
 			{
@@ -2373,18 +2778,6 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-help",
-						0
-					],
-					"destination": [
-						"obj-pre-help",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-this",
 						0
 					],
@@ -2457,18 +2850,6 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-pre-help",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-pre-load",
 						0
 					],
@@ -2530,6 +2911,18 @@
 				"patchline": {
 					"source": [
 						"obj-route-out",
+						4
+					],
+					"destination": [
+						"obj-patcher",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
 						0
 					],
 					"destination": [
@@ -2546,6 +2939,102 @@
 					],
 					"destination": [
 						"obj-status",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
+						1
+					],
+					"destination": [
+						"obj-set-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-2",
+						0
+					],
+					"destination": [
+						"obj-status-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
+						2
+					],
+					"destination": [
+						"obj-set-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-3",
+						0
+					],
+					"destination": [
+						"obj-status-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-launch",
+						0
+					],
+					"destination": [
+						"obj-pre-launch",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-launch",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
+						3
+					],
+					"destination": [
+						"obj-set-target-name",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-target-name",
+						0
+					],
+					"destination": [
+						"obj-target-name",
 						0
 					]
 				}

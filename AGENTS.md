@@ -9,6 +9,7 @@ path, no network, no dependencies outside the Python standard library.
 
 ```
 python3 -m unittest discover -s tests     # the whole suite, about a minute
+ruff check . && npx eslint@10.17.0 device  # what CI lints with
 python3 bench/bench.py                    # where the time goes
 ```
 

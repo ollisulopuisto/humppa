@@ -262,7 +262,8 @@ def validate(board: Fretboard, notes: list[Note], bpm: float) -> list[str]:
             b = ordered[j]
             if b.start >= a.end:
                 break
-            if a.string == b.string:
+            # a missing string is already reported above and has no name
+            if a.string == b.string and 0 <= a.string < len(board.tuning):
                 problems.append(f"beat {b.start:g}: two notes on the "
                                 f"{board.names[a.string]} string at once")
             if a.finger and a.finger == b.finger and a.fret != b.fret:
