@@ -189,6 +189,12 @@ class FakeLive:
                 clip["notes"].append(tuple(values[i:i + 4]))
             self.writes.append((message, args))
             return None
+        if message == "/live/clip/set/name":
+            clip = self.tracks[args[0]]["clips"].get(args[1])
+            if clip is not None:
+                clip["name"] = args[2]
+            self.writes.append((message, args))
+            return None
         if message == "/live/clip_slot/fire":
             self.writes.append((message, args))
             return None

@@ -126,6 +126,9 @@ class Live:
                              int(note.velocity), 0])
             self.client.send("/live/clip/add/notes", *flat)
 
+    def set_clip_name(self, track: int, slot: int, name: str) -> None:
+        self.client.send("/live/clip/set/name", track, slot, name)
+
     def fire(self, track: int, slot: int) -> None:
         self.client.send("/live/clip_slot/fire", track, slot)
 

@@ -10,6 +10,7 @@ from . import band as bandmod
 from .instruments import ORDER, ROLES, instrument_for, registration
 from .live_osc import Live, TrackInfo
 from .osc import OscError
+from .styles import styles_for
 
 MAX_CREATE = 8      # tracks or scenes a write may add to the set
 
@@ -18,6 +19,23 @@ def _refuse(args, message: str, code: int = 1) -> int:
     """Say why nothing was written, in the form the caller reads."""
     print(json.dumps({"ok": False, "error": message}) if args.json else message)
     return code
+
+
+def _slot_and_take(args, song: dict, targets: list[int],
+                   known: set[str]) -> tuple[int, int]:
+    """Where this press writes, and which take it is, both counted from zero.
+
+    A take's clip carries its name, so the `known` names in the slots passed
+    over are the takes there are; a clip somebody else made is not one.
+    """
+    slot = first = args.slot - 1
+    lists = [_slots(song, track) for track in targets]
+    if args.next_slot:
+        slot = _next_free_slot(lists, first)
+    if args.take is not None:
+        return slot, args.take - 1
+    return slot, sum(any(_taken(names, passed) and names[passed] in known for names in lists)
+                     for passed in range(first, slot))
 
 
 def _source_clip(track: TrackInfo, slot: int | None) -> dict | None:
@@ -116,6 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overwrite", action="store_true", help="replace a clip in that slot")
     parser.add_argument("--next-slot", action="store_true",
                         help="advance to the first empty clip slot instead of refusing")
+    parser.add_argument("--take", type=int, default=None,
+                        help="1-based: which way to play it (default: one more than "
+                             "the takes --next-slot passes over)")
     parser.add_argument("--dry-run", action="store_true", help="arrange but write nothing")
     parser.add_argument("--style", default=None,
                         help="playing style, e.g. heavy, sparse, comp, pad, walking")
@@ -166,6 +187,8 @@ def main(argv: list[str] | None = None) -> int:
                                  f"track {source.index + 1}")
         if args.slot < 1:
             return _refuse(args, f"invalid slot {args.slot}: clip slots start at 1")
+        if args.take is not None and args.take < 1:
+            return _refuse(args, f"invalid take {args.take}: takes start at 1")
         if args.slot > song["scenes"] + MAX_CREATE:
             return _refuse(args, f"slot {args.slot} is far past the set's last scene, "
                                  f"{song['scenes']}")
@@ -186,9 +209,18 @@ def main(argv: list[str] | None = None) -> int:
         instrument = instrument_for(args.role, args.instrument)
         if args.registration:
             instrument = registration(instrument, args.registration)
+        # the README's default is the track after the source, and it is not
+        # clamped to the tracks the set already has: a set with one track gets a
+        # new one, instead of the write landing on the line it arranged around
+        target = (args.to_track - 1) if args.to_track is not None else source.index + 1
+        ways = styles_for(instrument.slug)
+        slot, take = _slot_and_take(args, song, [target], {way.name for way in ways})
+        style = args.style
+        if style is None:
+            style = ways[take % len(ways)].slug if ways else None
         plan, part, problems, findings, used_style = arrange.arrange_for_role(
             line, song["tempo"], bar_len, bars, args.role, instrument,
-            existing=notes, seed=args.seed, style=args.style,
+            existing=notes, seed=args.seed, style=style,
             swing=args.swing, humanise=args.humanise,
             tonic=song_scale.root if song_scale else None,
             mode=song_scale.mode if song_scale else None,
@@ -197,11 +229,6 @@ def main(argv: list[str] | None = None) -> int:
         if reading.note():
             plan.log(reading.note())
 
-        # the README's default is the track after the source, and it is not
-        # clamped to the tracks the set already has: a set with one track gets a
-        # new one, instead of the write landing on the line it arranged around
-        target = (args.to_track - 1) if args.to_track is not None else source.index + 1
-        slot = args.slot - 1
         have_tracks = len(song["tracks"])
         would_create = []
         if target >= have_tracks:
@@ -215,10 +242,7 @@ def main(argv: list[str] | None = None) -> int:
             message = (f"no target track {target + 1}; the set has "
                        f"{len(song['tracks'])} track(s)")
             return _refuse(args, message)
-        names = _slots(song, target)
-        if args.next_slot and not args.dry_run:
-            slot = _next_free_slot([names], slot)
-        occupied = _taken(names, slot)
+        occupied = _taken(_slots(song, target), slot)
 
         summary = {
             "ok": True, "role": args.role, "instrument": instrument.name,
@@ -263,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         _ensure_scene(live, song["scenes"], slot)
         live.create_clip(target, slot, bars * bar_len)
         live.add_notes(target, slot, part.notes)
+        live.set_clip_name(target, slot, used_style.name)
         if args.name:
             live.set_track_name(target, args.name)
         elif target != source.index:
@@ -290,16 +315,18 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
     """
     notes = clip["notes"]
     numerator, denominator = song["signature"]
+    roles = list(bandmod.BAND)
+    first = (args.to_track - 1) if args.to_track else source.index + 1
+    targets = [first + offset for offset in range(len(roles))]
+    slot, take = _slot_and_take(args, song, targets,
+                                {take.name for take in bandmod.TAKES})
     arranged = bandmod.arrange_band(
         line, song["tempo"], bar_len, bars,
         tonic=song_scale.root if song_scale else None,
         mode=song_scale.mode if song_scale else None,
         seed=args.seed, swing=args.swing, humanise=args.humanise,
         metre=(numerator, denominator), scale=song_scale,
-        feel_sections=args.feel == "sections")
-    roles = list(bandmod.BAND)
-    first = (args.to_track - 1) if args.to_track else source.index + 1
-    targets = [first + offset for offset in range(len(roles))]
+        feel_sections=args.feel == "sections", take=take)
     have_tracks = len(song["tracks"])
     would_create = []
     if targets[0] > source.index and targets[-1] >= have_tracks:
@@ -314,10 +341,11 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
                    f"or pass --to-track with the first one to use")
         return _refuse(args, message)
     if args.dry_run:
-        summary = {"ok": True, "role": "band", "bars": bars, "written": None,
+        summary = {"ok": True, "role": "band", "take": arranged.take.name,
+                   "bars": bars, "written": None,
                    "parts": [{"role": role, "instrument": arranged.parts[role].instrument.name,
                               "notes": len(arranged.parts[role].part.notes),
-                              "track": track + 1, "slot": args.slot}
+                              "track": track + 1, "slot": slot + 1}
                              for role, track in zip(roles, targets, strict=False)],
                    "clashes": [f.render() for f in arranged.findings],
                    "chords": [c.name() for c in arranged.plan.chords],
@@ -332,12 +360,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
                 print(f"would create track {track}")
             print("dry run, nothing written")
         return 0
-    slot = args.slot - 1
-    lists = [_slots(song, track) for track in targets]
-    if args.next_slot and not args.dry_run:
-        slot = _next_free_slot(lists, slot)
-    taken = [track + 1 for track, names in zip(targets, lists, strict=True)
-             if _taken(names, slot)]
+    taken = [track + 1 for track in targets if _taken(_slots(song, track), slot)]
     if taken and not args.overwrite:
         message = (f"slot {args.slot} already has a clip on track(s) "
                    f"{', '.join(str(t) for t in taken)}; pick another --slot "
@@ -352,6 +375,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
         item = arranged.parts[role]
         live.create_clip(track, slot, bars * bar_len)
         live.add_notes(track, slot, item.part.notes)
+        live.set_clip_name(track, slot, arranged.take.name)
         live.set_track_name(track, f"{role}: {item.instrument.name}")
         if args.fire:
             live.fire(track, slot)
@@ -359,7 +383,8 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
                         "notes": len(item.part.notes), "track": track + 1,
                         "slot": slot + 1})
 
-    summary = {"ok": True, "role": "band", "source": _source(source, clip),
+    summary = {"ok": True, "role": "band", "take": arranged.take.name,
+               "source": _source(source, clip),
                "bars": bars,
                "parts": written, "written": written,
                "clashes": [f.render() for f in arranged.findings],
@@ -370,6 +395,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
         print(f"read {len(notes)} notes from [{source.index + 1}] {source.name}, "
                   f"slot {clip['slot'] + 1}, "
               f"{bars} bars of {bar_len:g}/4 at {song['tempo']:g} bpm")
+        print(f"take: {arranged.take.name}, {arranged.take.note}")
         for item in written:
             print(f"  {item['role']:8} {item['instrument']:16} "
                   f"{item['notes']:4} notes -> track {item['track']}")
