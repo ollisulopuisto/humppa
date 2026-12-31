@@ -17,6 +17,10 @@ from .fretboard import Note
 
 MAX_OFFSET = 0.0625      # a sixteenth of a beat: a pocket is milliseconds
 
+# Where a section stops being loud enough to lock, and where it starts to breathe
+TIGHT = 0.7
+LOOSE = 0.5
+
 
 def offset(notes: list[Note], beats: float) -> list[Note]:
     """Move a whole part a little earlier or later, and change nothing else.
@@ -37,6 +41,35 @@ def offset(notes: list[Note], beats: float) -> list[Note]:
                  position=note.position, velocity=note.velocity,
                  role=note.role, source=note.source)
             for note in notes]
+
+
+def by_section(notes: list[Note], plan, amount: float = 0.12, swing: float = 0.0,
+               seed: int = 7) -> list[Note]:
+    """Play each section the way it asks to be played: tight or loose.
+
+    A loud section is the one the band pushes through, so it is played tight: a
+    fifth of the drift and half the swing. A quiet one is where it breathes, so
+    it drifts and swings more. A section between the two is left as asked for.
+    Each bar gets its own seed, so a section keeps one coherent drift instead of
+    every note wandering on its own.
+    """
+    if not notes:
+        return notes
+    out: list[Note] = []
+    by_bar: dict[int, list[Note]] = {}
+    for note in notes:
+        by_bar.setdefault(int(note.start // plan.bar_len + 1e-6), []).append(note)
+    for bar in sorted(by_bar):
+        section = plan.section_of(min(bar, plan.bars - 1))
+        if section.energy >= TIGHT:
+            factor, swung = 0.2, swing * 0.5
+        elif section.energy < LOOSE:
+            factor, swung = 1.5, swing
+        else:
+            factor, swung = 1.0, swing
+        out.extend(humanise(by_bar[bar], amount=amount * factor, swing=swung,
+                            seed=seed + bar, bar_len=plan.bar_len))
+    return sorted(out, key=lambda note: (note.start, note.pitch))
 
 
 def humanise(notes: list[Note], amount: float = 0.15, swing: float = 0.0,

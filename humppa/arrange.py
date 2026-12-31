@@ -166,7 +166,7 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      seed: int = 7, style: str | None = None,
                      swing: float = 0.0, humanise: float = 0.12,
                      drum_map=None, metre: tuple[int, int] | None = None,
-                     scale=None
+                     scale=None, feel_sections: bool = False
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
@@ -261,8 +261,12 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     # the writing put there. The band path leaves them alone for the same
     # reason, and the two have to agree.
     if instrument.model not in ("drums", "percussion"):
-        part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
-                                   seed=seed, bar_len=plan.bar_len)
+        if feel_sections:
+            part.notes = feel.by_section(part.notes, plan, amount=humanise,
+                                         swing=swing, seed=seed)
+        else:
+            part.notes = feel.humanise(part.notes, amount=humanise, swing=swing,
+                                       seed=seed, bar_len=plan.bar_len)
     # pocket: the offset is a style parameter, applied after the checks, the
     # same way the band path and the file path apply it
     part.notes = feel.offset(part.notes, chosen_style.microtiming)
