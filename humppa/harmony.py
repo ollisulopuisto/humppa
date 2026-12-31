@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
+from .scale import KNOWN
 from .smf import RawNote
 
 NOTE_PC = {"C": 0, "C#": 1, "DB": 1, "D": 2, "D#": 3, "EB": 3, "E": 4, "FB": 4,
@@ -118,6 +120,54 @@ def chord_pool(tonic: int, mode: str) -> list[Chord]:
             seen.add(c.name())
             out.append(c)
     return out
+
+
+TRIAD_QUALITY = {(4, 7): "", (3, 7): "m", (3, 6): "dim", (4, 8): "aug"}
+
+
+def _scale_triads(root: int, steps: tuple[int, ...]) -> list[Chord]:
+    """Every triad the scale's own steps make, in scale order.
+
+    Stacking every other note of a scale is what gives a mode its character: the
+    second degree of the major scale is a minor triad, its seventh a diminished
+    one, and a Dorian scale built the same way is the major scale from its
+    second degree, chord for chord.
+    """
+    count = len(steps)
+    out: list[Chord] = []
+    for index in range(count):
+        third = (steps[(index + 2) % count] - steps[index]) % 12
+        fifth = (steps[(index + 4) % count] - steps[index]) % 12
+        quality = TRIAD_QUALITY.get((third, fifth))
+        if quality is None:
+            continue
+        out.append(Chord((root + steps[index]) % 12, quality))
+    return out
+
+
+@lru_cache(maxsize=64)
+def _pool_for(root: int, steps: tuple[int, ...], name: str
+              ) -> tuple[tuple[Chord, ...], str]:
+    if steps == KNOWN["major"]:
+        return tuple(chord_pool(root, "major")), "the set is in a major scale"
+    if steps == KNOWN["minor"]:
+        return tuple(chord_pool(root, "minor")), "the set is in a minor scale"
+    triads = _scale_triads(root, steps)
+    if len(steps) >= 5 and len(triads) >= 2:
+        return (tuple(triads),
+                f"the chords come from the steps of {name or 'the scale'} itself")
+    # fewer notes than a triad needs: the parent scale's chords, which is what a
+    # pentatonic or a blues line is played against anyway
+    parent = "minor" if 3 in steps else "major"
+    return (tuple(chord_pool(root, parent)),
+            (f"a {len(steps)}-note scale ({name or 'it'}) makes no triads of its "
+             f"own, so the chords come from the {parent} scale on the same root"))
+
+
+def scale_pool(scale) -> tuple[list[Chord], str]:
+    """The chords a scale's own steps make, and the reason they are these."""
+    pool, why = _pool_for(scale.root, tuple(scale.steps), scale.name)
+    return list(pool), why
 
 
 @dataclass(frozen=True)
@@ -256,17 +306,31 @@ def score_chord(chord: Chord, notes: list[RawNote], bar_start: float, bar_len: f
     return explain_chord(chord, notes, bar_start, bar_len, previous, inside).total
 
 
-def second_chord(current: Chord, nxt: Chord) -> tuple[Chord, str] | None:
+def second_chord(current: Chord, nxt: Chord, scale=None) -> tuple[Chord, str] | None:
     """The chord for the second half of a bar whose next bar lands somewhere new.
 
     The dominant of the chord the next bar lands on: the fifth above its root, as
     a seventh. It is the oldest preparation there is, and it is what makes an
     arrival sound earned instead of stepped to. None when the bar is not going
     anywhere, or when the chord that would prepare it is the one already playing.
+
+    When the set is in a scale, the preparation is built from that scale's notes:
+    a dominant seventh's flat seventh is a borrowing, and a set that says Dorian
+    should not be handed a Bb to prepare a chord that has none.
     """
     if nxt.name() == current.name():
         return None
-    dominant = Chord((nxt.root + 7) % 12, "7")
+    root = (nxt.root + 7) % 12
+    if scale is None:
+        dominant = Chord(root, "7")
+    else:
+        pcs = set(scale.pcs)
+        third = 4 if (root + 4) % 12 in pcs else (3 if (root + 3) % 12 in pcs else None)
+        if third is None:
+            return None
+        seventh = 10 if (root + 10) % 12 in pcs else None
+        dominant = Chord(root, {(4, 10): "7", (4, None): "",
+                                (3, 10): "m7", (3, None): "m"}[(third, seventh)])
     if dominant.name() == current.name():
         return None
     return dominant, (f"the fifth of {PC_NAMES[nxt.root]} in the second half, so "
@@ -274,10 +338,10 @@ def second_chord(current: Chord, nxt: Chord) -> tuple[Chord, str] | None:
 
 
 def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
-              bar_len: float, seed_hint: list[Chord] | None = None
+              bar_len: float, seed_hint: list[Chord] | None = None, scale=None
               ) -> list[list[tuple[Chord, float]]]:
     """Top three chords per bar, best first."""
-    pool = chord_pool(tonic, mode)
+    pool = scale_pool(scale)[0] if scale is not None else chord_pool(tonic, mode)
     # Group the line by bar once: every candidate chord for a bar was re-cutting
     # the same notes out of the whole line, once per candidate.
     by_bar: list[list[RawNote]] = [[] for _ in range(bars)]
@@ -291,8 +355,8 @@ def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
         start = bar * bar_len
         inside = by_bar[bar]
         if not inside:
-            fallback = previous if previous is not None else Chord(
-                tonic, "m" if mode == "minor" else "")
+            fallback = previous if previous is not None else (
+                pool[0] if scale is not None else Chord(tonic, "m" if mode == "minor" else ""))
             scored = [(fallback, 0.0)] + [
                 (c, -1.0) for c in pool if c.name() != fallback.name()]
         else:

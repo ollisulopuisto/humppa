@@ -123,7 +123,8 @@ def main(argv: list[str] | None = None) -> int:
             length = max(length, clip["length"])
         line = arrange.melody_of(notes)
 
-        song_scale = live.scale()
+        reading = live.scale()
+        song_scale = reading.scale
         # a bar is as wide as the set says, in quarter-note beats, the same way
         # the file path reads a signature: 6/8 is three, 7/8 is three and a half
         numerator, denominator = song["signature"]
@@ -140,11 +141,11 @@ def main(argv: list[str] | None = None) -> int:
             line, song["tempo"], bar_len, bars, args.role, instrument,
             existing=notes, seed=args.seed, style=args.style,
             swing=args.swing, humanise=args.humanise,
-            tonic=song_scale[0] if song_scale else None,
-            mode=song_scale[1] if song_scale else None,
-            metre=(numerator, denominator))
-        if song_scale:
-            plan.log(f"key taken from the Live set: {song_scale[1]}")
+            tonic=song_scale.root if song_scale else None,
+            mode=song_scale.mode if song_scale else None,
+            metre=(numerator, denominator), scale=song_scale)
+        if reading.note():
+            plan.log(reading.note())
 
         target = (args.to_track - 1) if args.to_track is not None else min(
             source.index + 1, len(song["tracks"]) - 1)
@@ -242,10 +243,10 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
     numerator, denominator = song["signature"]
     arranged = bandmod.arrange_band(
         line, song["tempo"], bar_len, bars,
-        tonic=song_scale[0] if song_scale else None,
-        mode=song_scale[1] if song_scale else None,
+        tonic=song_scale.root if song_scale else None,
+        mode=song_scale.mode if song_scale else None,
         seed=args.seed, swing=args.swing, humanise=args.humanise,
-        metre=(numerator, denominator))
+        metre=(numerator, denominator), scale=song_scale)
     roles = list(bandmod.BAND)
     first = (args.to_track - 1) if args.to_track else source.index + 1
     targets = [first + offset for offset in range(len(roles))]

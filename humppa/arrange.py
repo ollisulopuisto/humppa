@@ -36,14 +36,19 @@ LOUD = 0.7        # the energy a section has to reach to carry a second chord
 
 def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
               tonic: int | None = None, mode: str | None = None,
-              metre: tuple[int, int] | None = None) -> Plan:
-    signature = (bpm, bar_len, bars, tonic, mode, metre, _line_signature(line))
+              metre: tuple[int, int] | None = None, scale=None) -> Plan:
+    signature = (bpm, bar_len, bars, tonic, mode, metre, scale,
+                 _line_signature(line))
     cached = _PLAN_CACHE.get(signature)
     if cached is None:
         confidence = None
-        if tonic is None or mode is None:
+        if scale is not None:
+            # the set said what it is in, so the key is not something to guess
+            tonic, mode = scale.root, scale.mode
+        elif tonic is None or mode is None:
             tonic, mode, confidence = harmony.detect_key(_raw(line))
-        candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len)
+        candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len,
+                                      scale=scale)
         chords = [candidates[bar][0][0] for bar in range(bars)]
         _PLAN_CACHE.clear()
         _PLAN_CACHE[signature] = (tonic, mode, chords, candidates, confidence)
@@ -52,12 +57,12 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
                 sections=build_sections(bars, line, bar_len), chords=list(chords),
                 signature=metre)
-    record_reasons(plan, line, chords, candidates, confidence, bar_len)
-    add_second_chords(plan, line)
+    record_reasons(plan, line, chords, candidates, confidence, bar_len, scale)
+    add_second_chords(plan, line, scale)
     return plan
 
 
-def add_second_chords(plan: Plan, line) -> None:
+def add_second_chords(plan: Plan, line, scale=None) -> None:
     """Give the second half of a loud bar its own chord, where the next bar moves.
 
     One chord a bar is a grid. A busy bar that is going somewhere gets the
@@ -71,7 +76,7 @@ def add_second_chords(plan: Plan, line) -> None:
     for bar in range(plan.bars - 1):
         if plan.section_of(bar).energy < LOUD:
             continue
-        got = harmony.second_chord(plan.chords[bar], plan.chords[bar + 1])
+        got = harmony.second_chord(plan.chords[bar], plan.chords[bar + 1], scale)
         if got is None:
             continue
         chord, why = got
@@ -89,14 +94,20 @@ def add_second_chords(plan: Plan, line) -> None:
 
 
 def record_reasons(plan: Plan, line, chords: list[Chord], candidates, confidence,
-                   bar_len: float) -> None:
+                   bar_len: float, scale=None) -> None:
     """Record what the plan decided and why, on every path that builds one.
 
     The command line records its own, because it may have asked a model; this is
     the rules-only path the device and the band take, and it has to explain
     itself just as well, or the device arranges silently.
     """
-    if confidence is None:
+    if scale is not None:
+        plan.decide("key", "the arrangement",
+                    f"{PC_NAMES[plan.tonic]} {plan.mode}",
+                    f"the set is in {scale.name or 'a scale of its own'}, "
+                    f"so the chords are the scale's")
+        plan.log(harmony.scale_pool(scale)[1])
+    elif confidence is None:
         plan.decide("key", "the arrangement",
                     f"{PC_NAMES[plan.tonic]} {plan.mode}",
                     "it was given rather than detected")
@@ -154,10 +165,11 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      tonic: int | None = None, mode: str | None = None,
                      seed: int = 7, style: str | None = None,
                      swing: float = 0.0, humanise: float = 0.12,
-                     drum_map=None, metre: tuple[int, int] | None = None
+                     drum_map=None, metre: tuple[int, int] | None = None,
+                     scale=None
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
-    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre)
+    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
     key = BAND_KEY.get(role, "keys")
     plan.bands[key] = (instrument.lo, instrument.hi)
     rng = random.Random(seed)

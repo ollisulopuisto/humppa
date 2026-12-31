@@ -338,7 +338,11 @@ comes from the MIDI file and from the Live set, and the arrangement is written
 back in the metre it was made in.
 
 When the Live set has a scale set, the arranger uses that key instead of
-detecting one from the notes.
+detecting one from the notes: any of the scales Live offers, from the seven modes
+through harmonic and melodic minor, whole tone and the pentatonics. The chords
+come from the scale's own steps, so a Dorian set gets Dorian chords and a
+harmonic minor set gets its major dominant. A scale humppa does not know is named
+in the plan sheet instead of being arranged in another key.
 
 ## The hand
 

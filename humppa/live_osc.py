@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import osc
+from . import scale as scale_mod
 from .fretboard import Note
 
 
@@ -58,16 +59,21 @@ class Live:
         args = self.client.query("/live/clip/get/length", track, clip)
         return float(args[2]) if len(args) > 2 else 0.0
 
-    def scale(self):
-        """The Live set's own scale, if it has one set."""
+    def scale(self) -> scale_mod.ScaleReading:
+        """The set's own scale: its root note and the scale name Live reports.
+
+        Live can be in any of two dozen scales, so this returns the name it gave
+        as well as the scale humppa could make of it: a set in a scale humppa
+        does not know is said out loud rather than arranged in another key.
+        """
         try:
             root = int(self.client.query("/live/song/get/root_note")[0])
             name = str(self.client.query("/live/song/get/scale_name")[0])
         except (osc.OscError, IndexError, ValueError):
-            return None
-        if 0 <= root < 12 and name in ("Major", "Minor"):
-            return root, name.lower()
-        return None
+            return scale_mod.ScaleReading()
+        if not 0 <= root < 12:
+            return scale_mod.ScaleReading(name=name)
+        return scale_mod.ScaleReading(scale=scale_mod.by_name(root, name), name=name)
 
     def describe(self) -> dict:
         tracks = []

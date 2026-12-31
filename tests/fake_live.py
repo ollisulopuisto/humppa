@@ -37,6 +37,9 @@ class FakeLive:
         self.tempo = tempo
         self.numerator = numerator
         self.denominator = denominator
+        # the set's scale, as Live reports it: a root note and a scale name
+        self.root_note = 0
+        self.scale_name = "Major"
         # [{"name": str, "clips": {slot: {"notes": [(p, s, d, v)], "length": float}}}]
         self.tracks = []
         self.writes = []
@@ -85,6 +88,10 @@ class FakeLive:
             return [self.numerator]
         if message == "/live/song/get/signature_denominator":
             return [self.denominator]
+        if message == "/live/song/get/root_note":
+            return [self.root_note]
+        if message == "/live/song/get/scale_name":
+            return [self.scale_name]
         if message == "/live/song/get/num_tracks":
             return [len(self.tracks)]
         if message == "/live/song/create_midi_track":
