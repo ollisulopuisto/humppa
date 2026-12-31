@@ -82,3 +82,25 @@ class HarmonyAndBassRulesTest(unittest.TestCase):
         # Bar 2 has no melody notes; in C major it must not fall back to Ab/Am
         # purely by alphabet — keep the previous chord or tonic.
         self.assertEqual(chords[1][0][0].name(), chords[0][0][0].name())
+
+
+class BarIndex(unittest.TestCase):
+    def test_the_bar_index_files_notes_the_way_the_bar_test_does(self):
+        from humppa import arrange, smf
+        bar_len = 4.0
+        bars = 4
+        # starts that sit on, just inside and just outside a bar line
+        starts = [0.0, 3.9999995, 4.0, 7.999999, 8.0, 11.9999995, 12.0,
+                  -0.0000005, 15.9999995, 16.0, 16.5, 13.2]
+        notes = [smf.RawNote(60 + i, start, 1.0, 96, 0)
+                 for i, start in enumerate(starts)]
+
+        got = arrange._by_bar(notes, bars, bar_len)
+
+        for bar in range(bars):
+            start = bar * bar_len
+            want = [n for n in notes
+                    if start - 1e-6 <= n.start < start + bar_len - 1e-6]
+            self.assertEqual([n.pitch for n in got[bar]],
+                             [n.pitch for n in want],
+                             f"bar {bar}")
