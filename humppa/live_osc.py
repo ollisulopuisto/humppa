@@ -39,7 +39,8 @@ class Live:
         args = self.client.query("/live/track/get/name", index)
         return args[1] if len(args) > 1 else f"track {index}"
 
-    def clip_names(self, index: int) -> list[str]:
+    def clip_names(self, index: int) -> list[str | None]:
+        """Each slot's clip name: None is an empty slot, "" a clip nobody named."""
         args = self.client.query("/live/track/get/clips/name", index)
         return list(args[1:])
 
@@ -54,6 +55,10 @@ class Live:
             notes.append(Note(pitch=int(pitch), start=float(start), dur=float(duration),
                               velocity=int(velocity)))
         return notes
+
+    def is_midi_clip(self, track: int, clip: int) -> bool:
+        """Live has no notes to give for an audio clip, and never answers for one."""
+        return bool(self.client.query("/live/clip/get/is_midi_clip", track, clip)[2])
 
     def clip_length(self, track: int, clip: int) -> float:
         args = self.client.query("/live/clip/get/length", track, clip)
@@ -81,7 +86,7 @@ class Live:
             names = self.clip_names(index)
             clips = []
             for slot, name in enumerate(names):
-                if not name:
+                if name is None or not self.is_midi_clip(index, slot):
                     continue
                 notes = self.clip_notes(index, slot)
                 clips.append({"slot": slot, "name": name, "notes": notes,

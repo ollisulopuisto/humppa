@@ -29,6 +29,8 @@ def encode(address: str, *args) -> bytes:
         elif isinstance(arg, str):
             tags += "s"
             payload += _pad(arg.encode("utf-8"))
+        elif arg is None:
+            tags += "N"
         else:
             raise TypeError(f"cannot send {type(arg).__name__} over OSC")
     return _pad(address.encode("utf-8")) + _pad(tags.encode("utf-8")) + payload
@@ -79,6 +81,8 @@ def _decode(data: bytes) -> tuple[str, list]:
             args.append(True)
         elif tag == "F":
             args.append(False)
+        elif tag == "N":
+            args.append(None)      # AbletonOSC's word for an empty clip slot
         else:
             break
     return address, args
