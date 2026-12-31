@@ -1,11 +1,22 @@
 """Reading the open Live set and writing clips back, through AbletonOSC."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
+from itertools import pairwise
 
 from . import osc
 from . import scale as scale_mod
 from .fretboard import Note
+
+# What is asked about the song and about every track, in the order it is read.
+SONG = ("tempo", "signature_numerator", "signature_denominator", "num_tracks",
+        "root_note", "scale_name")
+TRACK = ("name", "playing_slot_index", "has_midi_input", "clips/name", "clips/length")
+
+# Beats per slice of a clip, and the range AbletonOSC itself uses for a whole one.
+SLICE = 16
+FIRST_BEAT, LAST_BEAT = -8192, 8192
 
 
 @dataclass
@@ -14,6 +25,7 @@ class TrackInfo:
     name: str
     clips: list[dict]
     playing: int = -1       # the slot that is playing, or a negative number
+    slots: list = field(default_factory=list)   # clip names; None is an empty slot
 
 
 def _notes(values: list) -> list[Note]:
@@ -22,6 +34,30 @@ def _notes(values: list) -> list[Note]:
                  velocity=int(velocity))
             for pitch, start, duration, velocity, mute
             in zip(*(values[i::5] for i in range(5)), strict=False) if not mute]
+
+
+def _track(index: int, name: list, playing: list, midi: list, names: list,
+           lengths: list) -> TrackInfo:
+    # Live has no notes to give for an audio clip, and never answers for one
+    clips = [{"track": index, "slot": slot, "name": clip, "length": float(length)}
+             for slot, (clip, length) in enumerate(zip(names, lengths, strict=True))
+             if clip is not None and midi[0]]
+    return TrackInfo(index, name[0], clips, int(playing[0]), names)
+
+
+def _scale(root: list | None, name: list | None) -> scale_mod.ScaleReading:
+    """The set's own scale: its root note and the scale name Live reports.
+
+    Live can be in any of two dozen scales, so this returns the name it gave
+    as well as the scale humppa could make of it: a set in a scale humppa
+    does not know is said out loud rather than arranged in another key.
+    """
+    if not root or not name:
+        return scale_mod.ScaleReading()
+    pitch, name = int(root[0]), str(name[0])
+    if not 0 <= pitch < 12:
+        return scale_mod.ScaleReading(name=name)
+    return scale_mod.ScaleReading(scale=scale_mod.by_name(pitch, name), name=name)
 
 
 class Live:
@@ -36,60 +72,45 @@ class Live:
     def num_tracks(self) -> int:
         return int(self.client.query("/live/song/get/num_tracks")[0])
 
-    def clip_names(self, tracks: list[int]) -> list[list[str | None]]:
-        """Each track's clip names, by slot.
-
-        None is an empty slot, "" a clip nobody named.
-        """
-        return [args[1:] for args in self.client.ask(
-            [("/live/track/get/clips/name", track) for track in tracks])]
-
-    def scale(self) -> scale_mod.ScaleReading:
-        """The set's own scale: its root note and the scale name Live reports.
-
-        Live can be in any of two dozen scales, so this returns the name it gave
-        as well as the scale humppa could make of it: a set in a scale humppa
-        does not know is said out loud rather than arranged in another key.
-        """
-        try:
-            root, name = (args[0] for args in self.client.ask(
-                [("/live/song/get/root_note",), ("/live/song/get/scale_name",)]))
-            root, name = int(root), str(name)
-        except (osc.OscError, IndexError, ValueError):
-            return scale_mod.ScaleReading()
-        if not 0 <= root < 12:
-            return scale_mod.ScaleReading(name=name)
-        return scale_mod.ScaleReading(scale=scale_mod.by_name(root, name), name=name)
-
     def describe(self) -> dict:
-        """The whole set, in as many round trips as the answers depend on each other."""
-        tempo, numerator, denominator, count = (args[0] for args in self.client.ask([
-            ("/live/song/get/tempo",), ("/live/song/get/signature_numerator",),
-            ("/live/song/get/signature_denominator",), ("/live/song/get/num_tracks",)]))
+        """The whole set in two round trips: the song, then its tracks.
+
+        The clips come without their notes, which are most of the traffic and
+        are wanted for one track; `read_notes` fetches them.
+        """
+        song = self.client.ask([(f"/live/song/get/{what}",) for what in SONG],
+                               optional=("/live/song/get/root_note",
+                                         "/live/song/get/scale_name"))
+        tempo, numerator, denominator, count = (args[0] for args in song[:4])
         count = int(count)
         read = self.client.ask([(f"/live/track/get/{what}", index)
-                                for what in ("name", "playing_slot_index", "clips/name")
-                                for index in range(count)])
-        named, playing = read[:count], read[count:2 * count]
-        slots = [args[1:] for args in read[2 * count:]]
-        clips = [(track, slot) for track, names in enumerate(slots)
-                 for slot, name in enumerate(names) if name is not None]
-        # Live has no notes to give for an audio clip, and never answers for one
-        kinds = self.client.ask([("/live/clip/get/is_midi_clip", *clip) for clip in clips])
-        clips = [clip for clip, kind in zip(clips, kinds, strict=True) if kind[2]]
-        read = self.client.ask([(f"/live/clip/get/{what}", *clip)
-                                for what in ("length", "notes") for clip in clips])
-        lengths, notes = read[:len(clips)], read[len(clips):]
-
-        tracks = [TrackInfo(index, args[1] if len(args) > 1 else f"track {index}", [],
-                            int(now[1]))
-                  for index, (args, now) in enumerate(zip(named, playing, strict=True))]
-        for (track, slot), length, played in zip(clips, lengths, notes, strict=True):
-            tracks[track].clips.append({
-                "slot": slot, "name": slots[track][slot], "notes": _notes(played[2:]),
-                "length": float(length[2]) if len(length) > 2 else 0.0})
+                                for what in TRACK for index in range(count)])
+        columns = [[args[1:] for args in read[at * count:(at + 1) * count]]
+                   for at in range(len(TRACK))]
+        tracks = [_track(index, *row) for index, row in enumerate(zip(*columns, strict=True))]
         return {"tempo": float(tempo), "signature": (int(numerator), int(denominator)),
-                "tracks": tracks, "scenes": max(map(len, slots), default=0)}
+                "tracks": tracks, "scenes": max((len(t.slots) for t in tracks), default=0),
+                "scale": _scale(*song[4:])}
+
+    def read_notes(self, clips: list[dict]) -> list[dict]:
+        """Fill in the notes of these clips, together.
+
+        Live's answer has to fit one datagram, 9216 bytes on macOS or some 430
+        notes, and one that does not is never sent. So a clip is asked for in
+        slices, the outer two open-ended: a clip can hold notes outside its loop.
+        """
+        questions, owners = [], []
+        for clip in clips:
+            clip["notes"] = []
+            cuts = [FIRST_BEAT, *range(SLICE, math.ceil(clip["length"]), SLICE), LAST_BEAT]
+            for start, end in pairwise(cuts):
+                questions.append(("/live/clip/get/notes", clip["track"], clip["slot"],
+                                  0, 127, start, end - start))
+                owners.append(clip)
+        answers = self.client.ask(questions, echo=2, batch=osc.BIG_ANSWERS)
+        for clip, args in zip(owners, answers, strict=True):
+            clip["notes"].extend(_notes(args[2:]))
+        return clips
 
     # ---- writing ----
     def create_clip(self, track: int, slot: int, length: float) -> None:

@@ -6,7 +6,6 @@ import time
 
 from humppa import osc
 
-
 MAX_DATAGRAM = 9216
 
 
@@ -137,9 +136,6 @@ class FakeLive:
             return [args[0]] + [track["clips"][slot].get("name", "")
                                 if slot in track["clips"] else None
                                 for slot in range(self.scenes)]
-        if message == "/live/clip/get/is_midi_clip":
-            clip = self.tracks[args[0]]["clips"][args[1]]
-            return [args[0], args[1], not clip.get("audio", False)]
         if message == "/live/clip/get/notes":
             track = self.tracks[args[0]]
             clip = track["clips"].get(args[1], {"notes": []})

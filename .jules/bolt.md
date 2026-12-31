@@ -179,3 +179,19 @@ is three batches. New reads of the set go in one of them, never in a loop of
 `query`. Band press against a fake Live with a 100 ms tick, median of 3 to 5,
 the same clips written: one track 2.14 -> 0.76 s, five 4.16 -> 0.65 s, sixteen
 with three clips each 19.68 -> 0.75 s. Not timed in a real Live yet.
+
+## 2026-12-31 - Seven ticks to four: read notes only where they are needed
+
+**Learning:** the arranger is about 14 ms of a press; the ticks are the rest. A
+press read every note in the set to use one clip, asked for the target slots it
+had already read, and asked for the scale on its own. macOS sends no datagram
+over 9216 bytes, so one clip of some 430 notes anywhere in the set also made
+Live fall silent and the press fail.
+**Action:** `describe` is two batches without notes, `read_notes` fetches the
+source's in 16-beat slices, and the write is the fourth tick. Band press, whole
+process, fake Live with a 100 ms tick, median: one track 0.82 -> 0.48 s, five
+0.69 -> 0.38 s, sixteen with three clips 0.80 -> 0.38 s, fifty with four 1.89 ->
+0.39 s, the same clips written. What is left is Live's tick, not humppa.
+**Tried:** 256 questions a batch for notes too. Full-size answers overran the
+socket buffer in 3 of 20 bursts; 64 a batch lost none in 100. Keep `BIG_ANSWERS`
+for anything whose answer can fill a datagram.

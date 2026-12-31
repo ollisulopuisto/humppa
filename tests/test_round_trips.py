@@ -32,6 +32,7 @@ class RoundTrips(unittest.TestCase):
         client = Live(send_port=self.send, reply_port=self.reply)
         self.addCleanup(client.close)
         tracks = client.describe()["tracks"]
+        client.read_notes([clip for track in tracks for clip in track.clips])
         self.assertLessEqual(self.live.ticks, 8)
         for index, track in enumerate(tracks):
             self.assertEqual(track.name, f"Track {index}")
