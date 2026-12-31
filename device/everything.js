@@ -46,8 +46,14 @@ const settings = {
     uv: 'uv',
 };
 
-function expand(value) {
+function unquote(value) {
     const text = String(value);
+    return text.length >= 2 && text[0] === '"' && text[text.length - 1] === '"'
+        ? text.slice(1, -1) : text;
+}
+
+function expand(value) {
+    const text = unquote(value);
     return text.startsWith('~') ? os.homedir() + text.slice(1) : text;
 }
 
@@ -88,7 +94,7 @@ function commandFor(chosen) {
         const args = ['-m', 'humppa', 'live', '--role', role,
             '--from-track', String(chosen.source),
             '--to-track', String(chosen.target),
-            '--slot', String(chosen.slot), '--json'];
+            '--slot', String(chosen.slot), '--next-slot', '--json'];
         if (tool === 'humppa: strings') args.push('--instrument', 'strings');
         if (tool === 'humppa: organ') args.push('--instrument', 'organ');
         return { program: chosen.python, args, cwd: expand(chosen.humppa), tool };
@@ -120,14 +126,14 @@ function commandFor(chosen) {
         cwd: expand(chosen.imagine), tool };
 }
 
-function probe(candidates, done) {
+function probe(candidates, args, done) {
     const list = candidates.slice();
     if (!list.length) {
         done(null);
         return;
     }
-    execFile(expand(list[0]), ['--version'], { timeout: 15000 }, (error) => {
-        if (error) probe(list.slice(1), done);
+    execFile(expand(list[0]), args, { timeout: 15000 }, (error) => {
+        if (error) probe(list.slice(1), args, done);
         else done(list[0]);
     });
 }
@@ -138,7 +144,7 @@ let resolvedPython = null;
 let resolvedUv = null;
 
 function say(text) {
-    maxAPI.outlet(0, 'status', String(text));
+    maxAPI.outlet('status', String(text));
 }
 
 function withBinary(kind, done) {
@@ -150,7 +156,10 @@ function withBinary(kind, done) {
     const field = kind === 'python' ? settings.python : settings.uv;
     const usual = kind === 'python' ? PYTHON_CANDIDATES : UV_CANDIDATES;
     const candidates = [expand(field)].concat(usual.map(expand));
-    probe(candidates, (found) => {
+    const args = kind === 'python'
+        ? ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)']
+        : ['--version'];
+    probe(candidates, args, (found) => {
         if (kind === 'python') resolvedPython = found;
         else resolvedUv = found;
         done(found);
@@ -208,21 +217,21 @@ maxAPI.addHandler('tool', (v) => { settings.tool = pick(v, TOOLS, TOOLS[0]); });
 maxAPI.addHandler('source', (v) => { settings.source = Number(v) || 1; });
 maxAPI.addHandler('target', (v) => { settings.target = Number(v) || 1; });
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || 1; });
-maxAPI.addHandler('key', (v) => { settings.key = String(v); });
-maxAPI.addHandler('scale', (v) => { settings.scale = String(v); });
-maxAPI.addHandler('progression', (v) => { settings.progression = String(v); });
-maxAPI.addHandler('clips', (v) => { settings.clips = String(v); });
-maxAPI.addHandler('time-signature', (v) => { settings.timeSignature = String(v); });
-maxAPI.addHandler('style', (v) => { settings.style = String(v); });
-maxAPI.addHandler('humppa', (v) => { settings.humppa = String(v); });
-maxAPI.addHandler('ableton', (v) => { settings.ableton = String(v); });
-maxAPI.addHandler('imagine', (v) => { settings.imagine = String(v); });
+maxAPI.addHandler('key', (v) => { settings.key = unquote(v); });
+maxAPI.addHandler('scale', (v) => { settings.scale = unquote(v); });
+maxAPI.addHandler('progression', (v) => { settings.progression = unquote(v); });
+maxAPI.addHandler('clips', (v) => { settings.clips = unquote(v); });
+maxAPI.addHandler('time-signature', (v) => { settings.timeSignature = unquote(v); });
+maxAPI.addHandler('style', (v) => { settings.style = unquote(v); });
+maxAPI.addHandler('humppa', (v) => { settings.humppa = unquote(v); });
+maxAPI.addHandler('ableton', (v) => { settings.ableton = unquote(v); });
+maxAPI.addHandler('imagine', (v) => { settings.imagine = unquote(v); });
 maxAPI.addHandler('python', (v) => {
-    settings.python = String(v);
+    settings.python = unquote(v);
     resolvedPython = null;
 });
 maxAPI.addHandler('uv', (v) => {
-    settings.uv = String(v);
+    settings.uv = unquote(v);
     resolvedUv = null;
 });
 maxAPI.addHandler('write', write);
@@ -263,6 +272,9 @@ maxAPI.addHandler('refresh', ready);
 maxAPI.addHandler('help', ready);
 // the patcher sends this when the set opens, the way the humppa device does
 maxAPI.addHandler('load', ready);
+
+const startup = setTimeout(ready, 1500);
+if (startup.unref) startup.unref();
 
 module.exports = { commandFor, advice, TOOLS,
     state: () => ({ settings, resolvedPython, resolvedUv }) };

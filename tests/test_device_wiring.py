@@ -33,8 +33,10 @@ REQUIRED = [
     ("obj-pre-help", "obj-node"),
     ("obj-this", "obj-pre-load"),
     ("obj-pre-load", "obj-node"),
-    ("obj-node", "obj-set"),
+    ("obj-node", "obj-route-out"),
+    ("obj-route-out", "obj-set"),
     ("obj-set", "obj-status"),
+    ("obj-midiin", "obj-midiout"),
 ]
 
 
@@ -83,9 +85,12 @@ class Wiring(unittest.TestCase):
         self.assertEqual(dangling, set(), f"{name}: wires point at boxes that are not there")
         for box in boxes:
             if box["box"]["maxclass"] in ("live.button", "live.menu", "live.numbox",
-                                          "live.textedit", "live.thisdevice"):
+                                          "live.textedit", "live.thisdevice",
+                                          "umenu", "number", "textedit"):
                 self.assertTrue(any(pair[0] == box["box"]["id"] for pair in pairs),
                                 f"{name}: {box['box']['id']} goes nowhere")
+            self.assertNotEqual(box["box"]["maxclass"], "live.thisdevice",
+                                f"{name}: live.thisdevice must be a newobj")
 
     def test_the_humppa_device_is_wired(self):
         self.check(make_device.patcher()["patcher"], "Humppa")

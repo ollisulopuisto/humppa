@@ -35,8 +35,14 @@ const settings = {
     slot: 1,
 };
 
+function unquote(value) {
+    const text = String(value);
+    return text.length >= 2 && text[0] === '"' && text[text.length - 1] === '"'
+        ? text.slice(1, -1) : text;
+}
+
 function folderPath() {
-    const f = String(settings.folder);
+    const f = unquote(settings.folder);
     return f.startsWith('~') ? os.homedir() + f.slice(1) : f;
 }
 
@@ -54,7 +60,9 @@ function probe(candidates, done) {
         done(null);
         return;
     }
-    execFile(candidates[0], ['-c', 'print(1)'], { timeout: 15000 },
+    execFile(candidates[0],
+        ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'],
+        { timeout: 15000 },
         (error) => {
             if (error) probe(candidates.slice(1), done);
             else done(candidates[0]);
@@ -89,7 +97,7 @@ function withPython(work, onFail) {
     probe([settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
         (found) => {
             if (!found) {
-                maxAPI.outlet(0, 'no python3 found: set the python field');
+                maxAPI.outlet('status', 'no python3 found: set the python field');
                 if (onFail) onFail();
                 return;
             }
@@ -106,14 +114,14 @@ function runWith(python, args, done, finish) {
                 if (!text) {
                     const why = String(stderr || (error && error.message) || 'no output')
                         .split('\n')[0];
-                    maxAPI.outlet(0, 'python failed: ' + why);
+                    maxAPI.outlet('status', 'python failed: ' + why);
                     return;
                 }
                 let data;
                 try {
                     data = JSON.parse(text.split('\n').pop());
                 } catch (err) {
-                    maxAPI.outlet(0, 'could not read the answer from python');
+                    maxAPI.outlet('status', 'could not read the answer from python');
                     return;
                 }
                 done(data);
@@ -126,14 +134,17 @@ function runWith(python, args, done, finish) {
 function refresh() {
     run(['-m', 'humppa', 'live', '--list', '--json'], (data) => {
         if (!data.ok) {
-            maxAPI.outlet(0, data.error || 'cannot read the Live set');
+            maxAPI.outlet('status', data.error || 'cannot read the Live set');
             return;
         }
         const items = data.tracks.map((t) => (t.index + 1) + ' ' + t.name);
-        if (items.length) maxAPI.outlet(1, 'items', ...items);
+        if (items.length) {
+            maxAPI.outlet('tracks', 'clear');
+            items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
+        }
         const where = data.tempo + ' bpm ' + data.signature.join('/') + ', ' +
             data.tracks.length + ' tracks';
-        maxAPI.outlet(0, 'Live: ' + where);
+        maxAPI.outlet('status', 'Live: ' + where);
     });
 }
 
@@ -155,6 +166,7 @@ function write() {
         '--from-track', String(settings.source),
         '--to-track', String(settings.target),
         '--slot', String(settings.slot),
+        '--next-slot',
         '--json'];
     // a band has its own instruments and styles, so the fields do not apply
     if (settings.role !== 'band') {
@@ -163,16 +175,16 @@ function write() {
     }
     run(args, (data) => {
         if (!data.ok) {
-            maxAPI.outlet(0, 'failed: ' + (data.error || 'unknown'));
+            maxAPI.outlet('status', 'failed: ' + (data.error || 'unknown'));
             return;
         }
         if (data.role === 'band') {
-            maxAPI.outlet(0, bandLine(data));
+            maxAPI.outlet('status', bandLine(data));
             return;
         }
         const line = data.role + ': ' + data.notes + ' notes, ' +
             data.problems.length + ' fingering, ' + data.clashes.length + ' clashes';
-        maxAPI.outlet(0, data.written
+        maxAPI.outlet('status', data.written
             ? line + ' -> track ' + data.written.track + ' slot ' + data.written.slot
             : line);
     });
@@ -193,7 +205,7 @@ function advice() {
 
 function load() {
     const problem = advice();
-    if (problem) maxAPI.outlet(0, problem);
+    if (problem) maxAPI.outlet('status', problem);
     else refresh();
 }
 
@@ -213,8 +225,8 @@ function styleName(value) {
     return name === 'auto' ? '' : name;      // auto means "the part decides"
 }
 maxAPI.addHandler('style', (v) => { settings.style = styleName(v); });
-maxAPI.addHandler('folder', (v) => { settings.folder = String(v); });
-maxAPI.addHandler('python', (v) => { settings.python = String(v); resolved = null; });
+maxAPI.addHandler('folder', (v) => { settings.folder = unquote(v); });
+maxAPI.addHandler('python', (v) => { settings.python = unquote(v); resolved = null; });
 
 // The set is not always ready the instant the device loads.
 setTimeout(load, 1500);

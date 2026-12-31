@@ -72,6 +72,46 @@ class LiveRoundTrip(unittest.TestCase):
             self.assertTrue(28 <= pitch <= 45, f"{pitch} is outside the bass")
             self.assertGreater(dur, 0)
         self.assertEqual(len(written), len({(p, s) for p, s, d, v in written}))
+        self.assertTrue(wait_for(lambda: self.live.tracks[1]["name"].startswith("bass: ")),
+                        f"target track was not renamed: {self.live.tracks[1]['name']!r}")
+
+    def test_band_renames_each_target_track(self):
+        for name in ("T3", "T4", "T5"):
+            self.live.add_track(name)
+        code, text = run(["--role", "band", "--from-track", "1", "--to-track", "2"])
+        self.assertEqual(code, 0, text)
+        expected = ("bass: ", "rhythm: ", "harmony: ", "drums: ")
+        self.assertTrue(wait_for(
+            lambda: all(self.live.tracks[i + 1]["name"].startswith(prefix)
+                        for i, prefix in enumerate(expected))
+        ), [t["name"] for t in self.live.tracks])
+
+    def test_band_creates_missing_midi_tracks(self):
+        # setUp only has 2 tracks (Voice, New); band mode needs 4 target tracks
+        code, text = run(["--role", "band", "--from-track", "1", "--to-track", "2"])
+        self.assertEqual(code, 0, text)
+        expected = ("bass: ", "rhythm: ", "harmony: ", "drums: ")
+        self.assertTrue(wait_for(
+            lambda: len(self.live.tracks) >= 5
+            and all(self.live.tracks[i + 1]["name"].startswith(prefix)
+                    for i, prefix in enumerate(expected))
+        ), [t["name"] for t in self.live.tracks])
+
+    def test_next_slot_picks_first_empty_slot(self):
+        self.live.tracks[1]["clips"][0] = {"notes": [], "length": 4.0, "name": "old"}
+        code, text = run(["--role", "bass", "--from-track", "1", "--to-track", "2",
+                          "--slot", "1", "--next-slot"])
+        self.assertEqual(code, 0, text)
+        self.assertIn("slot 2", text)
+        self.assertTrue(wait_for_notes(self.live, 1, 1, at_least=9))
+        for name in ("T3", "T4", "T5"):
+            self.live.add_track(name)
+        self.live.tracks[3]["clips"][1] = {"notes": [], "length": 4.0, "name": "old"}
+        code, text = run(["--role", "band", "--from-track", "1", "--to-track", "2",
+                          "--slot", "1", "--next-slot"])
+        self.assertEqual(code, 0, text)
+        self.assertTrue(wait_for(lambda: all(2 in self.live.tracks[i]["clips"]
+                                             for i in range(1, 5))))
 
     def test_refuses_an_occupied_slot(self):
         code, text = run(["--role", "harmony", "--from-track", "1", "--to-track", "1"])

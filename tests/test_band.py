@@ -164,8 +164,9 @@ class LiveBandTest(unittest.TestCase):
         self.assertEqual(self.live.writes, [], "half a band must not be written")
 
     def test_too_few_tracks_says_so(self):
+        # Beyond the auto-create cap (max_create=8), band mode still refuses cleanly.
         code, text = self.run_live(["--role", "band", "--from-track", "1",
-                                    "--to-track", "4", "--slot", "1", "--json"])
+                                    "--to-track", "20", "--slot", "1", "--json"])
         self.assertEqual(code, 1)
         data = json.loads(text.strip().splitlines()[-1])
         self.assertIn("needs 4 tracks", data["error"])

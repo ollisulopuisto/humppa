@@ -48,6 +48,21 @@ class DecodeTest(unittest.TestCase):
         self.assertEqual(address, "/live/clip/add/notes")
         self.assertEqual(args, [0, 1, 60, 0.0])
 
+    def test_boolean_tags_decode_without_truncating(self):
+        """AbletonOSC sends clip note mute flags as OSC T/F tags (0 bytes)."""
+        import struct
+
+        def pad(b):
+            return b + b"\x00" * (4 - len(b) % 4)
+
+        pkt = (pad(b"/live/clip/get/notes") + pad(b",iiifffFifffT")
+               + struct.pack(">iiifffifff", 0, 0, 64, 0.0, 1.0, 100.0, 67, 1.0, 0.5, 90.0))
+        addr, args = osc.decode(pkt)
+        self.assertEqual(addr, "/live/clip/get/notes")
+        self.assertEqual(len(args), 12)
+        self.assertIs(args[6], False)
+        self.assertIs(args[11], True)
+
 
 class ReplySourceTest(unittest.TestCase):
     def test_a_reply_from_somewhere_else_is_ignored(self):
