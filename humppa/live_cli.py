@@ -79,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="playing style, e.g. heavy, sparse, comp, pad, walking")
     parser.add_argument("--swing", type=float, default=0.0,
                         help="0 to 1: how much the offbeat eighths lean late")
+    parser.add_argument("--feel", choices=["flat", "sections"], default="flat",
+                        help="flat plays every bar the same; sections plays a "
+                             "loud one tight and a quiet one loose")
     parser.add_argument("--humanise", type=float, default=0.12,
                         help="0 to 1: timing drift and velocity curve")
     parser.add_argument("--seed", type=int, default=7)
@@ -143,7 +146,8 @@ def main(argv: list[str] | None = None) -> int:
             swing=args.swing, humanise=args.humanise,
             tonic=song_scale.root if song_scale else None,
             mode=song_scale.mode if song_scale else None,
-            metre=(numerator, denominator), scale=song_scale)
+            metre=(numerator, denominator), scale=song_scale,
+            feel_sections=args.feel == "sections")
         if reading.note():
             plan.log(reading.note())
 
@@ -246,7 +250,8 @@ def _write_band(args, live, song, source, notes, line, bars, bar_len, song_scale
         tonic=song_scale.root if song_scale else None,
         mode=song_scale.mode if song_scale else None,
         seed=args.seed, swing=args.swing, humanise=args.humanise,
-        metre=(numerator, denominator), scale=song_scale)
+        metre=(numerator, denominator), scale=song_scale,
+        feel_sections=args.feel == "sections")
     roles = list(bandmod.BAND)
     first = (args.to_track - 1) if args.to_track else source.index + 1
     targets = [first + offset for offset in range(len(roles))]

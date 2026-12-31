@@ -62,7 +62,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  tonic: int | None = None, mode: str | None = None,
                  seed: int = 7, swing: float = 0.0, humanise: float = 0.12,
                  drum_map=None, metre: tuple[int, int] | None = None,
-                 scale=None,
+                 scale=None, feel_sections: bool = False,
                  ) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network."""
     # a line, whatever the caller handed over: a clip's raw notes overlap, and a
@@ -154,7 +154,12 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     if humanise or swing:
         for role in ("bass", "rhythm", "harmony"):
             item = band.parts[role]
-            item.part.notes = feel.humanise(item.part.notes, amount=humanise,
-                                            swing=swing, seed=seed,
-                                            bar_len=plan.bar_len)
+            if feel_sections:
+                item.part.notes = feel.by_section(item.part.notes, plan,
+                                                  amount=humanise, swing=swing,
+                                                  seed=seed)
+            else:
+                item.part.notes = feel.humanise(item.part.notes, amount=humanise,
+                                                swing=swing, seed=seed,
+                                                bar_len=plan.bar_len)
     return band
