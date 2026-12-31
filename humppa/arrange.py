@@ -170,7 +170,10 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     plan.decide("style", f"the {instrument.slug}", chosen_style.name,
                 chosen_style.note)
 
-    sectioned = instrument.slug == "strings" and role == "harmony"
+    # the section's own three voices are the strings' way of harmonising; a style
+    # that asks for a choir (Queen) sings the block instead
+    sectioned = (instrument.slug == "strings" and role == "harmony"
+                 and chosen_style.texture != "choir")
     section_problems: list[str] = []
 
     if sectioned:

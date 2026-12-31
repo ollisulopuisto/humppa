@@ -116,14 +116,28 @@ def _fit_register(notes: list[int], space: Space, start: float, dur: float,
 
 
 def _take(space: Space, notes: list[int], start: float, dur: float,
-          centre: int | None = None, need: int = 2, hi: int = 96) -> list[int]:
-    """Keep the notes of a voicing that are not sitting on top of someone else."""
+          centre: int | None = None, need: int = 2, hi: int = 96, lo: int = 0,
+          below: int | None = None) -> list[int]:
+    """Keep the notes of a voicing that are not sitting on top of someone else.
+
+    A voice that collides is moved an octave, and `below` is the ceiling it may
+    not cross: a choir moves down, because moving up would put it over the line
+    it is singing under.
+    """
     kept = []
     for pitch, gap in zip(notes, space.gaps(notes, start, dur), strict=False):
         if gap < 1:
-            moved = pitch + 12
-            if moved <= hi and space.gaps([moved], start, dur)[0] >= 1:
-                kept.append(moved)
+            if below is None:
+                moved = pitch + 12
+                if moved <= hi and space.gaps([moved], start, dur)[0] >= 1:
+                    kept.append(moved)
+                continue
+            for candidate in (pitch - 12, pitch + 12):
+                if not lo <= candidate <= hi or candidate >= below:
+                    continue
+                if space.gaps([candidate], start, dur)[0] >= 1:
+                    kept.append(candidate)
+                    break
             continue
         kept.append(pitch)
     if not kept:
@@ -596,12 +610,13 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
                 part.notes.append(Note(pitch=pitch, start=t, dur=dur,
                                        velocity=instrument.vel(96), role="line"))
                 continue
+            lead = None
             if style.texture == "choir":
                 # the voices stack under the line, and a loud section adds one
+                lead = _sung_here(space.line(), t, dur)
                 notes = voicing.choir(
                     held, chord, instrument.lo, instrument.hi,
-                    4 if section.energy >= 0.7 else 3,
-                    lead=_sung_here(space.line(), t, dur))
+                    4 if section.energy >= 0.7 else 3, lead=lead)
             else:
                 notes = voicing.lead(held, chord, instrument.lo, instrument.hi,
                                      4 if section.energy < 0.7 else 3)
@@ -610,7 +625,9 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
                 # the block an octave up would put the harmony over the singer
                 notes = _fit_register(notes, space, t, dur, instrument.lo,
                                       instrument.hi)
-            notes = _take(space, notes, t, dur, hi=instrument.hi)
+            notes = _take(space, notes, t, dur, hi=instrument.hi,
+                          lo=instrument.lo,
+                          below=lead if style.texture == "choir" else None)
             held = notes
             for pitch in notes:
                 part.notes.append(Note(pitch=pitch, start=t, dur=dur,

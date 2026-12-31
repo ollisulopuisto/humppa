@@ -9,15 +9,13 @@ the harmony part can be played in, so nothing that is arranged today moves.
 import importlib.util
 import itertools
 import os
-import random
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from humppa import arrange, instruments, parts, styles, voicing
-from humppa import space as spacemod
+from humppa import arrange, instruments, styles, voicing
 from humppa.harmony import Chord
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -110,34 +108,57 @@ class TheStyle(unittest.TestCase):
 
 
 class ThePart(unittest.TestCase):
-    def plan_and_part(self, style_name):
+    """Through arrange_for_role, because that is the path the device takes."""
+
+    def arrange(self, style_name, line_pitches=(72, 71, 69, 67), slug="strings"):
         line = [arrange.fb.Note(pitch=pitch, start=float(bar * 4), dur=4.0,
                                 velocity=96)
-                for bar, pitch in enumerate([72, 71, 69, 67])]
-        plan = arrange.make_plan(line, 96.0, 4.0, 4, tonic=9, mode="minor")
-        room = spacemod.Space()
-        room.add("line", line)
-        instrument = instruments.INSTRUMENTS["strings"]
-        style = styles.style_for("strings", style_name)
-        part = parts.sustain_part(plan, room, instrument, "harmony", style,
-                                  random.Random(7))
+                for bar, pitch in enumerate(line_pitches)]
+        plan, part, _problems, _findings, _style = arrange.arrange_for_role(
+            line, 96.0, 4.0, len(line_pitches), "harmony",
+            instruments.INSTRUMENTS[slug], style=style_name)
         return plan, line, part
 
-    def test_the_harmony_sings_a_block_under_the_line(self):
-        plan, line, part = self.plan_and_part("queen")
+    def test_the_strings_sing_the_block_when_the_queen_style_is_chosen(self):
+        """Strings normally go to the section writer; the choir style takes over."""
+        plan, line, part = self.arrange("queen")
         for bar in range(plan.bars):
             start = bar * plan.bar_len
-            voices = [note.pitch for note in part.notes if abs(note.start - start) < 1e-6]
-            self.assertEqual(len(voices), 3, f"bar {bar + 1} is not a three-part block")
+            voices = [note.pitch for note in part.notes if abs(note.start - start) < 0.05]
+            self.assertTrue(voices, f"bar {bar + 1} has no harmony at all")
+            self.assertLessEqual(len(voices), 4)
             chord = plan.chords[bar]
             self.assertTrue(all(pitch % 12 in chord.pcs for pitch in voices),
                             f"bar {bar + 1}: {voices} is not {chord.name()}")
-            sung = max(note.pitch for note in line if abs(note.start - start) < 1e-6)
-            self.assertLessEqual(max(voices), sung, f"bar {bar + 1} sings over the line")
+            sung = max(note.pitch for note in line if abs(note.start - start) < 0.05)
+            self.assertLess(max(voices), sung,
+                            f"bar {bar + 1} sings on or over the line")
+
+    def test_brass_sings_the_same_block(self):
+        plan, line, part = self.arrange("queen", slug="brass")
+        for bar in range(plan.bars):
+            start = bar * plan.bar_len
+            voices = [note.pitch for note in part.notes if abs(note.start - start) < 0.05]
+            sung = max(note.pitch for note in line if abs(note.start - start) < 0.05)
+            self.assertTrue(all(pitch < sung for pitch in voices),
+                            f"bar {bar + 1}: {voices} against a lead of {sung}")
+
+    def test_a_collision_moves_a_voice_down_and_not_over_the_singer(self):
+        """A line note inside the block's register pushes that voice down an octave."""
+        low = [arrange.fb.Note(pitch=60, start=0.0, dur=4.0, velocity=96)]
+        plan2, part2, *_ = arrange.arrange_for_role(
+            [*low, arrange.fb.Note(pitch=72, start=4.0, dur=4.0, velocity=96)],
+            96.0, 4.0, 2, "harmony", instruments.INSTRUMENTS["brass"],
+            style="queen", existing=low)
+        for bar in range(plan2.bars):
+            start = bar * plan2.bar_len
+            voices = [note.pitch for note in part2.notes if abs(note.start - start) < 0.05]
+            self.assertTrue(all(pitch < 72 for pitch in voices),
+                            f"bar {bar + 1}: {voices} reaches the singer")
 
     def test_the_old_styles_are_untouched(self):
         """Only the choir texture is new: a pad still voices the way it did."""
-        _plan, _line, part = self.plan_and_part("pad")
+        _plan, _line, part = self.arrange("pad")
         self.assertTrue(part.notes, "the pad stopped playing")
 
 
