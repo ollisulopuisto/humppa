@@ -44,6 +44,13 @@ class Space:
         self._buckets.pop(name, None)
         self.add(name, notes)
 
+    def line(self) -> list[Note]:
+        """The sung line, under whichever name the path that filled this gave it."""
+        for name in ("line", "source"):
+            if name in self.parts:
+                return self.parts[name]
+        return []
+
     def names(self) -> list[str]:
         return sorted(self.parts)
 

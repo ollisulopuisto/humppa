@@ -69,6 +69,61 @@ def lead(previous: list[int] | None, chord: Chord, lo: int, hi: int,
     return sorted(moved)
 
 
+# the plain voicing, under another name: choir() has a `lead` argument, and a
+# parameter called lead would shadow the function of the same name
+_plain = lead
+
+
+def choir(previous: list[int] | None, chord: Chord, lo: int, hi: int,
+          voices: int = 3, lead: int | None = None) -> list[int]:
+    """A block of voices under the line, the way Queen stacked them.
+
+    The line is the lead singer, so the harmony sits below it: the top voice is
+    the nearest chord tone at least a third under the lead, the rest fill in
+    underneath, no two voices closer than a third, the whole block inside an
+    octave, and every voice as near to where it was as the chord allows.
+    """
+    if lead is None:
+        return _plain(previous, chord, lo, hi, voices)
+    pcs = set(chord.pcs)
+    # never on or above the singer, and never a second under either: a low line
+    # at the bottom of the range gets the harmony below it, or nothing at all
+    ceiling = min(hi, lead - 3)
+    top = None
+    for distance in range(ceiling - lo + 1):
+        candidate = ceiling - distance
+        if candidate >= lo and candidate % 12 in pcs:
+            top = candidate
+            break
+    if top is None:
+        return []
+
+    notes = [top]
+    floor = max(lo, top - 12)
+    for index in range(1, voices):
+        want = (previous[-1 - index] if previous and len(previous) > index
+                else top - 4 * index)
+        best = None
+        for pitch in range(top - 3, floor - 1, -1):
+            if pitch % 12 not in pcs:
+                continue
+            if any(abs(pitch - other) < 3 for other in notes):
+                continue
+            if best is None or abs(pitch - want) < abs(best - want):
+                best = pitch
+        if best is None:
+            break
+        notes.append(best)
+    if len(notes) < voices:
+        # no room under the line: fill upwards, but still under the singer
+        for pitch in range(top + 3, min(hi, lead - 3) + 1):
+            if len(notes) >= voices:
+                break
+            if pitch % 12 in pcs and all(abs(pitch - other) >= 3 for other in notes):
+                notes.append(pitch)
+    return sorted(notes)
+
+
 def motion(previous: list[int] | None, following: list[int]) -> list[int]:
     """How far each voice travelled, for the report and the tests."""
     if not previous:
