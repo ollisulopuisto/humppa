@@ -156,6 +156,21 @@ class ThePart(unittest.TestCase):
             self.assertTrue(all(pitch < 72 for pitch in voices),
                             f"bar {bar + 1}: {voices} reaches the singer")
 
+    def test_a_low_line_keeps_every_voice_under_it(self):
+        """The last pass moves a colliding voice down, never over the singer."""
+        _plan, line, part = self.arrange("queen",
+                                        line_pitches=(48, 50, 52, 55, 57, 59),
+                                        slug="strings")
+        for note in part.notes:
+            sung = max(other.pitch for other in line
+                       if other.start < note.start + note.dur
+                       and other.start + other.dur > note.start)
+            self.assertLess(note.pitch, sung,
+                            f"{note.pitch} at {note.start:.2f} reaches a lead of {sung}")
+        bar_one = [note.pitch for note in part.notes if abs(note.start) < 0.05]
+        self.assertEqual(len(bar_one), len(set(bar_one)),
+                         f"{bar_one}: two voices on one note")
+
     def test_the_old_styles_are_untouched(self):
         """Only the choir texture is new: a pad still voices the way it did."""
         _plan, _line, part = self.arrange("pad")

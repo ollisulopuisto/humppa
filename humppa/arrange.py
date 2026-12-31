@@ -221,7 +221,8 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         part.notes = physics.apply(part.notes, instrument, bpm)
         part.notes = _avoid(part.notes, space, instrument,
                             allow_move=instrument.board is None, band=plan.bands[key],
-                            plan=plan, part=key)
+                            plan=plan, part=key,
+                            under_line=chosen_style.texture == "choir")
         part.notes = physics.apply(part.notes, instrument, bpm)
         part.notes = _avoid(part.notes, space, instrument, allow_move=False,
                             band=plan.bands[key], plan=plan, part=key)
@@ -373,13 +374,16 @@ def trim_to_piece(notes: list[fb.Note], limit: float) -> list[fb.Note]:
 
 def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
            band: tuple[int, int] | None = None,
-           plan=None, part: str = "") -> list[fb.Note]:
+           plan=None, part: str = "", under_line: bool = False) -> list[fb.Note]:
     """Last pass: nothing sits a semitone from a part that is already sounding.
 
     Physics can fold a chord after the writer checked it, so this runs on the
     finished notes and moves or drops whatever ended up on top of someone.
     """
     lo, hi = band if band else (instrument.lo, instrument.hi)
+    # a choir sings under the line, so its voices may only move down: lifting one
+    # an octave would put it over the singer, which is the thing being avoided
+    line = space.line() if under_line else []
     out = []
     moved_count = 0
     dropped_count = 0
@@ -387,9 +391,17 @@ def _avoid(notes: list[fb.Note], space, instrument, allow_move: bool = True,
         if space.gaps([note.pitch], note.start, note.dur)[0] >= 1:
             out.append(note)
             continue
+        ceiling = None
+        if line:
+            sounding = [other.pitch for other in line
+                        if other.start < note.start + note.dur
+                        and other.start + other.dur > note.start]
+            ceiling = max(sounding) if sounding else None
         moved = None
-        for shift in ((12, -12) if allow_move else ()):
+        for shift in ((-12, 12) if under_line else ((12, -12) if allow_move else ())):
             candidate = note.pitch + shift
+            if ceiling is not None and candidate >= ceiling:
+                continue
             if (lo <= candidate <= hi
                     and space.gaps([candidate], note.start, note.dur)[0] >= 1):
                 moved = candidate
