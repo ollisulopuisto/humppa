@@ -23,21 +23,63 @@ def names(pool):
     return {chord.name() for chord in pool}
 
 
+# Ableton's own table: MUSICAL_MODES in its Push remote script, which is
+# where Live keeps the intervals for the names its runtime docstring lists.
+ABLETONS_OWN = {
+    "Major": (0, 2, 4, 5, 7, 9, 11),
+    "Minor": (0, 2, 3, 5, 7, 8, 10),
+    "Dorian": (0, 2, 3, 5, 7, 9, 10),
+    "Mixolydian": (0, 2, 4, 5, 7, 9, 10),
+    "Lydian": (0, 2, 4, 6, 7, 9, 11),
+    "Phrygian": (0, 1, 3, 5, 7, 8, 10),
+    "Locrian": (0, 1, 3, 5, 6, 8, 10),
+    "Diminished": (0, 1, 3, 4, 6, 7, 9, 10),
+    "Whole-half": (0, 2, 3, 5, 6, 8, 9, 11),
+    "Whole Tone": (0, 2, 4, 6, 8, 10),
+    "Minor Blues": (0, 3, 5, 6, 7, 10),
+    "Minor Pentatonic": (0, 3, 5, 7, 10),
+    "Major Pentatonic": (0, 2, 4, 7, 9),
+    "Harmonic Minor": (0, 2, 3, 5, 7, 8, 11),
+    "Melodic Minor": (0, 2, 3, 5, 7, 9, 11),
+    "Super Locrian": (0, 1, 3, 4, 6, 8, 10),
+    "Bhairav": (0, 1, 4, 5, 7, 8, 11),
+    "Hungarian Minor": (0, 2, 3, 6, 7, 8, 11),
+    "Minor Gypsy": (0, 1, 4, 5, 7, 8, 10),
+    "Hirajoshi": (0, 2, 3, 7, 8),
+    "In-Sen": (0, 1, 5, 7, 10),
+    "Iwato": (0, 1, 5, 6, 10),
+    "Kumoi": (0, 2, 3, 7, 9),
+    "Pelog": (0, 1, 3, 4, 7, 8),
+    "8-Tone Spanish": (0, 1, 3, 4, 5, 6, 8, 10),
+}
+
+
 class TheScaleItself(unittest.TestCase):
-    def test_every_scale_live_offers_is_known(self):
-        """Live 12's own scale list, from its Extensions typings."""
-        for name in ("Major", "Minor", "Dorian", "Phrygian", "Lydian", "Mixolydian",
-                     "Locrian", "Harmonic Minor", "Melodic Minor", "Whole Tone",
-                     "Diminished", "Major Pentatonic", "Minor Pentatonic",
-                     "Minor Blues", "Super Locrian", "Hungarian Minor",
-                     "Minor Gypsy", "Spanish", "Bhairav", "Hirojoshi", "In-Sen",
-                     "Iwato", "Kumoi", "Pelog"):
+    def test_the_intervals_are_abletons_own(self):
+        for name, steps in ABLETONS_OWN.items():
             got = scale.by_name(0, name)
             self.assertIsNotNone(got, f"{name} is a scale Live offers")
+            self.assertEqual(got.steps, steps, f"{name} has the wrong intervals")
             self.assertEqual(got.steps[0], 0, f"{name} starts on its root")
             self.assertEqual(list(got.steps), sorted(set(got.steps)),
                              f"{name}'s intervals are in order and unique")
-            self.assertGreaterEqual(len(got.steps), 5, f"{name} has at least five notes")
+
+    def test_the_two_diminished_scales_are_not_swapped(self):
+        """Ableton's "Diminished" is the half-whole scale, not the whole-half one."""
+        self.assertEqual(scale.by_name(0, "Diminished").steps,
+                         (0, 1, 3, 4, 6, 7, 9, 10))
+        self.assertEqual(scale.by_name(0, "Whole-half").steps,
+                         (0, 2, 3, 5, 6, 8, 9, 11))
+        self.assertEqual(scale.by_name(0, "Half-whole Dim.").steps,
+                         scale.by_name(0, "Diminished").steps)
+        self.assertEqual(scale.by_name(0, "Whole-half Dim.").steps,
+                         scale.by_name(0, "Whole-half").steps)
+
+    def test_a_live_scale_we_cannot_source_is_not_guessed(self):
+        """Live lists these; nobody has given us their intervals, so we say so."""
+        for name in ("Pelog Selisir", "Pelog Tembung", "Messiaen 3", "Messiaen 7"):
+            self.assertIsNone(scale.by_name(0, name),
+                              f"{name} was invented rather than sourced")
 
     def test_a_scale_is_a_set_of_notes(self):
         dorian = scale.by_name(2, "dorian")

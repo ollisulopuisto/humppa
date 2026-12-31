@@ -8,17 +8,27 @@ those carry the rock borrowings (bVII, bVI, bIII) the arrangement leans on.
 
 AbletonOSC answers the set's root note and its scale name, not its intervals
 (Song.scale_intervals is in the Live API but not in the control surface), so the
-intervals here are the conventional ones for each name Live offers. A name that
-is not here is reported by name rather than guessed at, so a set in a scale
-humppa has never heard of says so instead of quietly arranging in another key.
+intervals here are Ableton's own table for those names. A name that is not here
+is reported by name rather than guessed at, so a set in a scale humppa has never
+heard of says so instead of quietly arranging in another key.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Live 12's scale names, as its own typings list them, with the intervals each
-# one stands for. The seven modes, the two minors, whole tone, diminished and
-# the pentatonic/blues scales are the ones a set is almost always in.
+# Live's scale names, with the intervals each one stands for.
+#
+# Two sources, both Ableton's own: the names are the ones Live's runtime docstring
+# lists for `Song.scale_name` ("Major", "Half-whole Dim.", "Pelog Selisir" and the
+# rest), and the intervals are the table in Ableton's Push remote script
+# (Push/consts.py, MUSICAL_MODES). Note which diminished scale is which: Ableton's
+# "Diminished" is the half-whole one, and "Whole-half" is the other, which is the
+# opposite of what the names suggest if you read them quickly.
+#
+# A handful of the names Live offers are not here because there is no source for
+# their intervals in front of us: Pelog Selisir, Pelog Tembung and Messiaen 3 to 7.
+# A set in one of those is reported by name instead of being arranged in a key
+# nobody asked for.
 KNOWN = {
     "major": (0, 2, 4, 5, 7, 9, 11),
     "minor": (0, 2, 3, 5, 7, 8, 10),
@@ -29,22 +39,35 @@ KNOWN = {
     "locrian": (0, 1, 3, 5, 6, 8, 10),
     "harmonic minor": (0, 2, 3, 5, 7, 8, 11),
     "melodic minor": (0, 2, 3, 5, 7, 9, 11),
+    "harmonic major": (0, 2, 4, 5, 7, 8, 11),
+    "dorian #4": (0, 2, 3, 6, 7, 9, 10),
+    "phrygian dominant": (0, 1, 4, 5, 7, 8, 10),
+    "lydian augmented": (0, 2, 4, 6, 8, 9, 11),
+    "lydian dominant": (0, 2, 4, 6, 7, 9, 10),
+    "super locrian": (0, 1, 3, 4, 6, 8, 10),
     "whole tone": (0, 2, 4, 6, 8, 10),
-    "diminished": (0, 2, 3, 5, 6, 8, 9, 11),
+    # Ableton's "Diminished" is the half-whole scale; "Whole-half" is the other
+    "diminished": (0, 1, 3, 4, 6, 7, 9, 10),
+    "half-whole dim.": (0, 1, 3, 4, 6, 7, 9, 10),
+    "half-whole diminished": (0, 1, 3, 4, 6, 7, 9, 10),
+    "half-whole": (0, 1, 3, 4, 6, 7, 9, 10),
+    "whole-half": (0, 2, 3, 5, 6, 8, 9, 11),
+    "whole-half dim.": (0, 2, 3, 5, 6, 8, 9, 11),
+    "whole-half diminished": (0, 2, 3, 5, 6, 8, 9, 11),
     "major pentatonic": (0, 2, 4, 7, 9),
     "minor pentatonic": (0, 3, 5, 7, 10),
     "minor blues": (0, 3, 5, 6, 7, 10),
-    "super locrian": (0, 1, 3, 4, 6, 8, 10),
     "hungarian minor": (0, 2, 3, 6, 7, 8, 11),
-    "minor gypsy": (0, 2, 3, 6, 7, 8, 10),
-    "spanish": (0, 1, 4, 5, 7, 8, 10),
+    "minor gypsy": (0, 1, 4, 5, 7, 8, 10),
+    "8-tone spanish": (0, 1, 3, 4, 5, 6, 8, 10),
+    "spanish": (0, 1, 3, 4, 5, 6, 8, 10),
     "bhairav": (0, 1, 4, 5, 7, 8, 11),
-    "hirojoshi": (0, 2, 3, 7, 8),
     "hirajoshi": (0, 2, 3, 7, 8),
+    "hirojoshi": (0, 2, 3, 7, 8),
     "in-sen": (0, 1, 5, 7, 10),
     "iwato": (0, 1, 5, 6, 10),
     "kumoi": (0, 2, 3, 7, 9),
-    "pelog": (0, 1, 3, 7, 8),
+    "pelog": (0, 1, 3, 4, 7, 8),
 }
 
 
