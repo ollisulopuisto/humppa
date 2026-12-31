@@ -85,6 +85,11 @@ class Presses(unittest.TestCase):
         self.assertEqual(self.press("--role", "band", "--slot", "2")["take"],
                          band.TAKES[0].name)
 
+    def test_a_clip_of_your_own_is_not_a_take(self):
+        self.live.tracks[2]["clips"][0] = {"name": "my riff", "length": 4.0, "notes": []}
+        said = self.press("--role", "band")
+        self.assertEqual((said["take"], said["written"][0]["slot"]), (band.TAKES[0].name, 2))
+
     def test_a_take_can_be_asked_for_by_number(self):
         self.assertEqual(self.press("--role", "band", "--take", "3")["take"],
                          band.TAKES[2].name)

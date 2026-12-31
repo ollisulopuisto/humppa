@@ -111,6 +111,13 @@ An occupied slot is refused rather than layered over, because Live ignores
 notes on top of the old ones. `--overwrite` deletes the clip first, `--next-slot`
 takes the next free one, and a scene is added when the track is full.
 
+**A second press is a second take.** With `--next-slot`, which the device always
+uses, each new slot plays the line another way and the clip is named after it. A
+band goes round four takes, `straight`, `strut`, `laid back` and `full tilt`; a
+single part goes through its instrument's own styles unless `--style` names one.
+Set the first slot below the takes you have to start again from the first, or
+ask for one with `--take`.
+
 One clip is the line: the one playing on the source track, or the first with
 notes if nothing is. `--from-slot` names another.
 
