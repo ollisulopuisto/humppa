@@ -54,5 +54,6 @@ ignore = [
 "bench/*" = ["T20"]
 "humppa/cli.py" = ["T20"]
 "humppa/live_cli.py" = ["T20"]
+"humppa/takes.py" = ["T20"]
 # The device builder prints where it wrote the device.
 "device/make_device.py" = ["T20"]

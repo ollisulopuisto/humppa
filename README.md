@@ -118,6 +118,9 @@ single part goes through its instrument's own styles unless `--style` names one.
 Set the first slot below the takes you have to start again from the first, or
 ask for one with `--take`.
 
+To hear the four side by side without Live, `python3 -m humppa takes --in
+line.mid` (or `--demo`) writes one MIDI file each into `takes/`.
+
 Clips loop, so a part written into Live turns round: the bass approaches the
 first chord again and the kit fills into the top, in a loop of four bars or
 more. A MIDI file still ends where it ends.
@@ -451,6 +454,7 @@ humppa/          the package: one module per idea
   osc.py           OSC encode and decode
   live_osc.py      the AbletonOSC client
   live_cli.py      the terminal command that drives Live
+  takes.py         every take of a tune, one MIDI file each
   cli.py           the file-in, files-out command
   render.py        the piano roll and the tab
   llm.py           the optional local model, off by default
