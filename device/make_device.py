@@ -43,6 +43,55 @@ def _line(source, destination, outlet=0, inlet=0):
     return {"patchline": {"source": [source, outlet], "destination": [destination, inlet]}}
 
 
+# Where the device's scripts live once it is installed, and what the panel says
+# when the engine behind them is not running.
+#
+# Live does not run a Max for Live device from the folder it was installed in:
+# Max works from its own copy of the patch, so a bare `node.script band.js` can
+# resolve to nothing and the Node process never loads. Opening the device with
+# Edit in Max hides the fault, because then the patch is the file in the User
+# Library and that folder is searched. Naming the install folder as a search
+# path makes the script findable either way, and the panel's own clock notices
+# when nothing ever started, so a dead engine says so in the device instead of
+# leaving the status line on "waiting for Live" for ever.
+INSTALL_FOLDER = "~/Music/Ableton/User Library"
+LATE = "set engine did not start: open Edit in Max for the reason"
+STOPPED = "set engine stopped: open Edit in Max for the reason"
+
+
+def engine_watch(boxes: list, lines: list, origin: list) -> None:
+    """Add the search path, the clock and the engine's own report to a panel."""
+    x, y = origin
+    boxes.extend([
+        _box("obj-declare", "newobj", [x, y, 240.0, 18.0],
+             text=f'declare path "{INSTALL_FOLDER}"'),
+        _box("obj-engine", "newobj", [x + 250.0, y, 150.0, 18.0],
+             text="route loadend terminated", numoutlets=3, outlettype=["", "", ""]),
+        _box("obj-engine-ok", "newobj", [x + 250.0, y + 24.0, 80.0, 18.0],
+             text="prepend stop", numoutlets=1, outlettype=[""]),
+        _box("obj-engine-bang", "newobj", [x + 340.0, y + 24.0, 40.0, 18.0],
+             text="t b", numoutlets=1, outlettype=["bang"]),
+        _box("obj-engine-stopped", "message", [x + 390.0, y + 24.0, 220.0, 18.0],
+             text=STOPPED, numoutlets=1, outlettype=[""]),
+        _box("obj-wait", "newobj", [x, y + 24.0, 90.0, 18.0],
+             text="delay 8000", numoutlets=1, outlettype=["bang"]),
+        _box("obj-late", "message", [x, y + 48.0, 220.0, 18.0],
+             text=LATE, numoutlets=1, outlettype=[""]),
+    ])
+    lines.extend([
+        _line("obj-this", "obj-wait"),
+        _line("obj-wait", "obj-late"),
+        _line("obj-late", "obj-status"),
+        _line("obj-node", "obj-engine", outlet=1),
+        _line("obj-engine", "obj-engine-ok", outlet=0),
+        _line("obj-engine-ok", "obj-wait"),
+        _line("obj-engine", "obj-engine-bang", outlet=1),
+        _line("obj-engine-bang", "obj-engine-stopped"),
+        _line("obj-engine-stopped", "obj-status"),
+        _line("obj-engine", "obj-print", outlet=2),
+    ])
+
+
 def patcher() -> dict:
     boxes = [
         _box("obj-title", "comment", [10.0, 10.0, 200.0, 18.0], [8.0, 6.0, 180.0, 18.0],
@@ -177,17 +226,17 @@ def patcher() -> dict:
         _line("obj-init-tgt", "obj-set-tgt"),
         _line("obj-set-tgt", "obj-tgt"),
         _line("obj-node", "obj-route-out", outlet=0),
-        _line("obj-node", "obj-print", outlet=1),
         _line("obj-route-out", "obj-set", outlet=0),
         _line("obj-set", "obj-status"),
         _line("obj-route-out", "obj-src", outlet=1),
     ]
+    engine_watch(boxes, lines, [10.0, 320.0])
     return {"patcher": {
         "fileversion": 1,
         "appversion": {"major": 8, "minor": 6, "revision": 2,
                        "architecture": "x64", "modernui": 1},
         "classnamespace": "box",
-        "rect": [40.0, 40.0, 520.0, 320.0],
+        "rect": [40.0, 40.0, 640.0, 400.0],
         "openrect": [0.0, 0.0, 0.0, 0.0],
         "bglocked": 0,
         "openinpresentation": 1,
@@ -346,16 +395,16 @@ def everything_patcher() -> dict:
         _line("obj-init-tgt", "obj-set-tgt"),
         _line("obj-set-tgt", "obj-target"),
         _line("obj-node", "obj-route-out", outlet=0),
-        _line("obj-node", "obj-print", outlet=1),
         _line("obj-route-out", "obj-set", outlet=0),
         _line("obj-set", "obj-status"),
     ])
+    engine_watch(boxes, lines, [10.0, y + 110.0])
     return {"patcher": {
         "fileversion": 1,
         "appversion": {"major": 8, "minor": 6, "revision": 2,
                        "architecture": "x64", "modernui": 1},
         "classnamespace": "box",
-        "rect": [40.0, 40.0, 560.0, 480.0],
+        "rect": [40.0, 40.0, 640.0, 580.0],
         "openrect": [0.0, 0.0, 0.0, 0.0],
         "bglocked": 0,
         "openinpresentation": 1,
