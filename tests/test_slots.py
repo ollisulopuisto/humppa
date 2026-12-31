@@ -81,6 +81,48 @@ class Slots(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("already has a clip", said["error"])
 
+    def test_one_clip_is_the_line_and_not_all_of_them_at_once(self):
+        """Two takes on a track both start at beat zero; together they are no tune."""
+        low = [(48, float(step), 1.0, 96) for step in range(8)]
+        self.live.add_track("Voice", {1: clip("take 1"), 3: clip("take 2", notes=low)})
+        self.live.add_track("Bass", {})
+        for playing, extra, slot, notes in ((-1, (), 2, 16), (3, (), 4, 8),
+                                            (3, ("--from-slot", "2"), 2, 16)):
+            self.live.tracks[0]["playing"] = playing
+            code, said = self.write("--dry-run", *extra)
+            self.assertEqual(code, 0)
+            self.assertEqual((said["source"]["slot"], said["source"]["notes"]), (slot, notes))
+
+    def test_a_slot_with_no_line_in_it_is_refused(self):
+        self.live.add_track("Voice", {0: clip("tune")})
+        self.live.add_track("Bass", {})
+        code, said = self.write("--from-slot", "3")
+        self.assertEqual(code, 1)
+        self.assertIn("slot 3", said["error"])
+
+    def test_a_full_track_gets_a_new_scene_to_write_into(self):
+        self.live.add_track("Voice", {0: clip("tune")})
+        self.live.add_track("Bass", {slot: clip() for slot in range(8)})
+        code, said = self.write("--next-slot")
+        self.assertEqual(code, 0)
+        self.assertEqual(said["written"]["slot"], 9)
+        self.assertTrue(wait_for_notes(self.live, 1, 8))
+
+    def test_a_slot_far_past_the_last_scene_is_refused(self):
+        self.live.add_track("Voice", {0: clip("tune")})
+        self.live.add_track("Bass", {})
+        code, said = self.write("--slot", "60")
+        self.assertEqual(code, 1)
+        self.assertIn("scene", said["error"])
+        self.assertEqual(self.live.scenes, 8)
+
+    def test_a_refusal_reaches_the_panel_as_json(self):
+        """The panel parses the answer: plain text there hides the reason."""
+        self.live.add_track("Voice", {})
+        code, said = self.write()
+        self.assertEqual(code, 1)
+        self.assertIn("no MIDI notes", said["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

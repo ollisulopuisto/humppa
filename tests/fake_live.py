@@ -44,6 +44,7 @@ class FakeLive:
         # [{"name": str, "clips": {slot: {"notes": [(p, s, d, v)], "length": float}}}]
         self.tracks = []
         self.writes = []
+        self.scenes = 8
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._socket.bind(("127.0.0.1", send_port))
@@ -129,7 +130,7 @@ class FakeLive:
             # what AbletonOSC sends: Nil for an empty slot, "" for an unnamed clip
             return [args[0]] + [track["clips"][slot].get("name", "")
                                 if slot in track["clips"] else None
-                                for slot in range(8)]
+                                for slot in range(self.scenes)]
         if message == "/live/clip/get/is_midi_clip":
             clip = self.tracks[args[0]]["clips"][args[1]]
             return [args[0], args[1], not clip.get("audio", False)]
@@ -145,7 +146,15 @@ class FakeLive:
         if message == "/live/clip/get/length":
             track = self.tracks[args[0]]
             return [args[0], args[1], track["clips"].get(args[1], {}).get("length", 4.0)]
+        if message == "/live/track/get/playing_slot_index":
+            return [args[0], self.tracks[args[0]].get("playing", -1)]
+        if message == "/live/song/create_scene":
+            self.scenes += 1
+            self.writes.append((message, args))
+            return None
         if message == "/live/clip_slot/create_clip":
+            if args[1] >= self.scenes:
+                return None       # there is no such slot, and Live only logs it
             track = self.tracks[args[0]]
             track["clips"].setdefault(args[1], {"notes": [], "length": args[2],
                                                 "name": ""})
@@ -160,8 +169,9 @@ class FakeLive:
                 self._delayed = True
                 time.sleep(self.note_delay)
             track = self.tracks[args[0]]
-            clip = track["clips"].setdefault(args[1], {"notes": [], "length": 4.0,
-                                                       "name": ""})
+            clip = track["clips"].get(args[1])
+            if clip is None:
+                return None       # no clip to put them in: Live only logs it
             values = args[2:]
             for i in range(0, len(values) - 4, 5):
                 clip["notes"].append(tuple(values[i:i + 4]))
