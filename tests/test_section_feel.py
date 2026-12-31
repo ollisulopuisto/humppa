@@ -4,8 +4,10 @@ His words: "some points we want loose, some points we want the bad closer
 together". A loud section is played tight, a quiet one is allowed to drift and
 swing, and nothing moves unless the arrangement asks for it.
 """
+import contextlib
 import importlib.util
 import inspect
+import io
 import os
 import sys
 import unittest
@@ -13,7 +15,10 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from fake_live import FakeLive, free_udp_port, wait_for_notes
+
 from humppa import arrange, feel
+from humppa.live_cli import main
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -95,6 +100,53 @@ class BySection(unittest.TestCase):
                                                          feel_sections=True)
         self.assertNotEqual([round(note.start, 6) for note in flat.notes],
                             [round(note.start, 6) for note in sectioned.notes])
+
+
+MELODY = [(57, 0.0, 1.0, 96), (60, 1.0, 0.5, 96), (59, 1.5, 0.5, 96),
+          (57, 2.0, 1.0, 96), (52, 3.0, 1.0, 96),
+          (53, 4.0, 1.0, 96), (57, 5.0, 1.0, 96), (60, 6.0, 2.0, 96),
+          (62, 8.0, 1.0, 96), (60, 9.0, 1.0, 96), (57, 10.0, 0.5, 96),
+          (55, 10.5, 0.5, 96), (57, 11.0, 1.0, 96),
+          (52, 12.0, 4.0, 96)]
+
+
+class TheCommandLine(unittest.TestCase):
+    """The flag has to reach the single role, not only the band's path."""
+
+    def setUp(self):
+        self.send, self.reply = free_udp_port(), free_udp_port()
+        self.live = FakeLive(self.send)
+        self.live.add_track("Voice", {0: {"notes": MELODY, "length": 16.0,
+                                          "name": "line"}})
+        self.live.add_track("Flat")
+        self.live.add_track("Sections")
+
+    def tearDown(self):
+        self.live.stop()
+
+    def run_cli(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main([*args, "--send-port", str(self.send),
+                         "--reply-port", str(self.reply)])
+        return code, out.getvalue()
+
+    def starts(self, track):
+        return [round(start, 4) for _pitch, start, _dur, _velocity
+                in self.live.tracks[track]["clips"][0]["notes"]]
+
+    def test_the_single_role_takes_the_feel(self):
+        flat, flat_text = self.run_cli("--role", "bass", "--from-track", "1",
+                                       "--to-track", "2", "--feel", "flat")
+        self.assertEqual(flat, 0, flat_text)
+        sectioned, sectioned_text = self.run_cli("--role", "bass", "--from-track",
+                                                 "1", "--to-track", "3",
+                                                 "--feel", "sections")
+        self.assertEqual(sectioned, 0, sectioned_text)
+        self.assertTrue(wait_for_notes(self.live, 1, 0, at_least=8), "nothing written")
+        self.assertTrue(wait_for_notes(self.live, 2, 0, at_least=8), "nothing written")
+        self.assertNotEqual(self.starts(1), self.starts(2),
+                            "the feel flag never reached the single-role path")
 
 
 class TheDeviceMenu(unittest.TestCase):
