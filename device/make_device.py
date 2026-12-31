@@ -55,6 +55,8 @@ def _line(source, destination, outlet=0, inlet=0):
 # when nothing ever started, so a dead engine says so in the device instead of
 # leaving the status line on "waiting for Live" for ever.
 INSTALL_FOLDER = "~/Music/Ableton/User Library"
+# the unzipped or linked package, where device and script are dragged from as they are
+SCRIPT_FOLDERS = (INSTALL_FOLDER, f"{INSTALL_FOLDER}/humppa/device")
 LATE = "set engine did not start: open Edit in Max for the reason"
 STOPPED = "set engine stopped: open Edit in Max for the reason"
 
@@ -63,8 +65,9 @@ def engine_watch(boxes: list, lines: list, origin: list) -> None:
     """Add the search path, the clock and the engine's own report to a panel."""
     x, y = origin
     boxes.extend([
-        _box("obj-declare", "newobj", [x, y, 240.0, 18.0],
-             text=f'declare path "{INSTALL_FOLDER}"'),
+        *(_box(f"obj-declare-{index}", "newobj", [x, y - 24.0 * index, 240.0, 18.0],
+               text=f'declare path "{folder}"')
+          for index, folder in enumerate(SCRIPT_FOLDERS)),
         _box("obj-engine", "newobj", [x + 250.0, y, 150.0, 18.0],
              text="route loadend terminated", numoutlets=3, outlettype=["", "", ""]),
         _box("obj-engine-ok", "newobj", [x + 250.0, y + 24.0, 80.0, 18.0],

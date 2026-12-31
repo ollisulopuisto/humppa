@@ -1216,7 +1216,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-declare",
+					"id": "obj-declare-0",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 0,
@@ -1228,6 +1228,22 @@
 						18.0
 					],
 					"text": "declare path \"~/Music/Ableton/User Library\""
+				}
+			},
+			{
+				"box": {
+					"id": "obj-declare-1",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						10.0,
+						296.0,
+						240.0,
+						18.0
+					],
+					"text": "declare path \"~/Music/Ableton/User Library/humppa/device\""
 				}
 			},
 			{
