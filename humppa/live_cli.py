@@ -151,8 +151,10 @@ def main(argv: list[str] | None = None) -> int:
         if reading.note():
             plan.log(reading.note())
 
-        target = (args.to_track - 1) if args.to_track is not None else min(
-            source.index + 1, len(song["tracks"]) - 1)
+        # the README's default is the track after the source, and it is not
+        # clamped to the tracks the set already has: a set with one track gets a
+        # new one, instead of the write landing on the line it arranged around
+        target = (args.to_track - 1) if args.to_track is not None else source.index + 1
         slot = args.slot - 1
         if args.slot < 1:
             message = f"invalid slot {args.slot}: clip slots start at 1"
