@@ -169,7 +169,7 @@ class LiveRoundTrip(unittest.TestCase):
         self.live._handle = with_muted
         client = Live("127.0.0.1", SEND, REPLY)
         try:
-            notes = client.clip_notes(0, 1)
+            notes = client.describe()["tracks"][0].clips[1]["notes"]
             self.assertEqual([n.pitch for n in notes], [64])
         finally:
             client.close()

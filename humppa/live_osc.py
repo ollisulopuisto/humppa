@@ -15,6 +15,14 @@ class TrackInfo:
     clips: list[dict]
 
 
+def _notes(values: list) -> list[Note]:
+    """AbletonOSC's flat list, five values a note, without the muted ones."""
+    return [Note(pitch=int(pitch), start=float(start), dur=float(duration),
+                 velocity=int(velocity))
+            for pitch, start, duration, velocity, mute
+            in zip(*(values[i::5] for i in range(5)), strict=False) if not mute]
+
+
 class Live:
     def __init__(self, host: str = "127.0.0.1", send_port: int = 11000,
                  reply_port: int = 11001, timeout: float = 2.0):
@@ -24,45 +32,16 @@ class Live:
         self.client.close()
 
     # ---- reading ----
-    def tempo(self) -> float:
-        return float(self.client.query("/live/song/get/tempo")[0])
-
-    def signature(self) -> tuple[int, int]:
-        numerator = int(self.client.query("/live/song/get/signature_numerator")[0])
-        denominator = int(self.client.query("/live/song/get/signature_denominator")[0])
-        return numerator, denominator
-
     def num_tracks(self) -> int:
         return int(self.client.query("/live/song/get/num_tracks")[0])
 
-    def track_name(self, index: int) -> str:
-        args = self.client.query("/live/track/get/name", index)
-        return args[1] if len(args) > 1 else f"track {index}"
+    def clip_names(self, tracks: list[int]) -> list[list[str | None]]:
+        """Each track's clip names, by slot.
 
-    def clip_names(self, index: int) -> list[str | None]:
-        """Each slot's clip name: None is an empty slot, "" a clip nobody named."""
-        args = self.client.query("/live/track/get/clips/name", index)
-        return list(args[1:])
-
-    def clip_notes(self, track: int, clip: int) -> list[Note]:
-        args = self.client.query("/live/clip/get/notes", track, clip)
-        values = args[2:] if len(args) > 2 else []
-        notes = []
-        for i in range(0, len(values) - 4, 5):
-            pitch, start, duration, velocity, mute = values[i:i + 5]
-            if mute:
-                continue
-            notes.append(Note(pitch=int(pitch), start=float(start), dur=float(duration),
-                              velocity=int(velocity)))
-        return notes
-
-    def is_midi_clip(self, track: int, clip: int) -> bool:
-        """Live has no notes to give for an audio clip, and never answers for one."""
-        return bool(self.client.query("/live/clip/get/is_midi_clip", track, clip)[2])
-
-    def clip_length(self, track: int, clip: int) -> float:
-        args = self.client.query("/live/clip/get/length", track, clip)
-        return float(args[2]) if len(args) > 2 else 0.0
+        None is an empty slot, "" a clip nobody named.
+        """
+        return [args[1:] for args in self.client.ask(
+            [("/live/track/get/clips/name", track) for track in tracks])]
 
     def scale(self) -> scale_mod.ScaleReading:
         """The set's own scale: its root note and the scale name Live reports.
@@ -72,8 +51,9 @@ class Live:
         does not know is said out loud rather than arranged in another key.
         """
         try:
-            root = int(self.client.query("/live/song/get/root_note")[0])
-            name = str(self.client.query("/live/song/get/scale_name")[0])
+            root, name = (args[0] for args in self.client.ask(
+                [("/live/song/get/root_note",), ("/live/song/get/scale_name",)]))
+            root, name = int(root), str(name)
         except (osc.OscError, IndexError, ValueError):
             return scale_mod.ScaleReading()
         if not 0 <= root < 12:
@@ -81,19 +61,30 @@ class Live:
         return scale_mod.ScaleReading(scale=scale_mod.by_name(root, name), name=name)
 
     def describe(self) -> dict:
-        tracks = []
-        for index in range(self.num_tracks()):
-            names = self.clip_names(index)
-            clips = []
-            for slot, name in enumerate(names):
-                if name is None or not self.is_midi_clip(index, slot):
-                    continue
-                notes = self.clip_notes(index, slot)
-                clips.append({"slot": slot, "name": name, "notes": notes,
-                              "length": self.clip_length(index, slot)})
-            tracks.append(TrackInfo(index, self.track_name(index), clips))
-        numerator, denominator = self.signature()
-        return {"tempo": self.tempo(), "signature": (numerator, denominator),
+        """The whole set, in as many round trips as the answers depend on each other."""
+        tempo, numerator, denominator, count = (args[0] for args in self.client.ask([
+            ("/live/song/get/tempo",), ("/live/song/get/signature_numerator",),
+            ("/live/song/get/signature_denominator",), ("/live/song/get/num_tracks",)]))
+        count = int(count)
+        read = self.client.ask([(f"/live/track/get/{what}", index)
+                                for what in ("name", "clips/name") for index in range(count)])
+        named, slots = read[:count], [args[1:] for args in read[count:]]
+        clips = [(track, slot) for track, names in enumerate(slots)
+                 for slot, name in enumerate(names) if name is not None]
+        # Live has no notes to give for an audio clip, and never answers for one
+        kinds = self.client.ask([("/live/clip/get/is_midi_clip", *clip) for clip in clips])
+        clips = [clip for clip, kind in zip(clips, kinds, strict=True) if kind[2]]
+        read = self.client.ask([(f"/live/clip/get/{what}", *clip)
+                                for what in ("length", "notes") for clip in clips])
+        lengths, notes = read[:len(clips)], read[len(clips):]
+
+        tracks = [TrackInfo(index, args[1] if len(args) > 1 else f"track {index}", [])
+                  for index, args in enumerate(named)]
+        for (track, slot), length, played in zip(clips, lengths, notes, strict=True):
+            tracks[track].clips.append({
+                "slot": slot, "name": slots[track][slot], "notes": _notes(played[2:]),
+                "length": float(length[2]) if len(length) > 2 else 0.0})
+        return {"tempo": float(tempo), "signature": (int(numerator), int(denominator)),
                 "tracks": tracks}
 
     # ---- writing ----
