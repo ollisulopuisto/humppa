@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 from . import decisions as decisionsmod
 from . import form as formmod
+from . import meter as metermod
 from .decisions import Decision
 from .harmony import Chord
 
@@ -97,6 +98,11 @@ class Plan:
                 and t - bar * self.bar_len >= self.bar_len / 2 - 1e-9):
             return self.halves[bar]
         return self.chords[bar]
+
+    def pulses(self) -> list[float]:
+        """Where the bar is felt: the metre's pulses, or four-four's beats."""
+        numerator, denominator = self.signature or (None, None)
+        return metermod.pulses(self.bar_len, numerator, denominator)
 
     def in_band(self, instrument: str, pitch: int) -> bool:
         lo, hi = self.bands[instrument]

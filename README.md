@@ -327,8 +327,15 @@ the grid and then played. `--humanise` (0-1) drifts each note a few milliseconds
 and curves velocity, `--swing` (0-1) leans the offbeat eighths late. The
 parameter set follows harmonia-m4l; see `THIRD_PARTY_NOTICES.md`.
 
-Meters other than 4/4 get their kick and backbeat from `humppa/meter.py`
-(3/4 snare on 2, 6/8 on 4), adapted from melody-to-arrangement.
+Meters other than 4/4 are played on their own pulses rather than on the
+four-four the patterns were written in (`humppa/meter.py`): 3/4 on its three
+beats, 6/8 on its two groups of three eighths (0 and 1.5 quarter notes), 7/8 as
+2+2+3, 5/4 on five. The kick marks the first and the last pulse, the snare
+answers on the pulse after the first, the hats run through the bar's eighths,
+and the bass takes the root on the first pulse and the fifth on the second. The
+style still decides the sound; the metre decides where the bar is. The signature
+comes from the MIDI file and from the Live set, and the arrangement is written
+back in the metre it was made in.
 
 When the Live set has a scale set, the arranger uses that key instead of
 detecting one from the notes.

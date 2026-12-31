@@ -400,7 +400,8 @@ def main(argv: list[str] | None = None) -> int:
     keys_problems = physics.check(part_objects["keys"].notes, INSTRUMENTS["piano"], plan.bpm)
     findings = collisions.check(plan, bundle)
 
-    out = smf.MidiFile(ppq=midi.ppq, tempo=plan.bpm)
+    # the arrangement is in the metre it was written in, and so is the file
+    out = smf.MidiFile(ppq=midi.ppq, tempo=plan.bpm, signature=midi.signature)
     out.tracks.append(smf.Track(name="Line", channel=3,
                                 notes=[smf.RawNote(n.pitch, n.start, n.dur,
                                                    n.velocity, 3) for n in line]))

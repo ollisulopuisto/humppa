@@ -15,7 +15,6 @@ from .drummap import DrumMap
 from .fretboard import BASS, GUITAR, HandState, Note
 from .harmony import Chord
 from .instruments import Instrument
-from .meter import backbeat, primary_beats
 from .plan import Plan
 from .space import Space
 from .styles import Style
@@ -32,6 +31,32 @@ class Part:
     channel: int = 0
     program: int | None = None
     drum: bool = False
+
+
+def _metre_beats(plan: Plan, beats: tuple[float, ...]) -> tuple[float, ...]:
+    """The places a part attacks in a bar of this metre.
+
+    Four-four is the metre every pattern here was written in, so it is used as
+    written. Any other metre is played on its own pulses, because a pattern is a
+    set of places inside a bar and a bar of three beats has no beat 3.5.
+    """
+    if abs(plan.bar_len - 4.0) < 1e-9:
+        return beats
+    return tuple(beat for beat in plan.pulses() if beat < plan.bar_len - 1e-9)
+
+
+def _metre_bass(plan: Plan) -> tuple[tuple[float, float, str], ...]:
+    """A bassline for a bar that is not four beats: root, then fifth."""
+    pulses = [beat for beat in plan.pulses() if beat < plan.bar_len - 1e-9]
+    if not pulses:
+        return ()
+    events = [(pulses[0], max(0.5, (pulses[1] if len(pulses) > 1 else plan.bar_len) - 0.25),
+               "root")]
+    if len(pulses) > 1:
+        events.append((pulses[1], max(0.5, plan.bar_len - pulses[1] - 0.25), "fifth"))
+    if len(pulses) > 2:
+        events.append((pulses[-1], 0.5, "approach"))
+    return tuple(events)
 
 
 def root_pitch(pc: int, lo: int, hi: int, near: int | None = None) -> int:
@@ -124,7 +149,8 @@ def bass_part(plan: Plan, chooser, rng: random.Random, space: Space,
     part = Part("Bass", "bass", channel=0, program=33)
     log: list[str] = []
     band = plan.bands["bass"]
-    pattern = BASS_PATTERNS.get(style.slug, BASS_PATTERNS["driving"])
+    pattern = (BASS_PATTERNS.get(style.slug, BASS_PATTERNS["driving"])
+               if abs(plan.bar_len - 4.0) < 1e-9 else _metre_bass(plan))
 
     def octaves(pc: int) -> list[int]:
         return [p for p in range(band[0], band[1] + 1) if p % 12 == pc]
@@ -311,7 +337,7 @@ def guitar_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
         low = lo_band if not loud else min(lo_band + 12, top)
         high = min(lo_band + 7, top) if not loud else top
         root = root_pitch(chord.root, low, high)
-        beats = style.pattern
+        beats = _metre_beats(plan, style.pattern)
         pushed: set[float] = set()
         if loud and style.texture == "block" and style.slug == "heavy":
             # the push: a loud section doubles the attacks, a sixteenth before
@@ -407,8 +433,8 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
             # the pa of an oom-pah: under a driving band the keys answer between
             # the beats instead of holding a chord through them
             pattern, note_dur = style.loud_pattern, style.loud_dur or style.dur
-        beats = (pattern if section.energy >= 0.7
-                 else pattern[:max(1, len(pattern) // 2)])
+        beats = _metre_beats(plan, (pattern if section.energy >= 0.7
+                                    else pattern[:max(1, len(pattern) // 2)]))
         for index, beat in enumerate(beats):
             t = bar_start + beat
             # a held pad is what the quiet bars get. A loud pattern is played
@@ -686,11 +712,15 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
             pitch = ohat if open_here else hat
             part.notes.append(Note(pitch=pitch, start=bar_start + beat, dur=0.2,
                                    velocity=(70 if not hot else 86) - (6 if pitch == hat else 0)))
-        beats_per_bar = round(plan.bar_len)
-        kicks = pattern["kick"] if beats_per_bar == 4 else tuple(
-            float(b) for b in primary_beats(beats_per_bar))
-        snares = pattern["snare"] if beats_per_bar == 4 else tuple(
-            float(b) for b in backbeat(beats_per_bar))
+        if abs(plan.bar_len - 4.0) < 1e-9:
+            kicks, snares = pattern["kick"], pattern["snare"]
+        else:
+            # a metre is its pulses: the kick marks the first and the last of
+            # them, the snare answers on the one after the first
+            pulses = [beat for beat in plan.pulses() if beat < plan.bar_len - 1e-9]
+            kicks = tuple(dict.fromkeys([pulses[0], pulses[-1]])) if pulses else ()
+            snares = (pulses[1],) if len(pulses) > 2 else (
+                (pulses[-1],) if len(pulses) > 1 else ())
         kick_beats = list(kicks) + ([3.5] if hot and style.slug == "rock" else [])
         answers: set[float] = set()
         if bass is not None:
@@ -699,7 +729,12 @@ def drums_part(plan: Plan, style: Style, drum_map: DrumMap = GM_DRUMS,
         for beat in kick_beats:
             part.notes.append(Note(pitch=kick, start=bar_start + beat, dur=0.25,
                                    velocity=92 if beat in answers else 104))
-        fill_beats = tuple(3.0 + i * 0.25 for i in range(4)) if last_bar else ()
+        if abs(plan.bar_len - 4.0) < 1e-9:
+            fill_beats = tuple(3.0 + i * 0.25 for i in range(4)) if last_bar else ()
+        else:
+            last_pulse = plan.pulses()[-1]
+            fill_beats = tuple(beat for beat in (last_pulse + i * 0.25 for i in range(4))
+                               if beat < plan.bar_len - 1e-9) if last_bar else ()
         for beat in snares:
             if any(abs(beat - fill) < 1e-6 for fill in fill_beats):
                 continue      # the fill takes the backbeat, it does not double it
