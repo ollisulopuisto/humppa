@@ -29,7 +29,6 @@ class TakesToFiles(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(sorted(os.listdir(self.out)),
                          [f"{n} {take.name}.mid" for n, take in enumerate(band.TAKES, 1)])
-        heard = set()
         for name in os.listdir(self.out):
             midi = smf.read(os.path.join(self.out, name))
             self.assertEqual(midi.tempo, cli.demo_line().tempo)
