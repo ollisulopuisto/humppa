@@ -1,11 +1,11 @@
 """One line in, one band out. Song mode: many lines, one band, sections chained.
 
 A song is a sequence of sections — verse, chorus, bridge — each with its own
-line, chords, take and energy. Each section is arranged independently with its
-own take casting the band's styles, so the verse can be laid back while the
-chorus is full tilt. The parts flow continuously across sections: the bass
-approaches the next section's first chord, the drums fill into it, and the
-parts stay in their registers.
+line, chords, take, energy, key (modulation), and instrumentation. Each section
+is arranged independently with its own take casting the band's styles, so the
+verse can be laid back while the chorus is full tilt. The parts flow
+continuously across sections: the bass approaches the next section's first
+chord, the drums fill into it, and the parts stay in their registers.
 
 Rules only: no model, no network, no dependencies outside the standard library.
 """
@@ -31,6 +31,10 @@ class Section:
     2 is laid back, 3 is full tilt, and the opt-in takes follow. `energy`
     overrides the section's loudness; when None it alternates quiet/loud so
     the song breathes. `fill` puts a fill on the section's last bar.
+    `key_change`, when given, modulates this section to (tonic_pc, mode) — a
+    key change relative to the song's home key. `instruments`, when given,
+    overrides the default instrument for any role (bass, rhythm, harmony,
+    drums, strings, brass, percussion).
     """
 
     line: list[FBNote]
@@ -39,6 +43,8 @@ class Section:
     energy: float | None = None
     name: str = ""
     fill: bool = False
+    key_change: tuple[int, str] | None = None
+    instruments: dict[str, str] | None = None
 
 
 @dataclass
@@ -83,9 +89,10 @@ def arrange_song(song: Song) -> band.Band:
     """Arrange a whole song: one band, many sections, transitions between them.
 
     Each section is arranged independently with its own take, so the verse can
-    be laid back while the chorus is full tilt. The parts flow continuously
-    across sections: the bass approaches the next section's first chord, the
-    drums fill into it, and the parts stay in their registers.
+    be laid back while the chorus is full tilt. Each section may modulate to a
+    new key and override any instrument. The parts flow continuously across
+    sections: the bass approaches the next section's first chord, the drums
+    fill into it, and the parts stay in their registers.
 
     Returns a single Band whose parts hold every section's notes, offset into
     song time. Cross-section collisions are checked once everything is stitched.
@@ -103,15 +110,19 @@ def arrange_song(song: Song) -> band.Band:
         )
         offset += section.bars * song.bar_len
 
-    # Detect the key from the first section, then harmonise every section in it.
-    tonic: int | None = None
-    mode: str | None = None
+    # Detect the home key from the first section, then harmonise every section
+    # in its own key (modulated or not).
+    home_tonic: int | None = None
+    home_mode: str | None = None
     all_chords: list[Chord] = []
     for section in song.sections:
         raw = _raw(section.line)
-        if tonic is None or mode is None:
-            tonic, mode, _ = harmony.detect_key(raw)
-        candidates = harmony.harmonise(raw, tonic, mode, section.bars, song.bar_len)
+        if home_tonic is None or home_mode is None:
+            home_tonic, home_mode, _ = harmony.detect_key(raw)
+        section_tonic, section_mode = (
+            section.key_change if section.key_change else (home_tonic, home_mode))
+        candidates = harmony.harmonise(raw, section_tonic, section_mode,
+                                       section.bars, song.bar_len)
         section_chords = [candidates[bar][0][0] for bar in range(section.bars)]
         all_chords.extend(section_chords)
 
@@ -142,8 +153,8 @@ def arrange_song(song: Song) -> band.Band:
         bpm=song.bpm,
         bar_len=song.bar_len,
         bars=total_bars,
-        tonic=tonic,
-        mode=mode,
+        tonic=home_tonic or 9,
+        mode=home_mode or "minor",
         sections=plan_sections,
         chords=list(all_chords),
     )
@@ -153,9 +164,10 @@ def arrange_song(song: Song) -> band.Band:
     # and the combined plan needs it for the final collision check
     plan.bands["keys"] = (64, 88)
 
-    # Arrange each section independently with its own take, then stitch the
-    # parts together into one band. A section's notes are relative to its own
-    # bar 0, so they are offset into song time when collected.
+    # Arrange each section independently with its own take and instruments,
+    # then stitch the parts together into one band. A section's notes are
+    # relative to its own bar 0, so they are offset into song time when
+    # collected.
     combined_parts: dict[str, list[FBNote]] = {}
     section_bands: list[band.Band] = []
     offset = 0.0
@@ -163,9 +175,6 @@ def arrange_song(song: Song) -> band.Band:
         start_bar = int(offset / song.bar_len)
         end_bar = start_bar + section.bars
         sliced_plan = _slice_plan(plan, start_bar, end_bar)
-        # the piano sits above the sung line, so its band is higher than the
-        # default guitar band: arrange_band sets this, but our sliced plan
-        # needs it before the keys part is written
         sliced_plan.bands["keys"] = (64, 88)
 
         section_line = [replace(note, start=note.start) for note in section.line]
@@ -175,11 +184,14 @@ def arrange_song(song: Song) -> band.Band:
             song.bpm,
             song.bar_len,
             section.bars,
-            tonic=tonic,
-            mode=mode,
+            tonic=section_tonic if (section_tonic := (
+                section.key_change[0] if section.key_change else home_tonic)) else None,
+            mode=section_mode if (section_mode := (
+                section.key_change[1] if section.key_change else home_mode)) else None,
             plan=sliced_plan,
             loops=False,
             take=section.take,
+            instrument_overrides=section.instruments,
         )
         section_bands.append(section_band)
 
@@ -190,8 +202,7 @@ def arrange_song(song: Song) -> band.Band:
 
         offset += section.bars * song.bar_len
 
-    # Build one Band holding every section's notes. The lead/counter part is
-    # written per section by arrange_band, so it is already in combined_parts.
+    # Build one Band holding every section's notes.
     combined = band.Band(plan=plan, line=combined_line, take=band.TAKES[0])
 
     for role, notes in combined_parts.items():

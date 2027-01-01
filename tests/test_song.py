@@ -74,6 +74,58 @@ class ArrangeSongTest(unittest.TestCase):
                                  f"verse={band.TAKES[verse_take].name} "
                                  f"chorus={band.TAKES[chorus_take].name}")
 
+    def test_modulation_between_sections_arranges_cleanly(self):
+        """A song that changes key from A minor to C major to F major."""
+        my_song = song.Song(sections=[
+            song.Section(line=section_line(self.line, 0, 4),
+                         bars=4, name="verse", energy=0.45, fill=True),
+            song.Section(line=section_line(self.line, 4, 8),
+                         bars=4, name="chorus", energy=0.85, fill=True,
+                         key_change=(0, "major")),       # modulate to C major
+            song.Section(line=section_line(self.line, 8, 12),
+                         bars=4, name="bridge", energy=0.60, fill=True,
+                         key_change=(5, "major")),       # modulate to F major
+            song.Section(line=section_line(self.line, 12, 16),
+                         bars=4, name="chorus", energy=0.85, fill=False),
+        ])
+        arranged = song.arrange_song(my_song)
+        self.assertEqual(arranged.findings, [], arranged.take.name)
+        # chords change key across sections: bar 1 is F in A minor but G in C major
+        chords = [c.name() for c in arranged.plan.chords]
+        self.assertNotEqual(chords[1], chords[5], "chorus modulates to a new key")
+        # bridge is in F major: bar 9 should be a chord from F major's pool
+        bridge_chord = chords[9]
+        self.assertIn(bridge_chord, ("F", "Gm", "Am", "Bb", "C", "Dm", "Edim"),
+                      f"bridge chord {bridge_chord} not in F major")
+
+    def test_section_specific_instruments(self):
+        """A section can override the default instrument for any role."""
+        my_song = song.Song(sections=[
+            song.Section(line=section_line(self.line, 0, 4),
+                         bars=4, name="verse", energy=0.45, fill=True),
+            song.Section(line=section_line(self.line, 4, 8),
+                         bars=4, name="chorus", energy=0.85, fill=False,
+                         instruments={"harmony": "organ",
+                                      "rhythm": "acoustic-guitar"}),
+        ])
+        arranged = song.arrange_song(my_song)
+        self.assertEqual(arranged.findings, [], arranged.take.name)
+        # the song arranges without clashes even with instrument overrides
+        self.assertTrue(arranged.notes("rhythm"), "rhythm has notes")
+        self.assertTrue(arranged.notes("harmony"), "harmony has notes")
+
+    def test_arrange_band_uses_instrument_overrides(self):
+        """arrange_band respects instrument_overrides for each role."""
+        overrides = {"harmony": "organ", "rhythm": "acoustic-guitar"}
+        arranged = band.arrange_band(
+            self.line, 96.0, 4.0, 4, take=0, loops=False,
+            instrument_overrides=overrides)
+        self.assertEqual(arranged.findings, [], arranged.take.name)
+        harmony = arranged.parts["harmony"]
+        self.assertEqual(harmony.instrument.slug, "organ")
+        rhythm = arranged.parts["rhythm"]
+        self.assertEqual(rhythm.instrument.slug, "acoustic-guitar")
+
 
 if __name__ == "__main__":
     unittest.main()

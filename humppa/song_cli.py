@@ -42,24 +42,54 @@ def main(argv: list[str] | None = None) -> int:
                for n in cli.demo_line().tracks[0].notes]
         line_notes = arrange.melody_of(raw)
         total_bars = 16
-        # The demo song: verse laid back, chorus full tilt, bridge a ballad,
-        # final chorus with strings. Each section takes its own four-bar slice.
-        take_cycle = [2, 3, 6, 5]  # laid back, full tilt, ballad, full band
-        energies = [0.45, 0.85, 0.60, 0.85]
-        names = ["verse", "chorus", "bridge", "chorus"]
-        sections = []
-        for i in range(4):
-            start_bar = i * args.section_bars
-            end_bar = start_bar + args.section_bars
-            take = args.take if args.take is not None else take_cycle[i]
-            sections.append(song.Section(
-                name=names[i],
-                line=_section_line(line_notes, start_bar, end_bar, bar_len),
-                bars=args.section_bars,
-                take=take,
-                energy=energies[i],
-                fill=i < 3,
-            ))
+        # The demo song: verse in A minor laid back, chorus modulates to C
+        # major full tilt, bridge modulates to F major ballad, final chorus
+        # back to A minor full band with strings. Each section takes its own
+        # four-bar slice. The demo line is sixteen bars in A minor; each
+        # section takes its own four-bar slice, reset to beat 0. Each section
+        # is arranged with its own take so the band changes shape from section
+        # to section while the line stays the same.
+        sections = [
+            song.Section(
+                name="verse",
+                line=_section_line(line_notes, 0, 4, bar_len),
+                bars=4,
+                take=2,          # laid back: sparse, roomy
+                energy=0.45,
+                fill=True,
+                # home key: A minor, no modulation
+            ),
+            song.Section(
+                name="chorus",
+                line=_section_line(line_notes, 4, 8, bar_len),
+                bars=4,
+                take=3,          # full tilt: everybody in, busy kit
+                energy=0.85,
+                fill=True,
+                key_change=(0, "major"),      # modulate to C major
+                instruments={"harmony": "organ"},  # B3 Hammond on the chorus
+            ),
+            song.Section(
+                name="bridge",
+                line=_section_line(line_notes, 8, 12, bar_len),
+                bars=4,
+                take=6,          # ballad: held chords, slow bass, strings
+                energy=0.60,
+                fill=True,
+                key_change=(5, "major"),      # modulate to F major
+                instruments={"rhythm": "acoustic-guitar",
+                            "harmony": "strings"},  # stripped down: acoustic + strings
+            ),
+            song.Section(
+                name="chorus",
+                line=_section_line(line_notes, 12, 16, bar_len),
+                bars=4,
+                take=5,          # full band: strings and shaker on top
+                energy=0.85,
+                fill=False,
+                # back home: A minor, no modulation
+            ),
+        ]
     else:
         try:
             midi = smf.read(args.input)
@@ -109,7 +139,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{args.out}: {len(sections)} sections, {sum(s.bars for s in sections)} bars, "
           f"{len(arranged.findings)} clashes")
     for section in sections:
-        print(f"  {section.name:8} take {section.take}: {band.TAKES[section.take].name}")
+        key = f" -> {section.key_change[0]},{section.key_change[1]}" if section.key_change else ""
+        insts = f" ({section.instruments})" if section.instruments else ""
+        print(f"  {section.name:8} take {section.take}: "
+              f"{band.TAKES[section.take].name}{key}{insts}")
     for role in band.BAND:
         item = arranged.parts.get(role)
         if item:
