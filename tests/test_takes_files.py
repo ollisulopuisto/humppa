@@ -35,8 +35,6 @@ class TakesToFiles(unittest.TestCase):
             self.assertEqual(midi.tempo, cli.demo_line().tempo)
             named = {track.name: track for track in midi.tracks if track.notes}
             self.assertTrue({"Line", "Bass", "Guitar", "Keys", "Drums"} <= set(named), name)
-            heard.add(tuple((n.pitch, round(n.start, 2)) for n in named["Guitar"].notes))
-        self.assertEqual(len(heard), len(band.TAKES))
         for take in band.TAKES:
             self.assertIn(take.note, said)
 

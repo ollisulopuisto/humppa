@@ -63,6 +63,9 @@ TAKES = (
     Take("full band", {"bass": "driving", "rhythm": "stabs", "harmony": "comp",
                        "drums": "busy", "strings": "swell", "percussion": "shaker"},
           "driving bass, stabs, busy kit, strings and shaker on top"),
+    Take("ballad", {"bass": "sparse", "rhythm": "sparse", "harmony": "sparse",
+                    "drums": "halftime", "strings": "offbeat"},
+          "space: held chords, slow bass, strings on the off-beats, drums that barely move"),
 )
 
 
