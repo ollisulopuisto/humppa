@@ -66,6 +66,9 @@ TAKES = (
     Take("ballad", {"bass": "sparse", "rhythm": "sparse", "harmony": "sparse",
                     "drums": "halftime", "strings": "offbeat"},
           "space: held chords, slow bass, strings on the off-beats, drums that barely move"),
+    Take("radiohead", {"bass": "sparse", "rhythm": "heavy", "harmony": "sparse",
+                       "strings": "offbeat", "drums": "halftime"},
+          "textural: sparse bass, heavy guitar, held chord, strings off-beats, halftime kit"),
 )
 
 

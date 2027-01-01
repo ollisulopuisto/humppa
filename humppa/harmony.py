@@ -22,6 +22,13 @@ QUALITIES = {
     "aug": (0, 4, 8), "6": (0, 4, 7, 9), "m6": (0, 3, 7, 9),
     "sus4": (0, 5, 7), "sus2": (0, 2, 7), "add9": (0, 4, 7, 14),
     "9": (0, 4, 7, 10, 14), "m9": (0, 3, 7, 10, 14),
+    # Radiohead flavor: minor with a major 7th ("Pyramid Song"), a suspended
+    # dominant that never resolves ("Exit Music"), a Lydian maj7#11
+    # ("How to Disappear Completely"), and an added 11th for floating texture.
+    "mmaj7": (0, 3, 7, 11),
+    "7sus4": (0, 5, 7, 10),
+    "maj7#11": (0, 4, 7, 11, 18),
+    "add11": (0, 4, 7, 17),
 }
 
 MAJOR_PROFILE = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
@@ -103,6 +110,22 @@ def detect_key(line: list[RawNote]) -> tuple[int, str, float]:
 DIATONIC_MAJOR = ((0, ""), (2, "m"), (4, "m"), (5, ""), (7, ""), (9, "m"), (11, "dim"))
 ROCK_EXTRA = ((-2, ""), (-4, ""), (10, ""))     # bVII, bVI, bIII
 
+# Radiohead flavor: chromatic mediants and non-functional chords that
+# float rather than resolve. Am → F → C → G (Creep), Em → C → G → D,
+# bII Neapolitan, maj7 on the bVI and bVII, suspended dominants.
+RADIOHEAD_EXTRA = (
+    (1, "mmaj7"),        # bII minor-major 7 (Neapolitan with tension)
+    (3, "maj7"),         # bIII major 7
+    (5, "maj7"),         # IV major 7 (lift)
+    (8, "maj7"),         # bVI major 7 (floating)
+    (10, "maj7"),        # bVII major 7 (the Beatles/Radiohead lift)
+    (0, "7sus4"),        # suspended tonic
+    (0, "add11"),        # added 11th texture
+    (2, "mmaj7"),        # ii minor-major 7
+    (5, "7sus4"),        # IV suspended dominant
+    (7, "mmaj7"),        # V minor-major 7 (the "Pyramid Song" colour)
+)
+
 
 def chord_pool(tonic: int, mode: str) -> list[Chord]:
     pool = [Chord((tonic + off) % 12, q) for off, q in DIATONIC_MAJOR]
@@ -113,6 +136,24 @@ def chord_pool(tonic: int, mode: str) -> list[Chord]:
         pool.append(Chord(tonic, "m7"))
         pool.append(Chord((tonic + 10) % 12, ""))
     for off, q in ROCK_EXTRA:
+        pool.append(Chord((tonic + off) % 12, q))
+    seen, out = set(), []
+    for c in pool:
+        if c.name() not in seen:
+            seen.add(c.name())
+            out.append(c)
+    return out
+
+
+def radiohead_pool(tonic: int, mode: str) -> list[Chord]:
+    """The minor pool plus Radiohead's non-functional colour chords.
+
+    Chromatic mediants (bIIImaj7, bVImaj7, bVIImaj7), the Neapolitan bII,
+    suspended dominants, and added extensions: chords that float rather than
+    resolve, which is what makes a Radiohead progression drift instead of land.
+    """
+    pool = chord_pool(tonic, mode)
+    for off, q in RADIOHEAD_EXTRA:
         pool.append(Chord((tonic + off) % 12, q))
     seen, out = set(), []
     for c in pool:
@@ -360,10 +401,16 @@ def second_chord(current: Chord, nxt: Chord, scale=None) -> tuple[Chord, str] | 
 
 
 def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
-              bar_len: float, seed_hint: list[Chord] | None = None, scale=None
+              bar_len: float, seed_hint: list[Chord] | None = None, scale=None,
+              pool: list[Chord] | None = None
               ) -> list[list[tuple[Chord, float]]]:
     """Top three chords per bar, best first."""
-    pool = scale_pool(scale)[0] if scale is not None else chord_pool(tonic, mode)
+    if pool is not None:
+        chords = pool
+    elif scale is not None:
+        chords = scale_pool(scale)[0]
+    else:
+        chords = chord_pool(tonic, mode)
     # Group the line by bar once: every candidate chord for a bar was re-cutting
     # the same notes out of the whole line, once per candidate.
     by_bar: list[list[RawNote]] = [[] for _ in range(bars)]
@@ -378,12 +425,12 @@ def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
         inside = by_bar[bar]
         if not inside:
             fallback = previous if previous is not None else (
-                pool[0] if scale is not None else Chord(tonic, "m" if mode == "minor" else ""))
+                chords[0] if scale is not None else Chord(tonic, "m" if mode == "minor" else ""))
             scored = [(fallback, 0.0)] + [
-                (c, -1.0) for c in pool if c.name() != fallback.name()]
+                (c, -1.0) for c in chords if c.name() != fallback.name()]
         else:
             scored = [(c, score_chord(c, line, start, bar_len, previous, inside))
-                      for c in pool]
+                      for c in chords]
             # a tie goes to the chord with fewer tones, so a bar that does not use
             # the seventh is not handed a seventh chord; the name is only there to
             # make the order total

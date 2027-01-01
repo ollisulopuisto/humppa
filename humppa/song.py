@@ -34,7 +34,9 @@ class Section:
     `key_change`, when given, modulates this section to (tonic_pc, mode) — a
     key change relative to the song's home key. `instruments`, when given,
     overrides the default instrument for any role (bass, rhythm, harmony,
-    drums, strings, brass, percussion).
+    drums, strings, brass, percussion). `radiohead` harmonises this section
+    with Radiohead's non-functional colour chords: chromatic mediants,
+    suspended dominants, added extensions — chords that float rather than land.
     """
 
     line: list[FBNote]
@@ -45,6 +47,7 @@ class Section:
     fill: bool = False
     key_change: tuple[int, str] | None = None
     instruments: dict[str, str] | None = None
+    radiohead: bool = False
 
 
 @dataclass
@@ -121,8 +124,10 @@ def arrange_song(song: Song) -> band.Band:
             home_tonic, home_mode, _ = harmony.detect_key(raw)
         section_tonic, section_mode = (
             section.key_change if section.key_change else (home_tonic, home_mode))
+        pool = harmony.radiohead_pool(section_tonic, section_mode) \
+            if section.radiohead else None
         candidates = harmony.harmonise(raw, section_tonic, section_mode,
-                                       section.bars, song.bar_len)
+                                       section.bars, song.bar_len, pool=pool)
         section_chords = [candidates[bar][0][0] for bar in range(section.bars)]
         all_chords.extend(section_chords)
 

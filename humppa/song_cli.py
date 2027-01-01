@@ -73,12 +73,11 @@ def main(argv: list[str] | None = None) -> int:
                 name="bridge",
                 line=_section_line(line_notes, 8, 12, bar_len),
                 bars=4,
-                take=6,          # ballad: held chords, slow bass, strings
+                take=7,          # radiohead: textural, floating
                 energy=0.60,
                 fill=True,
                 key_change=(5, "major"),      # modulate to F major
-                instruments={"rhythm": "acoustic-guitar",
-                            "harmony": "strings"},  # stripped down: acoustic + strings
+                radiohead=True,               # chromatic mediants, suspended dominants
             ),
             song.Section(
                 name="chorus",
