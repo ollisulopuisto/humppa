@@ -19,6 +19,9 @@ BANDS = {
     "guitar": (45, 72),
     "keys": (55, 84),
     "line": (48, 84),
+    "strings": (48, 91),
+    "brass": (45, 84),
+    "percussion": (0, 127),
 }
 
 

@@ -36,7 +36,7 @@ def _slot(beat: float) -> int:
 
 def check(plan: Plan, parts: dict[str, list[fb.Note]]) -> list[Finding]:
     findings: list[Finding] = []
-    pitched = {k: v for k, v in parts.items() if k != "drums"}
+    pitched = {k: v for k, v in parts.items() if k not in ("drums", "percussion")}
 
     for name, notes in pitched.items():
         for n in notes:

@@ -8,7 +8,7 @@ from . import arrange, band, cli, smf
 from . import fretboard as fb
 
 NAMES = {"bass": "Bass", "rhythm": "Guitar", "harmony": "Keys", "lead": "Counter",
-         "drums": "Drums"}
+         "drums": "Drums", "strings": "String Section", "percussion": "Percussion"}
 
 
 def _file(midi: smf.MidiFile, played: band.Band) -> smf.MidiFile:

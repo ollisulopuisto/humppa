@@ -38,7 +38,7 @@ class Casts(unittest.TestCase):
 
     def test_no_two_takes_are_the_same_band(self):
         played = [tuple(tuple((n.pitch, n.start) for n in self.arrange(take).notes(role))
-                        for role in band.BAND) for take in range(len(band.TAKES))]
+                        for role in self.arrange(take).parts) for take in range(len(band.TAKES))]
         self.assertEqual(len(set(played)), len(band.TAKES))
 
     def test_every_take_is_clean_and_playable_on_the_demo(self):

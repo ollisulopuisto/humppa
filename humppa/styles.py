@@ -95,6 +95,8 @@ STYLES = {
     "strings": [
         Style("pad", "pad", (0.0,), 3.5, "hold", 1.0, "one long bow a bar"),
         Style("swell", "swell", (0.0, 2.0), 1.6, "hold", 0.9, "two bows a bar"),
+        Style("offbeat", "offbeat", (1.0, 3.0), 1.6, "hold", 0.9,
+              "swells on the off-beats, out of the band's way"),
         Style("stabs", "stabs", (0.0, 1.5, 3.0), 0.5, "block", 0.8,
               "short bow strokes"),
         Style("queen", "queen", (0.0,), 3.5, "choir", 1.0,

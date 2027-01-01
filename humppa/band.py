@@ -26,10 +26,13 @@ from .space import Space
 from .styles import style_for
 
 # The band the arranger writes. The sung line is the melody, so there is no lead
-# part here: four new parts around the line, five tracks in all.
+# part here: four parts around the line, five tracks in all. A take may ask for
+# more — strings, brass, percussion — and they are written on top, in order.
 BAND = ("bass", "rhythm", "harmony", "drums")
 DEFAULT_INSTRUMENT = {"bass": "electric-bass", "rhythm": "electric-guitar",
-                      "harmony": "piano", "drums": "drum-kit"}
+                      "harmony": "piano", "drums": "drum-kit",
+                      "strings": "strings", "brass": "brass",
+                      "percussion": "percussion"}
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,12 @@ TAKES = (
                        "drums": "halftime"}, "long notes, half the motion, room for the line"),
     Take("full tilt", {"bass": "walking", "rhythm": "heavy", "harmony": "comp",
                        "drums": "busy"}, "everybody in, the busy kit from the first bar"),
+    Take("with strings", {"bass": "sparse", "rhythm": "heavy", "harmony": "comp",
+                          "drums": "halftime", "strings": "offbeat"},
+          "long bass, heavy guitar, drums pulled back, strings swelling on the off-beats"),
+    Take("full band", {"bass": "driving", "rhythm": "stabs", "harmony": "comp",
+                       "drums": "busy", "strings": "swell", "percussion": "shaker"},
+          "driving bass, stabs, busy kit, strings and shaker on top"),
 )
 
 
@@ -167,6 +176,22 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     drums.notes = feel.offset(drums.notes, drums_style.microtiming)
     band.parts["drums"] = BandPart("drums", drums_inst, drums, drums_style)
 
+    # extra voices the take asked for: strings, brass, percussion, written on
+    # top of the band so they play against what is already there
+    for role in ("strings", "brass", "percussion"):
+        if role not in cast.styles:
+            continue
+        inst = INSTRUMENTS[DEFAULT_INSTRUMENT[role]]
+        style = style_for(inst.slug, cast.styles[role])
+        plan.decide("style", f"the {role}", style.name, style.note)
+        if role == "percussion":
+            part = partsmod.perc_part(plan, space, style, rng)
+        else:
+            part = partsmod.sustain_part(plan, space, inst, role, style, rng)
+        part.notes = finish(role, inst, part.notes)
+        space.add(role, part.notes)
+        band.parts[role] = BandPart(role, inst, part, style)
+
     # the piece ends at the last bar line, whatever the metre is: the patterns
     # are written in four-four, and a three-beat bar has no beat 3.5. A note
     # ringing over the line is a last chord; one starting after it is not in
@@ -177,6 +202,9 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
 
     checked = {"line": line, "bass": bass.notes, "guitar": guitar.notes,
                "keys": keys.notes, "drums": drums.notes}
+    for role in ("strings", "brass", "percussion"):
+        if role in band.parts:
+            checked[role] = band.parts[role].part.notes
     if "lead" in band.parts:
         checked["lead"] = band.parts["lead"].part.notes
     band.findings = collisions.check(plan, checked)

@@ -65,6 +65,15 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
             notes = _take(space, notes, t, dur, hi=instrument.hi,
                           lo=instrument.lo,
                           below=lead if style.texture == "choir" else None)
+            # keep the voices clear of the sung line: nothing within a tone
+            # of it, so the strings swell under or over the tune rather than
+            # rubbing against it. This runs after _take, because _take can move
+            # a note an octave and land it on top of the line.
+            avoid_pitches = [pitch for name, pitch in space.sounding(t, dur)
+                             if name in ("line", "bass", "guitar", "keys")]
+            if avoid_pitches:
+                notes = [p for p in notes
+                         if all(abs(p - q) > 2 for q in avoid_pitches)]
             held = notes
             for pitch in notes:
                 part.notes.append(Note(pitch=pitch, start=t, dur=dur,
