@@ -12,9 +12,9 @@
 const maxAPI = require('max-api');
 const { execFile } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const panel = require('./panel.js');
+const cli = require('./cli.js');
 
 // The menu in make_device.py sends the index of the item, so this is the menu's
 // list, in the menu's order.
@@ -65,25 +65,6 @@ const settings = {
     python: 'python3',
     uv: 'uv',
 };
-
-function unquote(value) {
-    const text = String(value);
-    return text.length >= 2 && text[0] === '"' && text[text.length - 1] === '"'
-        ? text.slice(1, -1) : text;
-}
-
-function expand(value) {
-    const text = unquote(value);
-    return text.startsWith('~') ? os.homedir() + text.slice(1) : text;
-}
-
-function pick(value, list, fallback) {
-    if (typeof value === 'number' || /^\d+$/.test(String(value))) {
-        const index = Number(value);
-        return (index >= 0 && index < list.length) ? list[index] : fallback;
-    }
-    return list.indexOf(String(value)) >= 0 ? String(value) : fallback;
-}
 
 // What to run, for a set of settings. Pure, so it can be checked without Live.
 // A value that starts with "-" is an option to the tool that receives it, not a
@@ -147,7 +128,7 @@ function commandFor(chosen) {
     const error = refusal(tool, chosen);
     if (error) return { error };
     const engine = engineOf(tool);
-    const cwd = expand(chosen[engine]);
+    const cwd = cli.expand(chosen[engine]);
     if (engine === 'humppa') {
         return { program: chosen.python, args: humppaArgs(tool, chosen), cwd, tool };
     }
@@ -156,22 +137,8 @@ function commandFor(chosen) {
     return { program: chosen.uv, args, cwd, tool };
 }
 
-function probe(candidates, args, done) {
-    const list = candidates.slice();
-    if (!list.length) {
-        done(null);
-        return;
-    }
-    execFile(expand(list[0]), args, { timeout: 15000 }, (error) => {
-        if (error) probe(list.slice(1), args, done);
-        else done(list[0]);
-    });
-}
-
 let running = false;
 const pending = [];
-let resolvedPython = null;
-let resolvedUv = null;
 
 const say = panel.log((...args) => maxAPI.outlet(...args));
 
@@ -205,22 +172,9 @@ function redraw() {
 }
 
 function withBinary(kind, done) {
-    const cached = kind === 'python' ? resolvedPython : resolvedUv;
-    if (cached) {
-        done(cached);
-        return;
-    }
     const field = kind === 'python' ? settings.python : settings.uv;
     const usual = kind === 'python' ? PYTHON_CANDIDATES : UV_CANDIDATES;
-    const candidates = [expand(field)].concat(usual.map(expand));
-    const args = kind === 'python'
-        ? ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)']
-        : ['--version'];
-    probe(candidates, args, (found) => {
-        if (kind === 'python') resolvedPython = found;
-        else resolvedUv = found;
-        done(found);
-    });
+    cli.resolveBinary(kind, field, [field, ...usual], done);
 }
 
 function run(command, done) {
@@ -269,7 +223,7 @@ function write() {
 }
 
 maxAPI.addHandler('tool', (v) => {
-    settings.tool = pick(v, TOOLS, TOOLS[0]);
+    settings.tool = cli.pick(v, TOOLS, TOOLS[0]);
     ready();
 });
 maxAPI.addHandler('source', (v) => { settings.source = Number(v) || 1; });
@@ -278,22 +232,22 @@ maxAPI.addHandler('target', (v) => {
     nameTarget();
 });
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || 1; });
-maxAPI.addHandler('key', (v) => { settings.key = unquote(v); });
-maxAPI.addHandler('scale', (v) => { settings.scale = unquote(v); });
-maxAPI.addHandler('progression', (v) => { settings.progression = unquote(v); });
-maxAPI.addHandler('clips', (v) => { settings.clips = unquote(v); });
-maxAPI.addHandler('time-signature', (v) => { settings.timeSignature = unquote(v); });
-maxAPI.addHandler('style', (v) => { settings.style = unquote(v); });
-maxAPI.addHandler('humppa', (v) => { settings.humppa = unquote(v); });
-maxAPI.addHandler('ableton', (v) => { settings.ableton = unquote(v); });
-maxAPI.addHandler('imagine', (v) => { settings.imagine = unquote(v); });
+maxAPI.addHandler('key', (v) => { settings.key = cli.unquote(v); });
+maxAPI.addHandler('scale', (v) => { settings.scale = cli.unquote(v); });
+maxAPI.addHandler('progression', (v) => { settings.progression = cli.unquote(v); });
+maxAPI.addHandler('clips', (v) => { settings.clips = cli.unquote(v); });
+maxAPI.addHandler('time-signature', (v) => { settings.timeSignature = cli.unquote(v); });
+maxAPI.addHandler('style', (v) => { settings.style = cli.unquote(v); });
+maxAPI.addHandler('humppa', (v) => { settings.humppa = cli.unquote(v); });
+maxAPI.addHandler('ableton', (v) => { settings.ableton = cli.unquote(v); });
+maxAPI.addHandler('imagine', (v) => { settings.imagine = cli.unquote(v); });
 maxAPI.addHandler('python', (v) => {
-    settings.python = unquote(v);
-    resolvedPython = null;
+    settings.python = cli.unquote(v);
+    cli.invalidate('python');
 });
 maxAPI.addHandler('uv', (v) => {
-    settings.uv = unquote(v);
-    resolvedUv = null;
+    settings.uv = cli.unquote(v);
+    cli.invalidate('uv');
 });
 maxAPI.addHandler('write', write);
 maxAPI.addHandler('launch', (v) => { settings.launch = Number(v) === 1; });
@@ -340,7 +294,7 @@ function nameTarget() {
 // package there is nothing to read it with and the advice is all there is.
 function refresh() {
     ready();
-    const cwd = expand(settings.humppa);
+    const cwd = cli.expand(settings.humppa);
     if (!fs.existsSync(path.join(cwd, 'humppa', '__main__.py'))) return;
     run({ tool: 'humppa: read', args: ['-m', 'humppa', 'live', '--list', '--json'], cwd },
         (error, text) => {
@@ -368,4 +322,8 @@ const startup = setTimeout(ready, 1500);
 if (startup.unref) startup.unref();
 
 module.exports = { commandFor, advice, view, TOOLS,
-    state: () => ({ settings, resolvedPython, resolvedUv }) };
+    state: () => {
+        const resolved = cli.state();
+        return { settings, resolvedPython: resolved.python,
+            resolvedUv: resolved.uv };
+    } };

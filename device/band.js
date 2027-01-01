@@ -4,9 +4,9 @@
 const maxAPI = require('max-api');
 const { execFile } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const panel = require('./panel.js');
+const cli = require('./cli.js');
 
 const say = panel.log((...args) => maxAPI.outlet(...args));
 
@@ -30,7 +30,6 @@ const FEELS = ['flat', 'sections'];
 // on it. Try the field first, then the usual places, then remember what worked.
 const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
     '/usr/bin/python3', 'python3'];
-let resolved = null;
 
 const settings = {
     folder: '~/Music/Ableton/User Library/humppa',
@@ -45,38 +44,8 @@ const settings = {
     launch: false,
 };
 
-function unquote(value) {
-    const text = String(value);
-    return text.length >= 2 && text[0] === '"' && text[text.length - 1] === '"'
-        ? text.slice(1, -1) : text;
-}
-
 function folderPath() {
-    const f = unquote(settings.folder);
-    return f.startsWith('~') ? os.homedir() + f.slice(1) : f;
-}
-
-function pick(value, list, fallback) {
-    if (typeof value === 'number' || /^\d+$/.test(String(value))) {
-        const index = Number(value);
-        if (index >= 0 && index < list.length) return list[index];
-        return fallback;
-    }
-    return list.indexOf(String(value)) >= 0 ? String(value) : fallback;
-}
-
-function probe(candidates, done) {
-    if (!candidates.length) {
-        done(null);
-        return;
-    }
-    execFile(candidates[0],
-        ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'],
-        { timeout: 15000 },
-        (error) => {
-            if (error) probe(candidates.slice(1), done);
-            else done(candidates[0]);
-        });
+    return cli.expand(settings.folder);
 }
 
 let running = false;
@@ -100,18 +69,14 @@ function run(args, done) {
 }
 
 function withPython(work, onFail) {
-    if (resolved) {
-        work(resolved);
-        return;
-    }
-    probe([settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
+    cli.resolveBinary('python', settings.python,
+        [settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
         (found) => {
             if (!found) {
                 say('no python3 found: set the python field');
                 if (onFail) onFail();
                 return;
             }
-            resolved = found;
             work(found);
         });
 }
@@ -219,19 +184,22 @@ maxAPI.addHandler('target', (v) => {
     nameTarget();
 });
 maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || settings.slot; });
-maxAPI.addHandler('role', (v) => { settings.role = pick(v, ROLES, settings.role); });
+maxAPI.addHandler('role', (v) => { settings.role = cli.pick(v, ROLES, settings.role); });
 maxAPI.addHandler('instrument', (v) => {
-    const name = pick(v, INSTRUMENTS, 'auto');
+    const name = cli.pick(v, INSTRUMENTS, 'auto');
     settings.instrument = name === 'auto' ? '' : name;
 });
 function styleName(value) {
-    const name = pick(value, STYLES, 'auto');
+    const name = cli.pick(value, STYLES, 'auto');
     return name === 'auto' ? '' : name;      // auto means "the part decides"
 }
 maxAPI.addHandler('style', (v) => { settings.style = styleName(v); });
-maxAPI.addHandler('feel', (v) => { settings.feel = pick(v, FEELS, 'flat'); });
-maxAPI.addHandler('folder', (v) => { settings.folder = unquote(v); });
-maxAPI.addHandler('python', (v) => { settings.python = unquote(v); resolved = null; });
+maxAPI.addHandler('feel', (v) => { settings.feel = cli.pick(v, FEELS, 'flat'); });
+maxAPI.addHandler('folder', (v) => { settings.folder = cli.unquote(v); });
+maxAPI.addHandler('python', (v) => {
+    settings.python = cli.unquote(v);
+    cli.invalidate('python');
+});
 
 // The set is not always ready the instant the device loads.
 setTimeout(load, 1500);
