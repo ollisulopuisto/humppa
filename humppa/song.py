@@ -1,21 +1,23 @@
 """One line in, one band out. Song mode: many lines, one band, sections chained.
 
 A song is a sequence of sections — verse, chorus, bridge — each with its own
-line and chords. The band parts flow continuously across sections: the bass
+line, chords, take and energy. Each section is arranged independently with its
+own take casting the band's styles, so the verse can be laid back while the
+chorus is full tilt. The parts flow continuously across sections: the bass
 approaches the next section's first chord, the drums fill into it, and the
-parts stay in their registers. One take casts the whole song; the line changes,
-the band stays.
+parts stay in their registers.
 
 Rules only: no model, no network, no dependencies outside the standard library.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from . import arrange, band, harmony
+from . import arrange, band, collisions, harmony
 from .arrange import _raw
 from .fretboard import Note as FBNote
 from .harmony import Chord
+from .parts import Part
 from .plan import Plan
 from .plan import Section as PlanSection
 
@@ -25,9 +27,10 @@ class Section:
     """One section of a song: a line, how long it is, how it is played.
 
     `line` is the melody for this section, starting at beat 0 of the section.
-    `take` casts the band's styles for this section (a future opt-in: for now
-    every section uses the song's take). `energy` overrides the section's
-    loudness; when None it alternates quiet/loud/quiet so the song breathes.
+    `take` casts the band's styles for this section: 0 is straight, 1 is strut,
+    2 is laid back, 3 is full tilt, and the opt-in takes follow. `energy`
+    overrides the section's loudness; when None it alternates quiet/loud so
+    the song breathes. `fill` puts a fill on the section's last bar.
     """
 
     line: list[FBNote]
@@ -42,9 +45,8 @@ class Section:
 class Song:
     """A song: sections chained together, verse to chorus to bridge to ending.
 
-    `bpm` and `bar_len` apply to every section. The band is arranged once
-    against the whole song, so the parts flow from section to section instead
-    of restarting each time.
+    `bpm` and `bar_len` apply to every section. Each section is arranged with
+    its own take, so the verse can be laid back while the chorus is full tilt.
     """
 
     sections: list[Section]
@@ -52,15 +54,41 @@ class Song:
     bar_len: float = 4.0
 
 
+def _slice_plan(plan: Plan, start_bar: int, end_bar: int) -> Plan:
+    """A plan covering only bars [start_bar, end_bar), for one section."""
+    sections = [
+        replace(s, start_bar=s.start_bar - start_bar)
+        for s in plan.sections
+        if start_bar <= s.start_bar < end_bar
+    ]
+    halves = plan.halves[start_bar:end_bar] if plan.halves else None
+    return Plan(
+        bpm=plan.bpm,
+        bar_len=plan.bar_len,
+        bars=end_bar - start_bar,
+        tonic=plan.tonic,
+        mode=plan.mode,
+        sections=sections,
+        chords=list(plan.chords[start_bar:end_bar]),
+        halves=halves,
+        signature=plan.signature,
+    )
+
+
+def _offset_notes(notes: list[FBNote], offset: float) -> list[FBNote]:
+    return [replace(note, start=note.start + offset) for note in notes]
+
+
 def arrange_song(song: Song) -> band.Band:
     """Arrange a whole song: one band, many sections, transitions between them.
 
-    Each section has its own line and chords. The band parts flow continuously
+    Each section is arranged independently with its own take, so the verse can
+    be laid back while the chorus is full tilt. The parts flow continuously
     across sections: the bass approaches the next section's first chord, the
     drums fill into it, and the parts stay in their registers.
 
-    The demo line repeats across sections so the take is audible side by side;
-    a real song passes different lines per section.
+    Returns a single Band whose parts hold every section's notes, offset into
+    song time. Cross-section collisions are checked once everything is stitched.
     """
     total_bars = sum(section.bars for section in song.sections)
     if total_bars == 0:
@@ -71,13 +99,8 @@ def arrange_song(song: Song) -> band.Band:
     offset = 0.0
     for section in song.sections:
         combined_line.extend(
-            FBNote(
-                pitch=note.pitch,
-                start=note.start + offset,
-                dur=note.dur,
-                velocity=note.velocity,
-            )
-            for note in section.line)
+            replace(note, start=note.start + offset) for note in section.line
+        )
         offset += section.bars * song.bar_len
 
     # Detect the key from the first section, then harmonise every section in it.
@@ -92,7 +115,8 @@ def arrange_song(song: Song) -> band.Band:
         section_chords = [candidates[bar][0][0] for bar in range(section.bars)]
         all_chords.extend(section_chords)
 
-    # Build plan sections: every section but the last takes a fill into the next.
+    # Build combined plan sections: every section but the last takes a fill
+    # into the next, so the drums fill and the bass approaches at each seam.
     plan_sections: list[PlanSection] = []
     bar = 0
     for index, section in enumerate(song.sections):
@@ -125,14 +149,70 @@ def arrange_song(song: Song) -> band.Band:
     )
     plan.halves = [None] * plan.bars
     arrange.add_second_chords(plan, combined_line)
+    # the piano sits above the sung line: arrange_band sets this per section,
+    # and the combined plan needs it for the final collision check
+    plan.bands["keys"] = (64, 88)
 
-    return band.arrange_band(
-        combined_line,
-        song.bpm,
-        song.bar_len,
-        total_bars,
-        tonic=tonic,
-        mode=mode,
-        plan=plan,
-        loops=False,
-    )
+    # Arrange each section independently with its own take, then stitch the
+    # parts together into one band. A section's notes are relative to its own
+    # bar 0, so they are offset into song time when collected.
+    combined_parts: dict[str, list[FBNote]] = {}
+    section_bands: list[band.Band] = []
+    offset = 0.0
+    for section in song.sections:
+        start_bar = int(offset / song.bar_len)
+        end_bar = start_bar + section.bars
+        sliced_plan = _slice_plan(plan, start_bar, end_bar)
+        # the piano sits above the sung line, so its band is higher than the
+        # default guitar band: arrange_band sets this, but our sliced plan
+        # needs it before the keys part is written
+        sliced_plan.bands["keys"] = (64, 88)
+
+        section_line = [replace(note, start=note.start) for note in section.line]
+
+        section_band = band.arrange_band(
+            section_line,
+            song.bpm,
+            song.bar_len,
+            section.bars,
+            tonic=tonic,
+            mode=mode,
+            plan=sliced_plan,
+            loops=False,
+            take=section.take,
+        )
+        section_bands.append(section_band)
+
+        for role, item in section_band.parts.items():
+            combined_parts.setdefault(role, []).extend(
+                _offset_notes(item.part.notes, offset)
+            )
+
+        offset += section.bars * song.bar_len
+
+    # Build one Band holding every section's notes. The lead/counter part is
+    # written per section by arrange_band, so it is already in combined_parts.
+    combined = band.Band(plan=plan, line=combined_line, take=band.TAKES[0])
+
+    for role, notes in combined_parts.items():
+        inst = next(
+            (sb.parts[role].instrument for sb in section_bands if role in sb.parts),
+            None,
+        )
+        style = next(
+            (sb.parts[role].style for sb in section_bands if role in sb.parts),
+            None,
+        )
+        part = Part(name=role.title(), instrument=role, notes=notes)
+        combined.parts[role] = band.BandPart(role, inst, part, style)
+
+    # Cross-section collisions: check the whole stitched band at once.
+    role_to_instrument = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
+                          "drums": "drums", "strings": "strings", "brass": "brass",
+                          "percussion": "percussion", "lead": "line"}
+    checked = {"line": combined_line}
+    for role, notes in combined_parts.items():
+        checked[role_to_instrument.get(role, role)] = notes
+    combined.findings = collisions.check(plan, checked)
+
+    return combined

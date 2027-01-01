@@ -6,13 +6,22 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from humppa import band, cli, song
+from humppa import arrange, band, cli, song
 from humppa import fretboard as fb
 
 
 def demo_line():
-    return [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
-            for n in cli.demo_line().tracks[0].notes]
+    return arrange.melody_of([fb.Note(pitch=n.pitch, start=n.start, dur=n.dur,
+                                      velocity=n.velocity)
+                            for n in cli.demo_line().tracks[0].notes])
+
+
+def section_line(line, start_bar, end_bar, bar_len=4.0):
+    start = start_bar * bar_len
+    end = end_bar * bar_len
+    return [fb.Note(pitch=n.pitch, start=n.start - start, dur=n.dur,
+                    velocity=n.velocity)
+            for n in line if start <= n.start < end]
 
 
 class ArrangeSongTest(unittest.TestCase):
@@ -21,8 +30,10 @@ class ArrangeSongTest(unittest.TestCase):
 
     def test_arranges_a_song_with_zero_clashes(self):
         my_song = song.Song(sections=[
-            song.Section(line=self.line, bars=4, name="verse", energy=0.45, fill=True),
-            song.Section(line=self.line, bars=4, name="chorus", energy=0.85, fill=False),
+            song.Section(line=section_line(self.line, 0, 4),
+                         bars=4, name="verse", energy=0.45, fill=True),
+            song.Section(line=section_line(self.line, 4, 8),
+                         bars=4, name="chorus", energy=0.85, fill=False),
         ])
         arranged = song.arrange_song(my_song)
         self.assertEqual(arranged.findings, [], arranged.take.name)
@@ -33,8 +44,10 @@ class ArrangeSongTest(unittest.TestCase):
     def test_parts_flow_across_sections(self):
         """Notes exist in every section, not just the first."""
         my_song = song.Song(sections=[
-            song.Section(line=self.line, bars=4, name="verse", energy=0.45, fill=True),
-            song.Section(line=self.line, bars=4, name="chorus", energy=0.85, fill=False),
+            song.Section(line=section_line(self.line, 0, 4),
+                         bars=4, name="verse", energy=0.45, fill=True),
+            song.Section(line=section_line(self.line, 4, 8),
+                         bars=4, name="chorus", energy=0.85, fill=False),
         ])
         arranged = song.arrange_song(my_song)
         for role in ("bass", "rhythm", "harmony", "drums"):
@@ -44,21 +57,22 @@ class ArrangeSongTest(unittest.TestCase):
             self.assertTrue(first_half, f"{role} has nothing in the verse")
             self.assertTrue(second_half, f"{role} has nothing in the chorus")
 
-    def test_every_take_works_on_a_song(self):
-        """Each take arranges the song without clashes."""
-        my_song = song.Song(sections=[
-            song.Section(line=self.line, bars=4, name="verse", energy=0.45, fill=True),
-            song.Section(line=self.line, bars=4, name="chorus", energy=0.85, fill=False),
-        ])
-        arranged = song.arrange_song(my_song)
-        from humppa import band as bandmod
-        combined = [fb.Note(pitch=n.pitch, start=n.start + i * 16.0,
-                            dur=n.dur, velocity=n.velocity)
-                    for i in range(2) for n in self.line]
-        for take in range(len(band.TAKES)):
-            played = bandmod.arrange_band(
-                combined, 96.0, 4.0, 8, plan=arranged.plan, take=take, loops=False)
-            self.assertEqual(played.findings, [], f"take {take}: {played.take.name}")
+    def test_every_section_take_arranges_cleanly(self):
+        """Each section's take arranges without clashes on the demo."""
+        for verse_take in range(len(band.TAKES)):
+            for chorus_take in range(len(band.TAKES)):
+                my_song = song.Song(sections=[
+                    song.Section(line=section_line(self.line, 0, 4),
+                                 bars=4, name="verse", take=verse_take,
+                                 energy=0.45, fill=True),
+                    song.Section(line=section_line(self.line, 4, 8),
+                                 bars=4, name="chorus", take=chorus_take,
+                                 energy=0.85, fill=False),
+                ])
+                arranged = song.arrange_song(my_song)
+                self.assertEqual(arranged.findings, [],
+                                 f"verse={band.TAKES[verse_take].name} "
+                                 f"chorus={band.TAKES[chorus_take].name}")
 
 
 if __name__ == "__main__":
