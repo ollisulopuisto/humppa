@@ -96,14 +96,14 @@ def augmented_sixth_pool(tonic: int, mode: str) -> list[Chord]:
     Italian (+4 above the bass), French (+4 and +2), German (+4 and b3). Each
     is built on b6 and resolves to V: the augmented sixth (Ab-F# in C minor)
     wants to explode outward to the octave on the dominant.
+
+    At the chord level Italian, French and German sixths are the same bII7
+    shape; they differ in voicing (doubling and spacing), which the chord model
+    does not represent. So the pool gets the one chord.
     """
     pool = chord_pool(tonic, mode)
-    # Italian sixth: b6 - 1 - #4 (a dominant seventh without the fifth, on b6)
-    _add(pool, tonic, 8, "7")      # bII7 as the Italian sixth shape
-    # French sixth: add the second degree
-    _add(pool, tonic, 8, "7")      # already there; the French colour is in voicing
-    # German sixth: b6 - 1 - b3 - #4, an enharmonic dominant seventh
-    _add(pool, tonic, 8, "7")
+    # Italian / French / German sixth: b6 - 1 - #4, a dominant seventh on b6.
+    _add(pool, tonic, 8, "7")      # bII7 as the augmented sixth shape
     # the dominant itself gets a secondary leading tone
     _add(pool, tonic, 7, "7")
     return pool

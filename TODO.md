@@ -40,7 +40,7 @@ suite and the linter.
 
 - [x] On the demo line `mild` and `adventurous` give identical chords. Let the
       level change the scoring, not only the pool.
-- [ ] `augmented_sixth_pool` adds the same chord three times. Give Italian,
+- [x] `augmented_sixth_pool` adds the same chord three times. Give Italian,
       French and German their own voicings, or call it one chord.
 - [ ] `--explore` exists on the file command and in `arrange_song`. Add it to
       `song` and `live`, then to the device menu.
