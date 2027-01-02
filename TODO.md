@@ -83,7 +83,7 @@ Before any new musical feature, so there is something to judge it with.
 
 - [x] Twenty lines we may redistribute: slow, fast, 3/4, 7/8, major, minor,
       modal, sparse, busy, a bassline, a riff.
-- [ ] `bench/listen.py`: render every line with two versions, shuffled, with a
+- [x] `bench/listen.py`: render every line with two versions, shuffled, with a
       page that plays A and B and records the choice.
 - [ ] Squareness numbers per render: repetition, syncopation, density and
       register contour, distinct fills.
