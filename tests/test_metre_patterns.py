@@ -17,8 +17,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from humppa import cli, meter, smf
+from humppa import band, cli, meter, smf
 from humppa import fretboard as fb
+from humppa.arrange import make_plan
+from humppa.parts.shared import _metre_bass
 
 KICK, SNARE, HAT = 36, 38, 42
 NEAR = 0.05     # the kit sits a hair off the grid, by design
@@ -128,3 +130,33 @@ class Metre(unittest.TestCase):
                 for note in self.in_bar(tracks[name], bar, 3.0):
                     self.assertLess(note.start - bar * 3.0, 3.0,
                                     f"{name} bar {bar + 1}: an attack past the bar line")
+
+
+class OneBassNoteAtATime(unittest.TestCase):
+    """The fifth rang to the end of the bar, under the approach note after it."""
+
+    METRES = ((3, 4), (5, 4), (7, 8), (6, 8), (9, 8), (3, 2), (5, 8), (2, 4), (3, 8))
+
+    def line(self, bar_len):
+        return [fb_note(69 + bar % 3, bar * bar_len, bar_len / 2) for bar in range(4)]
+
+    def test_no_bass_note_rings_into_the_next(self):
+        for metre in self.METRES:
+            with self.subTest(metre):
+                bar_len = metre[0] * 4.0 / metre[1]
+                plan = make_plan(self.line(bar_len), 104.0, bar_len, 4, metre=metre)
+                pattern = _metre_bass(plan)
+                self.assertTrue(pattern)
+                ends = [start for start, _dur, _role in pattern[1:]] + [bar_len]
+                for (start, dur, _role), end in zip(pattern, ends, strict=True):
+                    self.assertGreater(dur, 0)
+                    self.assertLessEqual(start + dur, end + 1e-9)
+
+    def test_the_line_on_the_neck_is_playable(self):
+        for metre in ((3, 4), (7, 8)):
+            bar_len = metre[0] * 4.0 / metre[1]
+            for take in range(len(band.TAKES)):
+                with self.subTest(metre=metre, take=take):
+                    played = band.arrange_band(self.line(bar_len), 104.0, bar_len, 4,
+                                               metre=metre, take=take, humanise=0)
+                    self.assertEqual(fb.validate(fb.BASS, played.notes("bass"), 104.0), [])

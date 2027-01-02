@@ -38,12 +38,21 @@ def _metre_bass(plan: Plan) -> tuple[tuple[float, float, str], ...]:
     pulses = [beat for beat in plan.pulses() if beat < plan.bar_len - 1e-9]
     if not pulses:
         return ()
-    events = [(pulses[0], max(0.5, (pulses[1] if len(pulses) > 1 else plan.bar_len) - 0.25),
-               "root")]
+
+    def until(start: float, end: float) -> float:
+        """Held to a sixteenth short of the next note, and never into it."""
+        return min(end - start, max(0.5, end - start - 0.25))
+
+    ends = [*pulses[1:], plan.bar_len]
+    events = [(pulses[0], until(pulses[0], ends[0]), "root")]
     if len(pulses) > 1:
-        events.append((pulses[1], max(0.5, plan.bar_len - pulses[1] - 0.25), "fifth"))
+        # the fifth fills the middle of the bar, up to the approach if there is one,
+        # and right into it: that step is one move of the hand
+        dur = (pulses[-1] - pulses[1] if len(pulses) > 2
+               else until(pulses[1], plan.bar_len))
+        events.append((pulses[1], dur, "fifth"))
     if len(pulses) > 2:
-        events.append((pulses[-1], 0.5, "approach"))
+        events.append((pulses[-1], min(0.5, plan.bar_len - pulses[-1]), "approach"))
     return tuple(events)
 
 
