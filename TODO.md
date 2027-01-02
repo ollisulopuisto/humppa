@@ -44,7 +44,7 @@ suite and the linter.
       French and German their own voicings, or call it one chord.
 - [x] `--explore` exists on the file command and in `arrange_song`. Add it to
       `song` and `live`, then to the device menu.
-- [ ] One helper for merging pools; `cli.py`, `song.py` and `explore.py` each have
+- [x] One helper for merging pools; `cli.py`, `song.py` and `explore.py` each have
       their own copy.
 
 ## Next: first real Live session

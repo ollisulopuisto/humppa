@@ -133,13 +133,7 @@ def arrange_song(song: Song, explore: str | None = None) -> band.Band:
             explored_pool, explored = exploremod._pool_for_level(
                 section_tonic, section_mode, explore)
             explore_level = explore
-            if pool is None:
-                pool = explored_pool
-            else:
-                pool_names = {c.name() for c in pool}
-                for chord in explored_pool:
-                    if chord.name() not in pool_names:
-                        pool.append(chord)
+            pool = harmony.merge_pools(pool or [], explored_pool)
         candidates = harmony.harmonise(raw, section_tonic, section_mode,
                                        section.bars, song.bar_len, pool=pool,
                                        explored=explored, explore_level=explore_level)

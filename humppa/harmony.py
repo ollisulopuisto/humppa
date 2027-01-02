@@ -127,6 +127,19 @@ RADIOHEAD_EXTRA = (
 )
 
 
+def merge_pools(*pools: list[Chord]) -> list[Chord]:
+    """Combine chord pools, keeping the first chord of each name."""
+    seen: set[str] = set()
+    out: list[Chord] = []
+    for pool in pools:
+        for chord in pool:
+            name = chord.name()
+            if name not in seen:
+                seen.add(name)
+                out.append(chord)
+    return out
+
+
 def chord_pool(tonic: int, mode: str) -> list[Chord]:
     pool = [Chord((tonic + off) % 12, q) for off, q in DIATONIC_MAJOR]
     if mode == "minor":
@@ -135,14 +148,8 @@ def chord_pool(tonic: int, mode: str) -> list[Chord]:
                  (10, ""))]
         pool.append(Chord(tonic, "m7"))
         pool.append(Chord((tonic + 10) % 12, ""))
-    for off, q in ROCK_EXTRA:
-        pool.append(Chord((tonic + off) % 12, q))
-    seen, out = set(), []
-    for c in pool:
-        if c.name() not in seen:
-            seen.add(c.name())
-            out.append(c)
-    return out
+    pool.extend(Chord((tonic + off) % 12, q) for off, q in ROCK_EXTRA)
+    return merge_pools(pool)
 
 
 def radiohead_pool(tonic: int, mode: str) -> list[Chord]:
@@ -152,15 +159,8 @@ def radiohead_pool(tonic: int, mode: str) -> list[Chord]:
     suspended dominants, and added extensions: chords that float rather than
     resolve, which is what makes a Radiohead progression drift instead of land.
     """
-    pool = chord_pool(tonic, mode)
-    for off, q in RADIOHEAD_EXTRA:
-        pool.append(Chord((tonic + off) % 12, q))
-    seen, out = set(), []
-    for c in pool:
-        if c.name() not in seen:
-            seen.add(c.name())
-            out.append(c)
-    return out
+    extra = [Chord((tonic + off) % 12, q) for off, q in RADIOHEAD_EXTRA]
+    return merge_pools(chord_pool(tonic, mode), extra)
 
 
 TRIAD_QUALITY = {(4, 7): "", (3, 7): "m", (3, 6): "dim", (4, 8): "aug"}

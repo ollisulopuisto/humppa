@@ -11,7 +11,7 @@ like any other. Nothing here invents a note the rules cannot justify.
 """
 from __future__ import annotations
 
-from .harmony import Chord, chord_pool
+from .harmony import Chord, chord_pool, merge_pools
 
 
 # A chord's pitch classes, so exploration can ask "is this tone in the key?"
@@ -22,8 +22,7 @@ def _pcs(chord: Chord) -> frozenset[int]:
 
 def _add(pool: list[Chord], tonic: int, offset: int, quality: str) -> None:
     chord = Chord((tonic + offset) % 12, quality)
-    if chord.name() not in {c.name() for c in pool}:
-        pool.append(chord)
+    pool[:] = merge_pools(pool, [chord])
 
 
 def borrowed_pool(tonic: int, mode: str) -> list[Chord]:
@@ -182,11 +181,7 @@ def _pool_for_level(tonic: int, mode: str, level: str = "mild") -> tuple[list[Ch
     base_names = {c.name() for c in base}
     if level not in LEVELS:
         return base, set()
-    pool = list(base)
-    explored: set[str] = set()
-    for _name, builder in LEVELS[level]:
-        for chord in builder(tonic, mode):
-            if chord.name() not in base_names and chord.name() not in {c.name() for c in pool}:
-                pool.append(chord)
-                explored.add(chord.name())
+    pool = merge_pools(base, *(builder(tonic, mode)
+                               for _name, builder in LEVELS[level]))
+    explored = {c.name() for c in pool} - base_names
     return pool, explored

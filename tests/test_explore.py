@@ -16,6 +16,7 @@ from humppa import arrange, band, cli
 from humppa import fretboard as fb
 from humppa.explore import (
     LEVELS,
+    _pool_for_level,
     augmented_sixth_pool,
     borrowed_pool,
     chromatic_mediant_pool,
@@ -24,7 +25,7 @@ from humppa.explore import (
     secondary_dominants_pool,
     tritone_sub_pool,
 )
-from humppa.harmony import chord_pool
+from humppa.harmony import Chord, chord_pool, merge_pools
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -112,6 +113,21 @@ class ExplorePoolTest(unittest.TestCase):
         )
         # every level exists in LEVELS
         self.assertEqual(set(LEVELS), {"mild", "adventurous", "wild"})
+
+
+class MergePoolsTest(unittest.TestCase):
+    def test_merge_keeps_first_and_drops_duplicate_names(self):
+        first = [Chord(0, ""), Chord(9, "m")]
+        second = [Chord(0, ""), Chord(7, "7")]
+        merged = merge_pools(first, second)
+        self.assertEqual([c.name() for c in merged], ["C", "Am", "G7"])
+        self.assertIs(merged[0], first[0])
+        self.assertEqual(merge_pools([]), [])
+
+    def test_unknown_level_still_returns_plain_diatonic_pool(self):
+        pool, explored = _pool_for_level(TONIC, MODE, "nope")
+        self.assertEqual(names(pool), names(chord_pool(TONIC, MODE)))
+        self.assertEqual(explored, set())
 
 
 class ScoringTest(unittest.TestCase):

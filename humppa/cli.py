@@ -24,7 +24,7 @@ from . import explore as exploremod
 from . import fretboard as fb
 from . import parts as partsmod
 from .arrange import _avoid, add_second_chords
-from .harmony import PC_NAMES, Chord, radiohead_pool
+from .harmony import PC_NAMES, Chord, merge_pools, radiohead_pool
 from .instruments import INSTRUMENTS
 from .llm import Model
 from .plan import Plan, build_sections
@@ -160,14 +160,7 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
         pool, explored = exploremod._pool_for_level(tonic, mode, args.explore)
         explore_level = args.explore
     if getattr(args, "radiohead", False):
-        radio = radiohead_pool(tonic, mode)
-        if pool is None:
-            pool = radio
-        else:
-            pool_names = {c.name() for c in pool}
-            for chord in radio:
-                if chord.name() not in pool_names:
-                    pool.append(chord)
+        pool = merge_pools(pool or [], radiohead_pool(tonic, mode))
     candidates = harmony.harmonise(line, tonic, mode, bars, bar_len, pool=pool,
                                    explored=explored, explore_level=explore_level)
     rng = random.Random(args.seed)
