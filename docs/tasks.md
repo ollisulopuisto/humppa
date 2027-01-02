@@ -15,7 +15,7 @@ and adversarial negative tests, and ends with `python3 scripts/verify_branch.py`
 
 ---
 
-## 1. Motif finder and rhythm fit (Phase 2)
+## 1. Motif finder and rhythm fit (Phase 2) — done
 
 - **Goal:** Add a pure hook detector (`find_hook`) and gap rhythm scaler (`rhythm_fit`) so later writers can quote the line's most repeated bar.
 - **Branch:** `feat/motif-hook` off `origin/main`
