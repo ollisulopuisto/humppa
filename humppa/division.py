@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from . import fretboard as fb
+from .space import BUCKET, Space
 
 # The parts that share the chord, by the name they are known in the space.
 DIVIDED = ("bass", "guitar", "keys")
@@ -60,7 +61,8 @@ def split(notes: list[fb.Note], instrument, space, plan, role: str) -> list[fb.N
     # fifth, not to stop playing, so it moves like a part without one.
     by_class = board is not None
     moves = board is None or role == "bass"
-    out: list[fb.Note] = []
+    kept = _Kept()
+    out = kept.notes
     moved = 0
     dropped = 0
     for note in sorted(notes, key=lambda one: (one.start, one.pitch)):
@@ -86,19 +88,15 @@ def split(notes: list[fb.Note], instrument, space, plan, role: str) -> list[fb.N
         # the part's own notes count as taken: three keys notes on one moment
         # must not all land on the last tone of the chord and become one note
         # played three times, which is the doubling this pass exists to remove
-        mine = {other.pitch % 12 for other in out
-                if other.start < note.start + note.dur
-                and note.start < other.start + other.dur}
+        near = kept.overlapping(note.start, note.start + note.dur)
+        mine = {other.pitch % 12 for other in near}
         if not doubled:
-            if not by_class and note.pitch in {
-                    other.pitch for other in out
-                    if other.start < note.start + note.dur
-                    and note.start < other.start + other.dur}:
+            if not by_class and note.pitch in {other.pitch for other in near}:
                 # a comping part already says this pitch here, and saying it
                 # twice is not a chord
                 dropped += 1
                 continue
-            out.append(note)
+            kept.append(note)
             continue
         heard_classes = {pitch % 12 for pitch in heard}
         chord = plan.chord_at(note.start)
@@ -109,7 +107,7 @@ def split(notes: list[fb.Note], instrument, space, plan, role: str) -> list[fb.N
             # else loses the note, because a note it cannot move is either a
             # power chord short of its root or a unison with the tune.
             if by_class and role == "bass":
-                out.append(note)
+                kept.append(note)
             else:
                 dropped += 1
             continue
@@ -122,7 +120,7 @@ def split(notes: list[fb.Note], instrument, space, plan, role: str) -> list[fb.N
         candidates = [pitch for pitch in range(band[0], band[1] + 1)
                       if pitch % 12 in free]
         pitch = min(candidates, key=lambda p: (abs(p - note.pitch), p))
-        out.append(replace(note, pitch=pitch))
+        kept.append(replace(note, pitch=pitch))
         moved += 1
     if moved or dropped:
         said = []
@@ -155,7 +153,7 @@ def reconcile(parts: dict, plan, instruments: dict) -> dict:
     for name in order:
         if name not in parts:
             continue
-        heard = _Heard({**fixed, **taken})
+        heard = _heard({**fixed, **taken})
         out[name] = split(parts[name], instruments.get(name), heard, plan, name)
         taken[name] = out[name]
     return _keep_the_third(out, plan)
@@ -207,13 +205,48 @@ def _keep_the_third(parts: dict, plan) -> dict:
     return out
 
 
-class _Heard:
-    """What the other parts are sounding, as split() asks for it."""
+def _heard(parts: dict) -> Space:
+    """What the other parts are sounding, indexed the way Space indexes it.
 
-    def __init__(self, parts: dict):
-        self.parts = parts
+    `split` asks this once per note of the part it is dividing, so the answer
+    has to be the cheap one: notes filed under the quarter-beat slots they
+    sound through, and a window reads only the slots it touches. Scanning every
+    note of every part here made the whole band quadratic in the length of the
+    music, which is the lesson Space already learned for its own query.
+    """
+    space = Space()
+    for name, notes in parts.items():
+        space.add(name, notes)
+    return space
 
-    def sounding(self, start, dur):
-        return [(name, note.pitch) for name, notes in self.parts.items()
-                for note in notes
-                if note.start < start + dur and start < note.start + note.dur]
+
+class _Kept:
+    """The notes this pass has kept so far, filed under the beats they sound through.
+
+    `split` asks twice per note whether something it has already kept sounds
+    with it, and walking the kept notes to answer made the pass quadratic in
+    the length of the part as well.
+    """
+
+    def __init__(self) -> None:
+        self.notes: list[fb.Note] = []
+        self._buckets: dict[int, list[fb.Note]] = {}
+
+    def append(self, note: fb.Note) -> None:
+        self.notes.append(note)
+        first = int(note.start / BUCKET)
+        last = int((note.start + note.dur) / BUCKET)
+        for index in range(first, last + 1):
+            self._buckets.setdefault(index, []).append(note)
+
+    def overlapping(self, start: float, end: float) -> list[fb.Note]:
+        seen: set[int] = set()
+        out: list[fb.Note] = []
+        for index in range(int(start / BUCKET), int(end / BUCKET) + 1):
+            for note in self._buckets.get(index, ()):
+                if id(note) in seen:
+                    continue
+                if note.start < end and start < note.start + note.dur:
+                    seen.add(id(note))
+                    out.append(note)
+        return out
