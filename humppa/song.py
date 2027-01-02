@@ -127,17 +127,22 @@ def arrange_song(song: Song, explore: str | None = None) -> band.Band:
             section.key_change if section.key_change else (home_tonic, home_mode))
         pool = harmony.radiohead_pool(section_tonic, section_mode) \
             if section.radiohead else None
+        explored = None
+        explore_level = None
         if explore:
-            explored = exploremod.pool_for(section_tonic, section_mode, explore)
+            explored_pool, explored = exploremod._pool_for_level(
+                section_tonic, section_mode, explore)
+            explore_level = explore
             if pool is None:
-                pool = explored
+                pool = explored_pool
             else:
                 pool_names = {c.name() for c in pool}
-                for chord in explored:
+                for chord in explored_pool:
                     if chord.name() not in pool_names:
                         pool.append(chord)
         candidates = harmony.harmonise(raw, section_tonic, section_mode,
-                                       section.bars, song.bar_len, pool=pool)
+                                       section.bars, song.bar_len, pool=pool,
+                                       explored=explored, explore_level=explore_level)
         section_chords = [candidates[bar][0][0] for bar in range(section.bars)]
         all_chords.extend(section_chords)
 

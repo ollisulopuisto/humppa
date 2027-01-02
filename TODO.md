@@ -38,7 +38,7 @@ suite and the linter.
 
 ## Next: explore that you can hear
 
-- [ ] On the demo line `mild` and `adventurous` give identical chords. Let the
+- [x] On the demo line `mild` and `adventurous` give identical chords. Let the
       level change the scoring, not only the pool.
 - [ ] `augmented_sixth_pool` adds the same chord three times. Give Italian,
       French and German their own voicings, or call it one chord.

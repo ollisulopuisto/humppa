@@ -154,8 +154,11 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
                         section.driver_why)
 
     pool = None
+    explored = None
+    explore_level = None
     if getattr(args, "explore", None):
-        pool = exploremod.pool_for(tonic, mode, args.explore)
+        pool, explored = exploremod._pool_for_level(tonic, mode, args.explore)
+        explore_level = args.explore
     if getattr(args, "radiohead", False):
         radio = radiohead_pool(tonic, mode)
         if pool is None:
@@ -165,7 +168,8 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
             for chord in radio:
                 if chord.name() not in pool_names:
                     pool.append(chord)
-    candidates = harmony.harmonise(line, tonic, mode, bars, bar_len, pool=pool)
+    candidates = harmony.harmonise(line, tonic, mode, bars, bar_len, pool=pool,
+                                   explored=explored, explore_level=explore_level)
     rng = random.Random(args.seed)
     for bar in range(bars):
         options = candidates[bar]

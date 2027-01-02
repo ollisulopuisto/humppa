@@ -321,9 +321,9 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
     take_idx = args.take if args.take is not None else 0
     take = bandmod.TAKES[take_idx]
     # Include extra roles that this take needs
-    for role in ("strings", "brass", "percussion"):
-        if role in take.styles:
-            roles.append(role)
+    extra_roles = [role for role in ("strings", "brass", "percussion")
+                   if role in take.styles]
+    roles.extend(extra_roles)
     first = (args.to_track - 1) if args.to_track else source.index + 1
     targets = [first + offset for offset in range(len(roles))]
     slot, take_idx = _slot_and_take(args, song, targets,

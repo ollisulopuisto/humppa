@@ -168,11 +168,25 @@ def pool_for(tonic: int, mode: str, level: str = "mild") -> list[Chord]:
     to the diatonic pool, so a mistyped level never changes the music by
     accident.
     """
+    pool, _explored = _pool_for_level(tonic, mode, level)
+    return pool
+
+
+def _pool_for_level(tonic: int, mode: str, level: str = "mild") -> tuple[list[Chord], set[str]]:
+    """The chord pool for this key at this exploration level, plus explored names.
+
+    Returns the pool and the names of chords that are not in the base diatonic
+    pool -- those are the exploration chords the scorer should favour.
+    """
+    base = chord_pool(tonic, mode)
+    base_names = {c.name() for c in base}
     if level not in LEVELS:
-        return chord_pool(tonic, mode)
-    pool = chord_pool(tonic, mode)
+        return base, set()
+    pool = list(base)
+    explored: set[str] = set()
     for _name, builder in LEVELS[level]:
         for chord in builder(tonic, mode):
-            if chord.name() not in {c.name() for c in pool}:
+            if chord.name() not in base_names and chord.name() not in {c.name() for c in pool}:
                 pool.append(chord)
-    return pool
+                explored.add(chord.name())
+    return pool, explored

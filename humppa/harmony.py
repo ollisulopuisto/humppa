@@ -402,15 +402,26 @@ def second_chord(current: Chord, nxt: Chord, scale=None) -> tuple[Chord, str] | 
 
 def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
               bar_len: float, seed_hint: list[Chord] | None = None, scale=None,
-              pool: list[Chord] | None = None
+              pool: list[Chord] | None = None,
+              explored: set[str] | None = None,
+              explore_level: str | None = None
               ) -> list[list[tuple[Chord, float]]]:
-    """Top three chords per bar, best first."""
+    """Top three chords per bar, best first.
+
+    Chords from the explored pool get a scoring bonus so they can actually win:
+    the higher the level, the bigger the bonus. Otherwise diatonic chords always
+    carry the bar and mild/adventurous/wild sound identical.
+    """
     if pool is not None:
         chords = pool
     elif scale is not None:
         chords = scale_pool(scale)[0]
     else:
         chords = chord_pool(tonic, mode)
+    # Exploration bonus: the higher the level, the more a chord outside the base
+    # pool is encouraged to win. The bonus lifts its score so a good explored
+    # chord can beat a mediocre diatonic one.
+    bonus = {"mild": 0.4, "adventurous": 0.8, "wild": 1.2}.get(explore_level, 0.0)
     # Group the line by bar once: every candidate chord for a bar was re-cutting
     # the same notes out of the whole line, once per candidate.
     by_bar: list[list[RawNote]] = [[] for _ in range(bars)]
@@ -429,7 +440,8 @@ def harmonise(line: list[RawNote], tonic: int, mode: str, bars: int,
             scored = [(fallback, 0.0)] + [
                 (c, -1.0) for c in chords if c.name() != fallback.name()]
         else:
-            scored = [(c, score_chord(c, line, start, bar_len, previous, inside))
+            scored = [(c, score_chord(c, line, start, bar_len, previous, inside)
+                       + (bonus if explored and c.name() in explored else 0.0))
                       for c in chords]
             # a tie goes to the chord with fewer tones, so a bar that does not use
             # the seventh is not handed a seventh chord; the name is only there to

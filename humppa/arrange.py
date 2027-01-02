@@ -49,9 +49,13 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
             tonic, mode = scale.root, scale.mode
         elif tonic is None or mode is None:
             tonic, mode, confidence = harmony.detect_key(_raw(line))
-        pool = exploremod.pool_for(tonic, mode, explore) if explore else None
+        pool = None
+        explored = None
+        if explore:
+            pool, explored = exploremod._pool_for_level(tonic, mode, explore)
         candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len,
-                                      scale=scale, pool=pool)
+                                      scale=scale, pool=pool,
+                                      explored=explored, explore_level=explore)
         chords = [candidates[bar][0][0] for bar in range(bars)]
         _PLAN_CACHE.clear()
         _PLAN_CACHE[signature] = (tonic, mode, chords, candidates, confidence)
