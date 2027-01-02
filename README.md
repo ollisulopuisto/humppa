@@ -122,7 +122,10 @@ Set the first slot below the takes you have to start again from the first, or
 ask for one with `--take`.
 
 To hear them side by side without Live, `python3 -m humppa takes --in
-line.mid` (or `--demo`) writes one MIDI file each into `takes/`.
+line.mid` (or `--demo`) writes one MIDI file each into `takes/`. It ends with a
+score for every take, lowest first: clashes between the parts, notes a player
+could not play, and how much the rhythms repeat. That counts faults and says
+nothing about taste. `--best` writes only the take with the lowest score.
 
 The last four takes add strings, and `full band` a shaker. Those extra parts are
 in the files `takes` writes; `live` writes only the bass, guitar, keys and drums.
@@ -482,6 +485,8 @@ humppa/          the package: one module per idea
   live_osc.py      the AbletonOSC client
   live_cli.py      the terminal command that drives Live
   takes.py         every take of a tune, one MIDI file each
+  rank.py          every take scored by its faults
+  squareness.py    numbers that catch a square band
   cli.py           the file-in, files-out command
   render.py        the piano roll and the tab
   llm.py           the optional local model, off by default
@@ -530,7 +535,7 @@ themselves. They are, in groups:
 - **The sung line and what answers it** — `test_counter`, `test_taste`, `test_feel`, `test_section_feel`: counter-lines, humanise, swing, and section energy.
 - **Arrangement, space and collisions** — `test_arrange`, `test_band`, `test_space`, `test_voicing_positions`, `test_section_contrast`, `test_more_strings`, `test_string_section`, `test_groove`, `test_drums`, `test_drums_parity`, `test_drummap`: the writers, the shared frequency space, voice leading, pocket, and drum maps.
 - **MIDI files in and out** — `test_midi`, `test_midi_reader`, `test_midi_writer`, `test_render`, `test_division`, `test_round_trips`: the SMF writer, the piano roll and the tab.
-- **The commands** — `test_cli_args`, `test_demo`, `test_demo_line`, `test_default_target`, `test_song`, `test_takes`, `test_takes_files`, `test_slots`: file-in/files-out, the demo line, the song command, every take, slots and takes.
+- **The commands** — `test_cli_args`, `test_demo`, `test_demo_line`, `test_default_target`, `test_song`, `test_takes`, `test_takes_files`, `test_rank`, `test_slots`: file-in/files-out, the demo line, the song command, every take, slots and takes.
 - **Live, OSC and the device** — `test_live`, `test_osc_replies`, `test_panel`, `test_device`, `test_device_engine`, `test_device_wiring`, `test_everything_device`: the OSC client against the fake AbletonOSC, and the device's Node script end to end.
 - **Metre, form and sections** — `test_meter_from_file`, `test_metre_patterns`, `test_form`: metres other than 4/4, and sections cut from the line.
 - **Exploration and decisions** — `test_explore`, `test_decisions`, `test_queen_voices`: wider chord pools, and every decision with its reason.
