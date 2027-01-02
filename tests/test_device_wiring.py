@@ -81,13 +81,23 @@ class Wiring(unittest.TestCase):
         ids = {box["box"]["id"] for box in boxes}
         dangling = {end for pair in pairs for end in pair} - ids
         self.assertEqual(dangling, set(), f"{name}: wires point at boxes that are not there")
+        box_map = {box["box"]["id"]: box["box"] for box in boxes}
+        for line in lines:
+            src_id, src_outlet = line["patchline"]["source"]
+            self.assertLess(
+                src_outlet, box_map[src_id]["numoutlets"],
+                f"{name}: {src_id} outlet {src_outlet} exceeds "
+                f"numoutlets ({box_map[src_id]['numoutlets']})")
         for box in boxes:
-            if box["box"]["maxclass"] in ("live.button", "live.menu", "live.numbox",
-                                          "live.textedit", "live.thisdevice",
-                                          "umenu", "number", "textedit"):
+            mclass = box["box"]["maxclass"]
+            self.assertNotIn(mclass, ("textedit", "live.textedit"),
+                             f"{name}: {box['box']['id']} is a textedit box")
+            if mclass in ("live.button", "live.menu", "live.numbox",
+                          "live.textedit", "live.thisdevice", "live.toggle",
+                          "umenu", "number", "textedit"):
                 self.assertTrue(any(pair[0] == box["box"]["id"] for pair in pairs),
                                 f"{name}: {box['box']['id']} goes nowhere")
-            self.assertNotEqual(box["box"]["maxclass"], "live.thisdevice",
+            self.assertNotEqual(mclass, "live.thisdevice",
                                 f"{name}: live.thisdevice must be a newobj")
 
     def test_the_humppa_device_is_wired(self):
@@ -106,9 +116,10 @@ class Wiring(unittest.TestCase):
 
     def test_no_field_defaults_to_somebody_elses_folder(self):
         """A public device must not name where a private repository lives."""
-        for _name, kind, _items, value in make_device.FIELDS:
-            if kind == "text" and isinstance(value, str):
-                self.assertNotIn("koodi", value,
-                                 "a field default names a personal folder")
-                self.assertNotIn("Documents", value,
-                                 "a field default names a personal folder")
+        for build in (make_device.patcher, make_device.everything_patcher):
+            for entry in build()["patcher"]["boxes"]:
+                text = str(entry["box"].get("text", ""))
+                self.assertNotIn("koodi", text,
+                                 f"{entry['box']['id']} names a personal folder")
+                self.assertNotIn("Documents", text,
+                                 f"{entry['box']['id']} names a personal folder")

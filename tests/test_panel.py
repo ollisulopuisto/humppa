@@ -63,6 +63,16 @@ class Layout(unittest.TestCase):
                    if line["patchline"]["destination"][0] == "obj-pre-src"]
         self.assertEqual(sources, [["obj-src", 1]])
 
+    def test_humppa_panel_controls_do_not_overlap(self):
+        found = boxes(make_device.patcher)
+        visible = [n for n, b in found.items() if "presentation_rect" in b]
+        for i, a in enumerate(visible):
+            for b in visible[i + 1:]:
+                self.assertFalse(overlap(found[a], found[b]), f"Humppa: {a} over {b}")
+        for menu_id in ("obj-src", "obj-tgt", "obj-slot", "obj-role",
+                        "obj-inst", "obj-style", "obj-feel", "obj-explore"):
+            self.assertEqual(found[menu_id]["maxclass"], "umenu", menu_id)
+
 
 @unittest.skipIf(shutil.which("node") is None, "node is not installed")
 class ByTool(unittest.TestCase):
@@ -86,10 +96,12 @@ class ByTool(unittest.TestCase):
             " k === 'timeSignature' ? 'time-signature' : k); }"
             "process.stdout.write(JSON.stringify(out)); process.exit(0);")
         fields = {name for name, *_ in make_device.FIELDS} | {"launch"}
+        auto_resolved = {"humppa", "ableton", "imagine", "python", "uv"}
         for tool, view in self.views.items():
             shown = {name[4:] for name in view["show"]} & fields
-            # imagine takes no clip, so its command never looks at one
-            wanted = set(read[tool]) - ({"target", "slot"} if tool.startswith("imagine") else set())
+            # imagine takes no clip, and engine folders/binaries are auto-resolved
+            wanted = (set(read[tool]) - auto_resolved
+                      - ({"target", "slot"} if tool.startswith("imagine") else set()))
             self.assertEqual(shown - {"tool"}, wanted, tool)
 
     def test_every_view_hides_the_rest_and_nothing_visible_overlaps(self):
@@ -150,6 +162,14 @@ class Log(unittest.TestCase):
                         f"max.handlers.source({sent});"
                         "process.stdout.write(JSON.stringify(m.settings)); process.exit(0);")
             self.assertEqual(args["source"], 3)
+
+    def test_target_and_slot_parse_menu_text(self):
+        for sent, expected in (("'3 Guitar'", 3), ("'5 (new track)'", 5), ("2", 2)):
+            args = node("const max = require('max-api'); const m = require('./device/band.js');"
+                        f"max.handlers.target({sent}); max.handlers.slot({sent});"
+                        "process.stdout.write(JSON.stringify(m.settings)); process.exit(0);")
+            self.assertEqual(args["target"], expected)
+            self.assertEqual(args["slot"], expected)
 
 
 @unittest.skipIf(shutil.which("node") is None, "node is not installed")

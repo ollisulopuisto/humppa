@@ -4,7 +4,7 @@
 		"appversion": {
 			"major": 8,
 			"minor": 6,
-			"revision": 2,
+			"revision": 5,
 			"architecture": "x64",
 			"modernui": 1
 		},
@@ -13,7 +13,7 @@
 			40.0,
 			40.0,
 			640.0,
-			400.0
+			420.0
 		],
 		"openrect": [
 			0.0,
@@ -38,7 +38,7 @@
 		"boxanimatetime": 500,
 		"enablehscroll": 1,
 		"enablevscroll": 1,
-		"devicewidth": 914.0,
+		"devicewidth": 794.0,
 		"deviceheight": 168.0,
 		"description": "Reads MIDI tracks in the set and writes a new part back. Rules only.",
 		"digest": "",
@@ -61,7 +61,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						6.0,
+						4.0,
 						180.0,
 						18.0
 					],
@@ -85,7 +85,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						20.0,
+						26.0,
 						74.0,
 						16.0
 					],
@@ -112,13 +112,38 @@
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						18.0,
-						200.0,
+						24.0,
+						196.0,
 						20.0
 					],
 					"parameter_enable": 0,
 					"items": [
 						"1"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
 					]
 				}
 			},
@@ -138,7 +163,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						42.0,
+						49.0,
 						74.0,
 						16.0
 					],
@@ -165,8 +190,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						40.0,
-						200.0,
+						47.0,
+						196.0,
 						20.0
 					],
 					"parameter_enable": 0,
@@ -182,6 +207,31 @@
 						"melody",
 						",",
 						"drums"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
 					]
 				}
 			},
@@ -201,7 +251,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						64.0,
+						72.0,
 						74.0,
 						16.0
 					],
@@ -228,8 +278,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						62.0,
-						200.0,
+						70.0,
+						196.0,
 						20.0
 					],
 					"parameter_enable": 0,
@@ -255,6 +305,31 @@
 						"strings",
 						",",
 						"brass"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
 					]
 				}
 			},
@@ -274,7 +349,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						86.0,
+						95.0,
 						74.0,
 						16.0
 					],
@@ -301,8 +376,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						84.0,
-						200.0,
+						93.0,
+						196.0,
 						20.0
 					],
 					"parameter_enable": 0,
@@ -343,523 +418,37 @@
 						",",
 						"line",
 						",",
-						"queen"
+						"queen",
+						",",
+						"offbeat",
+						",",
+						"stab"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
 					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-tgt-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						144.0,
-						60.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						302.0,
-						30.0,
-						72.0,
-						16.0
-					],
-					"text": "target track"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-tgt",
-					"maxclass": "number",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						"bang"
-					],
-					"patching_rect": [
-						100.0,
-						142.0,
-						60.0,
-						18.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						396.0,
-						28.0,
-						52.0,
-						20.0
-					],
-					"parameter_enable": 0,
-					"minimum": 1,
-					"maximum": 99
-				}
-			},
-			{
-				"box": {
-					"id": "obj-slot-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						170.0,
-						144.0,
-						40.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						302.0,
-						58.0,
-						90.0,
-						16.0
-					],
-					"text": "first slot to try"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-slot",
-					"maxclass": "number",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						"bang"
-					],
-					"patching_rect": [
-						210.0,
-						142.0,
-						50.0,
-						18.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						396.0,
-						56.0,
-						52.0,
-						20.0
-					],
-					"parameter_enable": 0,
-					"minimum": 1,
-					"maximum": 16
-				}
-			},
-			{
-				"box": {
-					"id": "obj-write",
-					"maxclass": "live.button",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						10.0,
-						176.0,
-						60.0,
-						20.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						644.0,
-						56.0,
-						24.0,
-						24.0
-					],
-					"parameter_enable": 0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-write-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						80.0,
-						176.0,
-						80.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						672.0,
-						60.0,
-						60.0,
-						16.0
-					],
-					"text": "WRITE",
-					"fontsize": 12.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-refresh",
-					"maxclass": "live.button",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						170.0,
-						176.0,
-						30.0,
-						20.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						740.0,
-						56.0,
-						24.0,
-						24.0
-					],
-					"parameter_enable": 0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-refresh-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						205.0,
-						176.0,
-						60.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						768.0,
-						60.0,
-						52.0,
-						16.0
-					],
-					"text": "refresh"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-folder-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						226.0,
-						40.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						302.0,
-						86.0,
-						44.0,
-						16.0
-					],
-					"text": "folder"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-folder",
-					"maxclass": "textedit",
-					"numinlets": 1,
-					"numoutlets": 4,
-					"outlettype": [
-						"",
-						"int",
-						"",
-						""
-					],
-					"patching_rect": [
-						60.0,
-						224.0,
-						260.0,
-						18.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						350.0,
-						84.0,
-						278.0,
-						20.0
-					],
-					"lines": 1,
-					"keymode": 1,
-					"outputmode": 1,
-					"text": "~/Music/Ableton/User Library/humppa"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-route-folder",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						310.0,
-						280.0,
-						70.0,
-						18.0
-					],
-					"text": "route text"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-python-label",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						246.0,
-						40.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						644.0,
-						86.0,
-						44.0,
-						16.0
-					],
-					"text": "python"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-python",
-					"maxclass": "textedit",
-					"numinlets": 1,
-					"numoutlets": 4,
-					"outlettype": [
-						"",
-						"int",
-						"",
-						""
-					],
-					"patching_rect": [
-						60.0,
-						244.0,
-						120.0,
-						18.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						692.0,
-						84.0,
-						214.0,
-						20.0
-					],
-					"lines": 1,
-					"keymode": 1,
-					"outputmode": 1,
-					"text": "python3"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-route-python",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						410.0,
-						280.0,
-						70.0,
-						18.0
-					],
-					"text": "route text"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-src",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						206.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend source"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-role",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						110.0,
-						206.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend role"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-inst",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						210.0,
-						206.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend instrument"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-tgt",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						310.0,
-						206.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend target"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-slot",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						410.0,
-						206.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend slot"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-write",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						236.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend write"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-refresh",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						110.0,
-						236.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend refresh"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-load",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						210.0,
-						236.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend load"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-style",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						296.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend style"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-folder",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						310.0,
-						266.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend folder"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-python",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						410.0,
-						266.0,
-						90.0,
-						18.0
-					],
-					"text": "prepend python"
 				}
 			},
 			{
@@ -878,7 +467,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						110.0,
+						118.0,
 						74.0,
 						16.0
 					],
@@ -905,8 +494,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						108.0,
-						200.0,
+						116.0,
+						196.0,
 						20.0
 					],
 					"parameter_enable": 0,
@@ -914,23 +503,32 @@
 						"flat",
 						",",
 						"sections"
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-pre-feel",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						656.0,
-						114.0,
-						90.0,
-						18.0
 					],
-					"text": "prepend feel"
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
+					]
 				}
 			},
 			{
@@ -949,7 +547,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						132.0,
+						141.0,
 						74.0,
 						16.0
 					],
@@ -976,8 +574,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						130.0,
-						200.0,
+						139.0,
+						196.0,
 						20.0
 					],
 					"parameter_enable": 0,
@@ -989,7 +587,497 @@
 						"adventurous",
 						",",
 						"wild"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
 					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-tgt-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						10.0,
+						144.0,
+						72.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						296.0,
+						26.0,
+						76.0,
+						16.0
+					],
+					"text": "target track"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-tgt",
+					"maxclass": "umenu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"int",
+						"",
+						""
+					],
+					"patching_rect": [
+						100.0,
+						142.0,
+						160.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						376.0,
+						24.0,
+						152.0,
+						20.0
+					],
+					"parameter_enable": 0,
+					"items": [
+						"1",
+						",",
+						"2 (new track)"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-slot-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						170.0,
+						144.0,
+						72.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						296.0,
+						50.0,
+						76.0,
+						16.0
+					],
+					"text": "first slot"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-slot",
+					"maxclass": "umenu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"int",
+						"",
+						""
+					],
+					"patching_rect": [
+						210.0,
+						142.0,
+						80.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						376.0,
+						48.0,
+						68.0,
+						20.0
+					],
+					"parameter_enable": 0,
+					"items": [
+						"1",
+						",",
+						"2",
+						",",
+						"3",
+						",",
+						"4",
+						",",
+						"5",
+						",",
+						"6",
+						",",
+						"7",
+						",",
+						"8",
+						",",
+						"9",
+						",",
+						"10",
+						",",
+						"11",
+						",",
+						"12",
+						",",
+						"13",
+						",",
+						"14",
+						",",
+						"15",
+						",",
+						"16"
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color1": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"bgfillcolor_color2": [
+						0.16,
+						0.16,
+						0.16,
+						1.0
+					],
+					"textcolor": [
+						0.92,
+						0.92,
+						0.92,
+						1.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-write",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						10.0,
+						176.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						296.0,
+						76.0,
+						24.0,
+						24.0
+					],
+					"parameter_enable": 0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-write-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						80.0,
+						176.0,
+						80.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						324.0,
+						80.0,
+						54.0,
+						16.0
+					],
+					"text": "WRITE",
+					"fontsize": 12.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-refresh",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						170.0,
+						176.0,
+						30.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						386.0,
+						76.0,
+						24.0,
+						24.0
+					],
+					"parameter_enable": 0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-refresh-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						205.0,
+						176.0,
+						60.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						414.0,
+						80.0,
+						52.0,
+						16.0
+					],
+					"text": "refresh"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-src",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						10.0,
+						206.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend source"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-role",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						110.0,
+						206.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend role"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-inst",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						210.0,
+						206.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend instrument"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-tgt",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						310.0,
+						206.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend target"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-slot",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						410.0,
+						206.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend slot"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-write",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						10.0,
+						236.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend write"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-refresh",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						110.0,
+						236.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend refresh"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-load",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						210.0,
+						236.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend load"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-style",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						10.0,
+						296.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend style"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-feel",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						656.0,
+						114.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend feel"
 				}
 			},
 			{
@@ -997,8 +1085,10 @@
 					"id": "obj-pre-explore",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
 					"patching_rect": [
 						656.0,
 						138.0,
@@ -1023,7 +1113,7 @@
 						70.0,
 						18.0
 					],
-					"text": "loadmess 2"
+					"text": "loadmess 1"
 				}
 			},
 			{
@@ -1061,10 +1151,10 @@
 					"patching_rect": [
 						310.0,
 						250.0,
-						120.0,
+						180.0,
 						18.0
 					],
-					"text": "route status status-2 status-3 tracks target-name"
+					"text": "route status status-2 status-3 tracks target-tracks"
 				}
 			},
 			{
@@ -1072,10 +1162,11 @@
 					"id": "obj-this",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 2,
+					"numoutlets": 3,
 					"outlettype": [
 						"bang",
-						"bang"
+						"",
+						""
 					],
 					"patching_rect": [
 						10.0,
@@ -1206,9 +1297,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						644.0,
-						6.0,
-						262.0,
+						552.0,
+						24.0,
+						234.0,
 						12.0
 					],
 					"text": "1. put a MIDI clip with your line on a track",
@@ -1230,12 +1321,12 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						644.0,
-						18.0,
-						262.0,
+						552.0,
+						36.0,
+						234.0,
 						12.0
 					],
-					"text": "2. refresh, then pick that track as the source",
+					"text": "2. refresh fills source and target track menus",
 					"fontsize": 9.0
 				}
 			},
@@ -1254,12 +1345,12 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						644.0,
-						30.0,
-						262.0,
+						552.0,
+						48.0,
+						234.0,
 						12.0
 					],
-					"text": "3. choose what to add, and the track it goes on",
+					"text": "3. pick role, feel, explore and target slot",
 					"fontsize": 9.0
 				}
 			},
@@ -1278,9 +1369,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						644.0,
-						42.0,
-						262.0,
+						552.0,
+						60.0,
+						234.0,
 						12.0
 					],
 					"text": "4. WRITE: new clips land in the set, yours stays",
@@ -1302,9 +1393,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
-						112.0,
-						604.0,
+						296.0,
+						110.0,
+						490.0,
 						15.0
 					],
 					"text": "waiting for Live",
@@ -1316,8 +1407,10 @@
 					"id": "obj-set",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
 					"patching_rect": [
 						1110.0,
 						100.0,
@@ -1342,9 +1435,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
-						127.0,
-						604.0,
+						296.0,
+						125.0,
+						490.0,
 						15.0
 					],
 					"text": "",
@@ -1356,8 +1449,10 @@
 					"id": "obj-set-2",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
 					"patching_rect": [
 						1110.0,
 						118.0,
@@ -1382,9 +1477,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
-						142.0,
-						604.0,
+						296.0,
+						140.0,
+						490.0,
 						15.0
 					],
 					"text": "",
@@ -1396,8 +1491,10 @@
 					"id": "obj-set-3",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
 					"patching_rect": [
 						1110.0,
 						136.0,
@@ -1410,11 +1507,11 @@
 			{
 				"box": {
 					"id": "obj-launch",
-					"maxclass": "toggle",
+					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [
-						"int"
+						""
 					],
 					"patching_rect": [
 						700.0,
@@ -1424,10 +1521,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						826.0,
-						56.0,
-						24.0,
-						24.0
+						474.0,
+						78.0,
+						20.0,
+						20.0
 					],
 					"parameter_enable": 0,
 					"varname": "obj-launch"
@@ -1448,9 +1545,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						854.0,
-						60.0,
-						54.0,
+						498.0,
+						80.0,
+						48.0,
 						16.0
 					],
 					"text": "launch",
@@ -1462,8 +1559,10 @@
 					"id": "obj-pre-launch",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
 					"patching_rect": [
 						790.0,
 						220.0,
@@ -1471,78 +1570,6 @@
 						18.0
 					],
 					"text": "prepend launch"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-target-name",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						700.0,
-						170.0,
-						200.0,
-						16.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						452.0,
-						30.0,
-						176.0,
-						16.0
-					],
-					"text": "",
-					"varname": "obj-target-name"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-set-target-name",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						1110.0,
-						170.0,
-						70.0,
-						18.0
-					],
-					"text": "prepend set"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-declare-0",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						320.0,
-						240.0,
-						18.0
-					],
-					"text": "declare path \"~/Music/Ableton/User Library\""
-				}
-			},
-			{
-				"box": {
-					"id": "obj-declare-1",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"patching_rect": [
-						10.0,
-						296.0,
-						240.0,
-						18.0
-					],
-					"text": "declare path \"~/Music/Ableton/User Library/humppa/device\""
 				}
 			},
 			{
@@ -1559,7 +1586,7 @@
 					"patching_rect": [
 						260.0,
 						320.0,
-						150.0,
+						160.0,
 						18.0
 					],
 					"text": "route loadend terminated"
@@ -1672,6 +1699,30 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-tgt",
+						1
+					],
+					"destination": [
+						"obj-pre-tgt",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-slot",
+						1
+					],
+					"destination": [
+						"obj-pre-slot",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-role",
 						0
 					],
@@ -1696,11 +1747,11 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-tgt",
+						"obj-style",
 						0
 					],
 					"destination": [
-						"obj-pre-tgt",
+						"obj-pre-style",
 						0
 					]
 				}
@@ -1708,11 +1759,23 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-slot",
+						"obj-feel",
 						0
 					],
 					"destination": [
-						"obj-pre-slot",
+						"obj-pre-feel",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-explore",
+						0
+					],
+					"destination": [
+						"obj-pre-explore",
 						0
 					]
 				}
@@ -1828,11 +1891,11 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-style",
+						"obj-pre-style",
 						0
 					],
 					"destination": [
-						"obj-pre-style",
+						"obj-node",
 						0
 					]
 				}
@@ -1840,7 +1903,19 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-pre-style",
+						"obj-pre-feel",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-explore",
 						0
 					],
 					"destination": [
@@ -1912,126 +1987,6 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-folder",
-						0
-					],
-					"destination": [
-						"obj-route-folder",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-route-folder",
-						0
-					],
-					"destination": [
-						"obj-pre-folder",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-python",
-						0
-					],
-					"destination": [
-						"obj-route-python",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-route-python",
-						0
-					],
-					"destination": [
-						"obj-pre-python",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-feel",
-						0
-					],
-					"destination": [
-						"obj-pre-feel",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-feel",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-explore",
-						0
-					],
-					"destination": [
-						"obj-pre-explore",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-explore",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-folder",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-pre-python",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-midiin",
 						0
 					],
@@ -2085,6 +2040,18 @@
 					],
 					"destination": [
 						"obj-src",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-out",
+						4
+					],
+					"destination": [
+						"obj-tgt",
 						0
 					]
 				}
@@ -2188,30 +2155,6 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-route-out",
-						4
-					],
-					"destination": [
-						"obj-set-target-name",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-set-target-name",
-						0
-					],
-					"destination": [
-						"obj-target-name",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-this",
 						0
 					],
@@ -2285,6 +2228,18 @@
 				"patchline": {
 					"source": [
 						"obj-engine",
+						0
+					],
+					"destination": [
+						"obj-pre-load",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-engine",
 						1
 					],
 					"destination": [
@@ -2328,6 +2283,26 @@
 						0
 					]
 				}
+			}
+		],
+		"dependency_cache": [
+			{
+				"name": "band.js",
+				"bootpath": ".",
+				"type": "TEXT",
+				"implicit": 1
+			},
+			{
+				"name": "panel.js",
+				"bootpath": ".",
+				"type": "TEXT",
+				"implicit": 1
+			},
+			{
+				"name": "cli.js",
+				"bootpath": ".",
+				"type": "TEXT",
+				"implicit": 1
 			}
 		]
 	}

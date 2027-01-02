@@ -1,6 +1,6 @@
 // Humppa, Max for Live front panel.
 // The arranging itself is the tested Python package; this file only collects the
-// choices, runs `python3 -m humppa live ...` and reports what came back.
+// menu choices, runs `python3 -m humppa live ...` and reports what came back.
 const maxAPI = require('max-api');
 const { execFile } = require('child_process');
 const fs = require('fs');
@@ -21,7 +21,7 @@ const INSTRUMENTS = ['auto', 'electric-guitar', 'acoustic-guitar', 'electric-bas
 // picks its own, which is what auto is.
 const STYLES = ['auto', 'heavy', 'sparse', 'stabs', 'strummed', 'picked',
     'driving', 'walking', 'rock', 'halftime', 'busy', 'shaker', 'tambourine',
-    'comp', 'broken', 'pad', 'swell', 'line', 'queen'];
+    'comp', 'broken', 'pad', 'swell', 'line', 'queen', 'offbeat', 'stab'];
 // How tightly the band plays: flat is every bar the same, sections plays a loud
 // one tight and a quiet one loose. The menu sends the index, so this is the
 // menu's list in the menu's order.
@@ -29,13 +29,12 @@ const FEELS = ['flat', 'sections'];
 // Harmonic exploration levels: off is the plain pool, the rest widen it and
 // change the scoring. The menu sends the index, so this is the menu's list.
 const EXPLORES = ['off', 'mild', 'adventurous', 'wild'];
-// Live is launched from the Dock and has no shell PATH, so python3 often is not
-// on it. Try the field first, then the usual places, then remember what worked.
-const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
-    '/usr/bin/python3', 'python3'];
+
+const DEFAULT_FOLDER = '~/Music/Ableton/User Library/humppa';
+const MARKER = path.join('humppa', '__main__.py');
 
 const settings = {
-    folder: '~/Music/Ableton/User Library/humppa',
+    folder: DEFAULT_FOLDER,
     python: 'python3',
     source: 1,
     role: 'band',
@@ -48,8 +47,11 @@ const settings = {
     launch: false,
 };
 
+let explicitFolder = false;
+
 function folderPath() {
-    return cli.expand(settings.folder);
+    if (explicitFolder) return cli.expand(settings.folder);
+    return cli.findFolder('humppa', __dirname, MARKER, [DEFAULT_FOLDER]);
 }
 
 let running = false;
@@ -74,10 +76,10 @@ function run(args, done) {
 
 function withPython(work, onFail) {
     cli.resolveBinary('python', settings.python,
-        [settings.python, ...CANDIDATES.filter((c) => c !== settings.python)],
+        cli.pythonCandidates(settings.python),
         (found) => {
             if (!found) {
-                say('no python3 found: set the python field');
+                say('no python 3.10+ found: install python3 (or uv python install 3.12)');
                 if (onFail) onFail();
                 return;
             }
@@ -110,11 +112,22 @@ function runWith(python, args, done, finish) {
         });
 }
 
-// The set as last read, so the panel can name the track the number points at.
+// The set as last read, so the panel keeps both track menus in sync with Live.
 let tracks = [];
 
-function nameTarget() {
-    maxAPI.outlet('target-name', panel.targetName(tracks, settings.target));
+function populateTrackMenus(list) {
+    const items = list.map((t) => `${t.index + 1} ${t.name}`);
+    if (!items.length) return;
+    maxAPI.outlet('tracks', 'clear');
+    items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
+    const srcIdx = Math.max(0, Math.min(settings.source - 1, items.length - 1));
+    maxAPI.outlet('tracks', 'set', srcIdx);
+
+    const targetItems = [...items, `${items.length + 1} (new track)`];
+    maxAPI.outlet('target-tracks', 'clear');
+    targetItems.forEach((item) => maxAPI.outlet('target-tracks', 'append', item));
+    const tgtIdx = Math.max(0, Math.min(settings.target - 1, targetItems.length - 1));
+    maxAPI.outlet('target-tracks', 'set', tgtIdx);
 }
 
 function refresh() {
@@ -123,15 +136,8 @@ function refresh() {
             say(data.error || 'cannot read the Live set');
             return;
         }
-        const items = data.tracks.map((t) => `${t.index + 1} ${t.name}`);
-        if (items.length) {
-            maxAPI.outlet('tracks', 'clear');
-            items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
-            // refilling a menu puts it back on its first item
-            maxAPI.outlet('tracks', 'set', settings.source - 1);
-        }
         tracks = data.tracks;
-        nameTarget();
+        populateTrackMenus(tracks);
         const metre = data.signature.join('/');
         say(`Live: ${data.tempo} bpm ${metre}, ${tracks.length} tracks`);
     });
@@ -161,16 +167,23 @@ function write() {
 // Only the folder is checked here, on the disk. The interpreter is not: nothing
 // has been probed when the set opens, so deciding it here would say "no python3"
 // on every open. `withPython` probes and reports it when a press actually runs.
-function advice() {
-    const main = path.join(folderPath(), 'humppa', '__main__.py');
+function advice(overrideDir) {
+    const resolved = overrideDir ? cli.expand(overrideDir) : folderPath();
+    const main = path.join(resolved, MARKER);
     if (!fs.existsSync(main)) {
-        return `no humppa/ in ${folderPath()}: unzip the package there, or `
-            + 'set the folder';
+        return `no humppa/ in ${resolved}: put the package in `
+            + `${DEFAULT_FOLDER} (or ~/.humppa/device.json)`;
     }
     return '';
 }
 
+let startupTimer = null;
+
 function load() {
+    if (startupTimer) {
+        clearTimeout(startupTimer);
+        startupTimer = null;
+    }
     const problem = advice();
     if (problem) say(problem);
     else refresh();
@@ -180,15 +193,16 @@ maxAPI.addHandler('load', load);
 maxAPI.addHandler('refresh', refresh);
 maxAPI.addHandler('write', write);
 maxAPI.addHandler('launch', (v) => { settings.launch = Number(v) === 1; });
-// the menu sends its text, "3 Keys": the track number is what it starts with
+// Both track menus send their text, e.g. "3 Keys" or "5 (new track)".
 maxAPI.addHandler('source', (v) => {
-    settings.source = parseInt(v, 10) || settings.source;
+    settings.source = cli.parseIndex(v, settings.source);
 });
 maxAPI.addHandler('target', (v) => {
-    settings.target = Number(v) || settings.target;
-    nameTarget();
+    settings.target = cli.parseIndex(v, settings.target);
 });
-maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || settings.slot; });
+maxAPI.addHandler('slot', (v) => {
+    settings.slot = cli.parseIndex(v, settings.slot);
+});
 maxAPI.addHandler('role', (v) => { settings.role = cli.pick(v, ROLES, settings.role); });
 maxAPI.addHandler('instrument', (v) => {
     const name = cli.pick(v, INSTRUMENTS, 'auto');
@@ -204,13 +218,18 @@ maxAPI.addHandler('explore', (v) => {
     const name = cli.pick(v, EXPLORES, 'off');
     settings.explore = name === 'off' ? '' : name;
 });
-maxAPI.addHandler('folder', (v) => { settings.folder = cli.unquote(v); });
+// Retained for programmatic/test overrides; users never have to type these.
+maxAPI.addHandler('folder', (v) => {
+    settings.folder = cli.unquote(v);
+    explicitFolder = true;
+});
 maxAPI.addHandler('python', (v) => {
     settings.python = cli.unquote(v);
     cli.invalidate('python');
 });
 
-// The set is not always ready the instant the device loads.
-setTimeout(load, 1500);
+// Fallback if Live's loadend arrives before this timer; cancelled when load runs.
+startupTimer = setTimeout(load, 1500);
+if (startupTimer.unref) startupTimer.unref();
 
-module.exports = { advice, settings };
+module.exports = { advice, folderPath, settings };

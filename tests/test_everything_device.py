@@ -39,13 +39,23 @@ class EverythingDevice(unittest.TestCase):
 
     def test_the_menu_and_the_script_agree(self):
         """The menu sends an index, so the panel's list and the script's must match."""
-        block = re.search(r"TOOLS = \[(.*?)\]", _read("device/make_device.py"), re.S).group(1)
-        menu = re.findall(r'"([^"]+)"', block)
-        script = re.search(r"const TOOLS = \[(.*?)\];",
-                           _read("device/everything.js"), re.S).group(1)
-        listed = re.findall(r"'([^']+)'", script)
-        self.assertEqual(listed, menu)
-        self.assertEqual(listed[0], "humppa: band", "the menu starts on humppa")
+        for const_name, first in (
+            ("TOOLS", "humppa: band"),
+            ("KEYS", "auto"),
+            ("SCALES", "auto"),
+            ("PROGRESSIONS", "auto"),
+            ("TIME_SIGNATURES", "auto"),
+            ("DRUM_STYLES", "auto"),
+            ("CLIPS_PRESETS", "auto"),
+        ):
+            block = re.search(rf"{const_name} = \[(.*?)\]",
+                              _read("device/make_device.py"), re.S).group(1)
+            menu = re.findall(r'"([^"]+)"', block)
+            script = re.search(rf"const {const_name} = \[(.*?)\];",
+                               _read("device/everything.js"), re.S).group(1)
+            listed = re.findall(r"'([^']+)'", script)
+            self.assertEqual(listed, menu, const_name)
+            self.assertEqual(listed[0], first, f"{const_name} must start with {first}")
 
     def test_humppa_band_runs_the_live_command_for_the_whole_band(self):
         built = self.command({"tool": "humppa: band", "source": 1, "target": 2,
@@ -200,14 +210,18 @@ class EverythingDevice(unittest.TestCase):
 
     def test_the_humppa_device_names_a_folder_without_the_package_in_it(self):
         """The first-run failure is a folder that does not hold humppa/."""
-        script = ("const m = require('./device/band.js');"
-                  "process.stdout.write(m.advice()); process.exit(0);")
-        # an empty home: a real install in the developer's own must not answer
-        with tempfile.TemporaryDirectory() as home:
+        # Copy the bundled scripts into an isolated temp folder to simulate Live
+        # unpacking the .amxd, with an empty HOME so no local install matches.
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as unpacked:
+            for name in ("band.js", "panel.js", "cli.js"):
+                shutil.copy(os.path.join(ROOT, "device", name),
+                            os.path.join(unpacked, name))
+            script = (f"const m = require({json.dumps(os.path.join(unpacked, 'band.js'))});"
+                      "process.stdout.write(m.advice()); process.exit(0);")
             env = dict(os.environ, HOME=home,
                        NODE_PATH=os.path.join(ROOT, "device", "test"))
             result = subprocess.run(   # noqa: PLW1510  the return code is checked below
-                ["node", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                ["node", "-e", script], cwd=unpacked, capture_output=True, text=True,
                 env=env, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         self.assertIn("no humppa/", result.stdout)

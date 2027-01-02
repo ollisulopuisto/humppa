@@ -1,9 +1,10 @@
 // Helpers shared by the humppa and HumppaEverything panels:
-// expanding a path, picking a menu item by index or name, and finding an
-// interpreter on this machine. Keeping them in one file means a change to how
-// python or uv is located is made once, for both panels.
+// expanding a path, picking a menu item by index or name, finding the package
+// folder without asking the user to type it, and locating python/uv on macOS.
 const { execFile } = require('child_process');
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 
 function unquote(value) {
     const text = String(value);
@@ -23,6 +24,89 @@ function pick(value, list, fallback) {
         return fallback;
     }
     return list.indexOf(String(value)) >= 0 ? String(value) : fallback;
+}
+
+// Parse a 1-based track or slot number from either a number or menu text like
+// "3 Keys", "5 (new track)", or "slot 2".
+function parseIndex(value, fallback) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+        return Math.floor(value);
+    }
+    const match = String(value || '').match(/\d+/);
+    if (!match) return fallback;
+    const parsed = parseInt(match[0], 10);
+    return parsed > 0 ? parsed : fallback;
+}
+
+// Optional user config (~/.humppa/device.json) for non-default repo or python
+// locations so the device panels never need editable path fields.
+function readConfig() {
+    try {
+        const file = path.join(os.homedir(), '.humppa', 'device.json');
+        if (!fs.existsSync(file)) return {};
+        const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+// Find a local repository folder automatically: check an explicit override
+// first, then the optional config file, then standard fallbacks (such as User
+// Library), then the script's own parent folder when running inside the repo.
+function findFolder(key, scriptDir, marker, fallbacks) {
+    const config = readConfig();
+    const tries = [];
+    if (config[key]) tries.push(expand(config[key]));
+    (fallbacks || []).forEach((item) => tries.push(expand(item)));
+    if (scriptDir) tries.push(path.resolve(scriptDir, '..'));
+    for (const dir of tries) {
+        if (dir && fs.existsSync(path.join(dir, marker))) return dir;
+    }
+    return tries[0] || '';
+}
+
+// Collect uv-managed Python 3.10+ binaries installed under ~/.local/share/uv.
+function uvPythons() {
+    try {
+        const root = path.join(os.homedir(), '.local', 'share', 'uv', 'python');
+        if (!fs.existsSync(root)) return [];
+        return fs.readdirSync(root)
+            .filter((name) => name.startsWith('cpython-3.'))
+            .sort()
+            .reverse()
+            .map((name) => path.join(root, name, 'bin', 'python3'))
+            .filter((bin) => fs.existsSync(bin));
+    } catch {
+        return [];
+    }
+}
+
+function pythonCandidates(configured) {
+    const config = readConfig();
+    const raw = [
+        configured,
+        config.python,
+        ...uvPythons(),
+        '/opt/homebrew/bin/python3',
+        '/usr/local/bin/python3',
+        '/usr/bin/python3',
+        'python3',
+    ].filter(Boolean);
+    return Array.from(new Set(raw));
+}
+
+function uvCandidates(configured) {
+    const config = readConfig();
+    const raw = [
+        configured,
+        config.uv,
+        '/opt/homebrew/bin/uv',
+        '/usr/local/bin/uv',
+        '~/.local/bin/uv',
+        'uv',
+    ].filter(Boolean);
+    return Array.from(new Set(raw));
 }
 
 function probe(candidates, args, done) {
@@ -60,4 +144,17 @@ function state() {
     return { python: resolved.python || null, uv: resolved.uv || null };
 }
 
-module.exports = { unquote, pick, expand, probe, resolveBinary, invalidate, state };
+module.exports = {
+    unquote,
+    pick,
+    expand,
+    parseIndex,
+    readConfig,
+    findFolder,
+    pythonCandidates,
+    uvCandidates,
+    probe,
+    resolveBinary,
+    invalidate,
+    state,
+};

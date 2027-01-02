@@ -28,20 +28,21 @@ Install, once:
 
 1. Unzip this package to `~/Music/Ableton/User Library/humppa`, so that
    folder holds `humppa/`.
-2. Copy `device/Humppa.amxd`, `device/band.js` **and** `device/panel.js` into
-   `~/Music/Ableton/User Library/` — they have to sit in the same folder,
-   because the device finds its Node scripts by relative path.
+2. Copy `device/Humppa.amxd` into `~/Music/Ableton/User Library/` (it bundles
+   `band.js`, `panel.js` and `cli.js` inside the `.amxd` container).
 3. In Live, open the browser's User Library and drag **Humppa** onto a
    MIDI track. It is a MIDI effect, so it goes before the instrument.
-4. The device reads the set on load: the source menu fills with your track names
-   and the log shows tempo and track count, newest line on top. Press **refresh** after
-   adding tracks. **launch** plays what WRITE writes as soon as it is there.
+4. The device reads the set on load: both track menus fill with your track
+   names (with `(new track)` appended to target) and the log shows tempo and
+   track count, newest line on top. Press **refresh** after adding tracks.
+   **launch** plays what WRITE writes as soon as it is there.
 
-Fields: source track, role, instrument, target track, first slot to try
-(the next free one is used if it is taken), plus the folder
-the Python lives in and the Python command (default `python3`). WRITE reports
-how many notes it wrote, how many fingering problems it found and how many
-clashes with the source track, or the error.
+Controls (all dropdown menus or toggles — no typing fields): source track,
+role, instrument, style, feel, explore, target track, first slot (the next free
+one is used if it is taken), and launch. Repo and Python paths are resolved
+automatically (with optional overrides in `~/.humppa/device.json`). WRITE
+reports how many notes it wrote, how many fingering problems it found and how
+many clashes with the source track, or the error.
 
 **Role `band` writes the whole band in one press.** It arranges the bass, the
 guitar, the keys and the drums, and puts them on the four tracks starting at the
@@ -75,14 +76,14 @@ own command, and reports what came back in the status line.
 | `imagine: generate` | `uv run imagine-music.py --generate` | the imagine-music folder |
 
 Nothing of the other two repositories is bundled with this one: the panel calls
-their commands, so their dependencies stay theirs. The `humppa`, `ableton` and
-`imagine` fields are folders, and `python` and `uv` are executable paths: they
-are the paths you typed, run as you typed them, so they are yours to set and
-nobody else's to inherit. The ableton and imagine folders start empty rather
-than guessing where your repositories live, and a press says which one is
-missing. `ableton: harmonize` reads the `clips` field (a pair like `1:1,2:1`)
-and not the progression field, so a chord string left over from the chords tool
-cannot be read as clip references. `imagine: generate` needs that
+their commands, so their dependencies stay theirs. All panel controls are
+dropdown menus or toggles (no typing fields). Folders and `python`/`uv` are
+resolved automatically from `~/Music/Ableton/User Library/` or optional
+overrides in `~/.humppa/device.json` — the ableton and imagine folders never
+guess personal checkout paths, and a press says which one is missing.
+`ableton: harmonize` reads the `clips` menu (presets like `1:1,2:1`, or `auto`
+for `source:1,target:slot`) and not the progression menu. `imagine: generate`
+needs that
 project's model key and writes a file rather than a clip, and the ableton tools
 need their own `uv sync` the first time. `device/make_device.py` builds both
 devices from their descriptions and verifies both containers.
