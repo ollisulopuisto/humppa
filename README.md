@@ -491,6 +491,7 @@ humppa/          the package: one module per idea
   song_cli.py      the song command
   explore.py       wider chord pools: borrowed, mediants, substitutions
   form.py          phrases, repeats, intros and endings read from the line
+  motif.py         the line's hook, and its rhythm fitted to a gap
   decisions.py     what was decided, and why
 device/            the Max for Live device
   band.js          the panel: menus, status line, writing into Live
@@ -532,7 +533,7 @@ themselves. They are, in groups:
 - **MIDI files in and out** — `test_midi`, `test_midi_reader`, `test_midi_writer`, `test_render`, `test_division`, `test_round_trips`: the SMF writer, the piano roll and the tab.
 - **The commands** — `test_cli_args`, `test_demo`, `test_demo_line`, `test_default_target`, `test_song`, `test_takes`, `test_takes_files`, `test_slots`: file-in/files-out, the demo line, the song command, every take, slots and takes.
 - **Live, OSC and the device** — `test_live`, `test_osc_replies`, `test_panel`, `test_device`, `test_device_engine`, `test_device_wiring`, `test_everything_device`: the OSC client against the fake AbletonOSC, and the device's Node script end to end.
-- **Metre, form and sections** — `test_meter_from_file`, `test_metre_patterns`, `test_form`: metres other than 4/4, and sections cut from the line.
+- **Metre, form and sections** — `test_meter_from_file`, `test_metre_patterns`, `test_form`, `test_motif`: metres other than 4/4, sections cut from the line, and the line's hook.
 - **Exploration and decisions** — `test_explore`, `test_decisions`, `test_queen_voices`: wider chord pools, and every decision with its reason.
 - **The suite and the bench** — `test_docs`, `test_llm`, `test_timing`, `test_bench_lines`, `test_listen`, `test_squareness`: the docs stay true, the optional local model, render timing, and the listening bench lines and page.
 
