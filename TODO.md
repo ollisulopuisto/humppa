@@ -87,7 +87,7 @@ Before any new musical feature, so there is something to judge it with.
       page that plays A and B and records the choice.
 - [x] Squareness numbers per render: repetition, syncopation, density and
       register contour, distinct fills.
-- [ ] Record a baseline from `main`.
+- [x] Record a baseline from `main`.
 - [ ] First things to try against it: stops and unison hits, hook quoting, fifty
       candidates and keep the best, bass slides.
 

@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bench"))
 
 import squareness
+from lines import LINES
 
 from humppa import band
 from humppa import fretboard as fb
@@ -129,6 +130,25 @@ class IntegrationTest(unittest.TestCase):
             code = squareness.main(["--line", "nope"])
         self.assertEqual(code, 2)
         self.assertIn("unknown line", said.getvalue())
+
+
+class BaselineTest(unittest.TestCase):
+    def test_the_recorded_baseline_from_main_covers_every_line(self):
+        baseline = json.loads((ROOT / "bench" / "baseline.json").read_text())
+        self.assertEqual(set(baseline), {"main"})
+        metrics = baseline["main"]
+        self.assertEqual(set(metrics), {line.name for line in LINES})
+        keys = {"repetition", "syncopation", "density_contour",
+                "register_contour", "distinct_fills"}
+        for name, row in metrics.items():
+            self.assertEqual(set(row), keys, name)
+            self.assertGreaterEqual(row["repetition"], 0.0, name)
+            self.assertLessEqual(row["repetition"], 1.0, name)
+            self.assertGreaterEqual(row["syncopation"], 0.0, name)
+            self.assertLessEqual(row["syncopation"], 1.0, name)
+            self.assertGreaterEqual(row["density_contour"], 0.0, name)
+            self.assertGreaterEqual(row["register_contour"], 0.0, name)
+            self.assertGreaterEqual(row["distinct_fills"], 0, name)
 
 
 if __name__ == "__main__":
