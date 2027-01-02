@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 
-from . import arrange, band, cli, smf, song
+from . import arrange, band, cli, smf, song, takes
 from . import fretboard as fb
 
 
@@ -39,12 +39,23 @@ def main(argv: list[str] | None = None) -> int:
                              "secondary dominants")
     args = parser.parse_args(argv)
 
-    bpm = 96.0
-    bar_len = 4.0
+    if args.demo:
+        midi = cli.demo_line()
+    else:
+        try:
+            midi = smf.read(args.input)
+        except (OSError, ValueError) as exc:
+            print(f"cannot read {args.input}: {exc}")
+            return 1
+
+    bpm = float(midi.tempo or 120.0)
+    signature = midi.signature
+    numerator, denominator = signature
+    bar_len = numerator * 4.0 / denominator
 
     if args.demo:
         raw = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
-               for n in cli.demo_line().tracks[0].notes]
+               for n in midi.tracks[0].notes]
         line_notes = arrange.melody_of(raw)
         total_bars = 16
         # The demo song: verse in A minor laid back, chorus modulates to C
@@ -95,21 +106,13 @@ def main(argv: list[str] | None = None) -> int:
             ),
         ]
     else:
-        try:
-            midi = smf.read(args.input)
-        except (OSError, ValueError) as exc:
-            print(f"cannot read {args.input}: {exc}")
-            return 1
         raw = [fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
                for n in smf.melody_line(midi)]
         if not raw:
             print(f"cannot read {args.input}: it has no notes")
             return 1
         line_notes = arrange.melody_of(raw)
-        total_bars = int(line_notes[-1].end / bar_len) + 1 if line_notes else 0
-        if total_bars == 0:
-            print(f"cannot read {args.input}: it has no bars")
-            return 1
+        total_bars = arrange.bars_for(max(n.end for n in line_notes), bar_len)
         # Split the line into equal sections, alternating laid back / full tilt.
         num_sections = (total_bars + args.section_bars - 1) // args.section_bars
         sections = []
@@ -129,17 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     my_song = song.Song(sections=sections, bpm=bpm, bar_len=bar_len)
     arranged = song.arrange_song(my_song, explore=args.explore)
 
-    # One track per part, in band order.
-    tracks = [smf.Track(name="Line", channel=3,
-                        notes=[smf.RawNote(n.pitch, n.start, n.dur, n.velocity, 3)
-                               for n in arranged.line])]
-    for role in band.BAND:
-        item = arranged.parts.get(role)
-        if item:
-            tracks.append(cli.to_track(item.part, item.part.name))
-
-    smf.write(args.out, smf.MidiFile(ppq=960, tempo=bpm, signature=(4, 4),
-                                     tracks=tracks))
+    smf.write(args.out, smf.MidiFile(ppq=960, tempo=bpm, signature=signature,
+                                     tracks=takes.tracks_for(arranged)))
     print(f"{args.out}: {len(sections)} sections, {sum(s.bars for s in sections)} bars, "
           f"{len(arranged.findings)} clashes")
     for section in sections:
@@ -147,10 +141,8 @@ def main(argv: list[str] | None = None) -> int:
         insts = f" ({section.instruments})" if section.instruments else ""
         print(f"  {section.name:8} take {section.take + 1}: "
               f"{band.TAKES[section.take].name}{key}{insts}")
-    for role in band.BAND:
-        item = arranged.parts.get(role)
-        if item:
-            print(f"  {role:8} {(item.part.notes and len(item.part.notes)) or 0} notes")
+    for role, item in arranged.parts.items():
+        print(f"  {role:8} {len(item.part.notes)} notes")
     for finding in arranged.findings:
         print(f"  {finding.render()}")
     return 0

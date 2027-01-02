@@ -11,14 +11,19 @@ NAMES = {"bass": "Bass", "rhythm": "Guitar", "harmony": "Keys", "lead": "Counter
          "drums": "Drums", "strings": "String Section", "percussion": "Percussion"}
 
 
-def _file(midi: smf.MidiFile, played: band.Band) -> smf.MidiFile:
-    """The line and the band around it, in the tune's own tempo and metre."""
+def tracks_for(played: band.Band) -> list[smf.Track]:
+    """The line and every arranged part, one track each, extra voices included."""
     line = [smf.RawNote(n.pitch, n.start, n.dur, n.velocity, 3) for n in played.line]
     tracks = [smf.Track(name="Line", channel=3, notes=line)]
     tracks.extend(cli.to_track(played.parts[role].part, name)
                   for role, name in NAMES.items() if role in played.parts)
+    return tracks
+
+
+def _file(midi: smf.MidiFile, played: band.Band) -> smf.MidiFile:
+    """The line and the band around it, in the tune's own tempo and metre."""
     return smf.MidiFile(ppq=midi.ppq, tempo=played.plan.bpm, signature=midi.signature,
-                        tracks=tracks)
+                        tracks=tracks_for(played))
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,12 +1,15 @@
 """Song mode: one band flowing through many sections, verse to chorus to bridge."""
+import contextlib
+import io
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from humppa import arrange, band, cli, song
+from humppa import arrange, band, cli, smf, song, song_cli
 from humppa import fretboard as fb
 
 
@@ -137,6 +140,39 @@ class ArrangeSongTest(unittest.TestCase):
         arranged = song.arrange_song(my_song)
         self.assertEqual(arranged.plan.tonic, 0)
         self.assertEqual(arranged.plan.mode, "major")
+
+
+class SongCommandTest(unittest.TestCase):
+    def test_the_demo_song_keeps_strings_and_percussion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = os.path.join(folder, "song.mid")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = song_cli.main(["--demo", "--out", out])
+            self.assertEqual(code, 0)
+            written = smf.read(out)
+        names = {track.name for track in written.tracks}
+        self.assertIn("String Section", names)
+        self.assertIn("Percussion", names)
+        for track in written.tracks:
+            if track.name in ("String Section", "Percussion"):
+                self.assertTrue(track.notes, f"{track.name} has no notes")
+
+    def test_input_file_sets_tempo_and_metre(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, "in.mid")
+            out = os.path.join(folder, "out.mid")
+            notes = [smf.RawNote(60, beat, 1.0, 96, 3) for beat in (0, 3, 6, 9, 12, 15, 18, 21)]
+            smf.write(source, smf.MidiFile(
+                ppq=480, tempo=132.0, signature=(3, 4),
+                tracks=[smf.Track(name="Line", channel=3, notes=notes)]))
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                code = song_cli.main(["--in", source, "--out", out])
+            self.assertEqual(code, 0, said.getvalue())
+            written = smf.read(out)
+        self.assertAlmostEqual(written.tempo, 132.0, places=2)
+        self.assertEqual(written.signature, (3, 4))
+        self.assertIn("8 bars", said.getvalue())
 
 
 if __name__ == "__main__":
