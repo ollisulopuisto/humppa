@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--section-bars", type=int, default=4,
                         help="bars per section (default 4)")
     parser.add_argument("--take", type=int, default=None,
-                        help="use this take for every section (0-6), overriding per-section takes")
+                        help="use this take for every section (1-8), overriding per-section takes")
     args = parser.parse_args(argv)
 
     bpm = 96.0
@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="chorus",
                 line=_section_line(line_notes, 4, 8, bar_len),
                 bars=4,
-                take=3,          # full tilt: everybody in, busy kit
+                take=4,          # full tilt: everybody in, busy kit
                 energy=0.85,
                 fill=True,
                 key_change=(0, "major"),      # modulate to C major
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="bridge",
                 line=_section_line(line_notes, 8, 12, bar_len),
                 bars=4,
-                take=7,          # radiohead: textural, floating
+                take=8,          # radiohead: textural, floating
                 energy=0.60,
                 fill=True,
                 key_change=(5, "major"),      # modulate to F major
@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="chorus",
                 line=_section_line(line_notes, 12, 16, bar_len),
                 bars=4,
-                take=5,          # full band: strings and shaker on top
+                take=6,          # full band: strings and shaker on top
                 energy=0.85,
                 fill=False,
                 # back home: A minor, no modulation
@@ -111,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         for i in range(num_sections):
             start_bar = i * args.section_bars
             end_bar = min(start_bar + args.section_bars, total_bars)
-            take = args.take if args.take is not None else (i % 2)
+            take = args.take - 1 if args.take is not None else (i % 2)
             sections.append(song.Section(
                 name=f"S{i+1}",
                 line=_section_line(line_notes, start_bar, end_bar, bar_len),

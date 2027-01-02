@@ -168,8 +168,8 @@ def arrange_song(song: Song, explore: str | None = None) -> band.Band:
         bpm=song.bpm,
         bar_len=song.bar_len,
         bars=total_bars,
-        tonic=home_tonic or 9,
-        mode=home_mode or "minor",
+        tonic=home_tonic if home_tonic is not None else 9,
+        mode=home_mode if home_mode is not None else "minor",
         sections=plan_sections,
         chords=list(all_chords),
     )

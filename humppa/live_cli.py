@@ -315,10 +315,18 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
     """
     notes = clip["notes"]
     numerator, denominator = song["signature"]
+    # Get the roles needed for this take - including extra roles like strings, brass, percussion
+    # that are not in the basic BAND tuple
     roles = list(bandmod.BAND)
+    take_idx = args.take if args.take is not None else 0
+    take = bandmod.TAKES[take_idx]
+    # Include extra roles that this take needs
+    for role in ("strings", "brass", "percussion"):
+        if role in take.styles:
+            roles.append(role)
     first = (args.to_track - 1) if args.to_track else source.index + 1
     targets = [first + offset for offset in range(len(roles))]
-    slot, take = _slot_and_take(args, song, targets,
+    slot, take_idx = _slot_and_take(args, song, targets,
                                 {take.name for take in bandmod.TAKES})
     arranged = bandmod.arrange_band(
         line, song["tempo"], bar_len, bars,
@@ -326,7 +334,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
         mode=song_scale.mode if song_scale else None,
         seed=args.seed, swing=args.swing, humanise=args.humanise,
         metre=(numerator, denominator), scale=song_scale,
-        feel_sections=args.feel == "sections", take=take, loops=True)
+        feel_sections=args.feel == "sections", take=take_idx, loops=True)
     have_tracks = len(song["tracks"])
     would_create = []
     if targets[0] > source.index and targets[-1] >= have_tracks:

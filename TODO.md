@@ -21,19 +21,19 @@ suite and the linter.
 
 ## Now: bugs in what is already there
 
-- [ ] **Half the takes lose parts in Live.** `with strings`, `full band`,
+- [x] **Half the takes lose parts in Live.** `with strings`, `full band`,
       `ballad` and `radiohead` write strings or percussion, but
       `humppa/live_cli.py` only sends the roles in `band.BAND`. The report does
       not mention it. Write the extra parts, and say how many tracks are needed.
-- [ ] **`humppa song` loses them too.** Same loop in `humppa/song_cli.py`: the
+- [x] **`humppa song` loses them too.** Same loop in `humppa/song_cli.py`: the
       demo's last chorus casts strings and a shaker, and `song.mid` has neither.
       `humppa takes` does it right; share its code.
-- [ ] **A song in C is labelled as A.** `tonic=home_tonic or 9` in
+- [x] **A song in C is labelled as A.** `tonic=home_tonic or 9` in
       `humppa/song.py` treats C (0) as missing. Test with `is None`. The
       `tonic=... else None` in the same function has the same flaw.
-- [ ] **`humppa song --in` ignores the file's tempo and metre** and always uses
+- [x] **`humppa song --in` ignores the file's tempo and metre** and always uses
       96 bpm and 4/4. `smf.read` already returns both.
-- [ ] **Takes count from 1 in `live` and from 0 in `song`**, and the `song` help
+- [x] **Takes count from 1 in `live` and from 0 in `song`**, and the `song` help
       says 0-6 when there are eight. Count from 1 everywhere.
 
 ## Next: explore that you can hear
