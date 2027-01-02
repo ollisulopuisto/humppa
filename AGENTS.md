@@ -143,7 +143,7 @@ No install or deploy step: the package uses the Python standard library only
 Python 3.10–3.12, and the device build.
 
 ```
-python3 -m unittest discover -s tests   # full suite (566 tests, ~35s)
+python3 -m unittest discover -s tests   # full suite (~35s)
 ruff check .                            # Python lint (CI pins ruff==0.17.8)
 npx eslint@10.17.0 device               # Max for Live JS lint
 python3 device/make_device.py           # rebuild and verify Humppa*.maxpat/.amxd

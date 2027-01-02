@@ -85,7 +85,7 @@ Before any new musical feature, so there is something to judge it with.
       modal, sparse, busy, a bassline, a riff.
 - [x] `bench/listen.py`: render every line with two versions, shuffled, with a
       page that plays A and B and records the choice.
-- [ ] Squareness numbers per render: repetition, syncopation, density and
+- [x] Squareness numbers per render: repetition, syncopation, density and
       register contour, distinct fills.
 - [ ] Record a baseline from `main`.
 - [ ] First things to try against it: stops and unison hits, hook quoting, fifty
