@@ -12,7 +12,7 @@ from . import parts as partsmod
 from . import section as sectionmod
 from .harmony import PC_NAMES, Chord
 from .instruments import Instrument
-from .plan import Plan, build_sections
+from .plan import Plan, Section, build_sections
 from .space import Space
 from .styles import style_for
 
@@ -21,15 +21,20 @@ BAND_KEY = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
 
 
 # The device arranges one role per button press, and every press rebuilt the
-# same plan: key detection and the chord search over the whole line, five times
-# for five parts. The answer depends only on the line and the settings, so the
-# latest one is kept and the Plan is rebuilt around it. Only one entry is held,
-# because only the line being arranged is ever asked for twice.
-_PLAN_CACHE: dict[tuple, tuple[int, str, list[Chord], list, float | None]] = {}
+# same plan: key detection, chord search, section form, reasons, and second
+# chords over the whole line, five times for five parts. All of those depend
+# only on the line and the settings, so the latest template is kept and a fresh
+# Plan (with fresh mutable lists and Section copies) is rebuilt around it. Only
+# one entry is held, because only the line being arranged is ever asked for
+# twice.
+_PLAN_CACHE: dict[tuple, tuple] = {}
 
 
 def _line_signature(line: list[fb.Note]) -> tuple:
-    return tuple((n.pitch, round(n.start, 4), round(n.dur, 4)) for n in line)
+    # velocity is included because build_sections (form.build_form) weights bar
+    # activity by note.velocity.
+    return tuple((n.pitch, round(n.start, 4), round(n.dur, 4), n.velocity)
+                 for n in line)
 
 
 LOUD = 0.7        # the energy a section has to reach to carry a second chord
@@ -57,16 +62,26 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                                       scale=scale, pool=pool,
                                       explored=explored, explore_level=explore)
         chords = [candidates[bar][0][0] for bar in range(bars)]
+        built = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
+                     sections=build_sections(bars, line, bar_len),
+                     chords=list(chords), signature=metre)
+        record_reasons(built, line, chords, candidates, confidence, bar_len, scale)
+        add_second_chords(built, line, scale)
         _PLAN_CACHE.clear()
-        _PLAN_CACHE[signature] = (tonic, mode, chords, candidates, confidence)
-        cached = (tonic, mode, chords, candidates, confidence)
-    tonic, mode, chords, candidates, confidence = cached
-    plan = Plan(bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
-                sections=build_sections(bars, line, bar_len), chords=list(chords),
-                signature=metre)
-    record_reasons(plan, line, chords, candidates, confidence, bar_len, scale)
-    add_second_chords(plan, line, scale)
-    return plan
+        cached = (tonic, mode, tuple(built.chords), tuple(built.sections),
+                  tuple(built.halves), tuple(built.decisions))
+        _PLAN_CACHE[signature] = cached
+    tonic, mode, chords, sections, halves, decisions = cached
+    return Plan(
+        bpm=bpm, bar_len=bar_len, bars=bars, tonic=tonic, mode=mode,
+        sections=[Section(s.name, s.start_bar, s.bars, s.energy, s.driver,
+                          s.why, s.driver_why, s.state, s.fill)
+                  for s in sections],
+        chords=list(chords),
+        decisions=list(decisions),
+        halves=list(halves),
+        signature=metre,
+    )
 
 
 def add_second_chords(plan: Plan, line, scale=None) -> None:

@@ -205,3 +205,18 @@ process, fake Live with a 100 ms tick, median: one track 0.82 -> 0.48 s, five
 **Tried:** 256 questions a batch for notes too. Full-size answers overran the
 socket buffer in 3 of 20 bursts; 64 a batch lost none in 100. Keep `BIG_ANSWERS`
 for anything whose answer can fill a datagram.
+
+## 2027-01-02 - make_plan: cache sections, reasons and second chords too
+
+**Learning:** `_PLAN_CACHE` kept key and chords, but every cache hit still
+re-ran `build_sections` (`form.build_form`), `record_reasons` (`explain_chord`),
+and `add_second_chords`. `form.build_form` weights bar activity by
+`note.velocity`, so caching sections requires `note.velocity` in
+`_line_signature`.
+
+**Action:** cache the built `(chords, sections, halves, decisions)` tuple and
+return a fresh `Plan` with copied `Section` objects and fresh lists. Bench
+(9 reps, median): `band` 16 bars 17.4 -> 11.5 ms, 64 bars 62.3 -> 46.6 ms,
+256 bars 256.4 -> 226.3 ms; `role` 16 bars 2.3 -> 1.2 ms, 64 bars 8.1 -> 4.8 ms,
+256 bars 27.1 -> 20.0 ms. Demo MIDI is byte-identical; 60 randomized lines
+matched cold vs warm with 0 mismatches.

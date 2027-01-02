@@ -121,3 +121,44 @@ class BarIndex(unittest.TestCase):
                              "a note in the first half must not stop the second chord")
         self.assertIsNone(self._second_chord_for(2.5),
                           "a note a step over the new root in the second half must")
+
+
+class PlanCacheTest(unittest.TestCase):
+    def test_cached_plan_does_not_share_mutable_state(self):
+        from humppa import arrange
+        from humppa import fretboard as fb
+        line = [fb.Note(pitch=60 + (i % 4), start=float(i), dur=0.75, velocity=96)
+                for i in range(16)]
+        first = arrange.make_plan(line, 120.0, 4.0, 4)
+        first_sections = [(s.name, s.energy, s.driver) for s in first.sections]
+        first_chords = list(first.chords)
+        first_halves = list(first.halves)
+        first_decisions = list(first.decisions)
+
+        first.sections[0].energy = 0.01
+        first.sections[0].driver = "keys"
+        first.chords.clear()
+        first.halves.clear()
+        first.decisions.clear()
+
+        second = arrange.make_plan(line, 120.0, 4.0, 4)
+        self.assertEqual([(s.name, s.energy, s.driver) for s in second.sections],
+                         first_sections)
+        self.assertEqual(second.chords, first_chords)
+        self.assertEqual(second.halves, first_halves)
+        self.assertEqual(second.decisions, first_decisions)
+
+    def test_velocity_change_invalidates_plan_cache(self):
+        from humppa import arrange
+        from humppa import fretboard as fb
+        quiet = [fb.Note(pitch=60, start=float(i), dur=0.5, velocity=30)
+                 for i in range(32)]
+        loud_second = [
+            fb.Note(pitch=60, start=float(i), dur=0.5,
+                    velocity=30 if i < 16 else 120)
+            for i in range(32)
+        ]
+        p1 = arrange.make_plan(quiet, 120.0, 4.0, 8)
+        p2 = arrange.make_plan(loud_second, 120.0, 4.0, 8)
+        self.assertNotEqual([s.energy for s in p1.sections],
+                            [s.energy for s in p2.sections])
