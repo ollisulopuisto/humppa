@@ -198,11 +198,13 @@ def _keep_the_third(parts: dict, plan) -> dict:
             # moment ago has already replaced one of these notes, and looking
             # for a note that is no longer there is what stopped the pass
             inside = [note for note in keys if start <= note.start < end]
-            # and a note this pass has just restored is not moved a second time:
-            # taking the root away to put the third back would leave the bar
-            # with the hole it started with, one tone along
+            # and the note to move is one that names nothing: taking the root
+            # away to put the third back would leave the bar with the hole it
+            # started with, one tone along. A note this pass has just restored
+            # is not moved a second time for the same reason.
             movable = [note for note in inside
-                       if all(note is not done for done in restored)] or inside
+                       if note.pitch % 12 not in wanted
+                       and all(note is not done for done in restored)] or inside
             top = max(movable, key=lambda note: note.pitch)
             held = {note.pitch for note in inside}
             choices = [p for p in range(lo, hi + 1) if p % 12 == pc and p not in held]
