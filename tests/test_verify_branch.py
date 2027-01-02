@@ -4,6 +4,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -94,6 +95,28 @@ class DebugOutputTest(unittest.TestCase):
             verify_branch.check_debug_output("device/band.js", "// console.log('commented')\n"),
             [],
         )
+
+
+class RuffCommandTest(unittest.TestCase):
+    """Homebrew and uv install ruff as a program this Python cannot import."""
+
+    def command(self, *, module, program):
+        with mock.patch("importlib.util.find_spec", return_value=module), \
+                mock.patch("shutil.which", return_value=program):
+            return verify_branch.ruff_command()
+
+    def test_the_module_wins_when_it_is_there(self):
+        self.assertEqual(self.command(module=object(), program="/opt/bin/ruff"),
+                         [sys.executable, "-m", "ruff"])
+
+    def test_the_program_will_do_without_the_module(self):
+        self.assertEqual(self.command(module=None, program="/opt/bin/ruff"),
+                         ["/opt/bin/ruff"])
+
+    def test_no_ruff_at_all_still_fails_the_check(self):
+        """Running the missing module exits non-zero; lint is never skipped."""
+        self.assertEqual(self.command(module=None, program=None),
+                         [sys.executable, "-m", "ruff"])
 
 
 class DemoAndRepoHygieneTest(unittest.TestCase):

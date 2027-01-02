@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Iterable
@@ -313,6 +315,18 @@ def install_hook(root: Path) -> int:
     return 0
 
 
+def ruff_command() -> list[str]:
+    """Ruff as a module of this Python, or as the program on the PATH.
+
+    With neither, the module form is returned anyway: running it fails, and a
+    missing linter has to fail the check rather than skip it.
+    """
+    program = shutil.which("ruff")
+    if importlib.util.find_spec("ruff") is None and program:
+        return [program]
+    return [sys.executable, "-m", "ruff"]
+
+
 def _run_step(cmd: list[str], cwd: Path) -> int:
     print(f"verify_branch: running {' '.join(cmd)}")
     return subprocess.run(cmd, cwd=cwd).returncode  # noqa: PLW1510
@@ -367,7 +381,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.quick:
         for cmd in (
-            [sys.executable, "-m", "ruff", "check", "."],
+            [*ruff_command(), "check", "."],
             ["npx", "eslint@10.17.0", "device"],
             [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
         ):
