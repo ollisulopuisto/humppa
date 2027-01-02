@@ -143,6 +143,7 @@ No install or deploy step: the package uses the Python standard library only
 Python 3.10–3.12, and the device build.
 
 ```
+python3 scripts/verify_branch.py        # guardrails + ruff + eslint + full suite
 python3 -m unittest discover -s tests   # full suite (~35s)
 ruff check .                            # Python lint (CI pins ruff==0.17.8)
 npx eslint@10.17.0 device               # Max for Live JS lint
@@ -184,3 +185,27 @@ once. Then add the answer there as a rule, so it is never asked again.
   confirmation; claim `.amxd` devices have been verified in a real Live or Max
   session; change musical output in a pure performance commit without proving
   byte-identical MIDI.
+
+## Agent Guardrails Principles
+
+1. **Mechanical gates beat prose rules.** Enforce non-negotiable rules in
+   `scripts/verify_branch.py`, wired into `.githooks/pre-commit` (`--quick --staged`),
+   agent verification (full mode before opening a PR), and CI (`--quick --all`).
+   Every rule has an explicit flag/env override — never silent bypasses.
+2. **Separate specification from execution.** Keep architecture and ambiguity
+   with a human or frontier model. Give implementation slices 1–3 named files,
+   exact symbols and helpers to reuse, and an explicit **Do not touch** list.
+3. **Red-first and no-stub testing.** Specify concrete positive and adversarial
+   negative cases before editing. Block placeholder `test_*` functions (empty,
+   `pass`, `...` unless skipped) and leftover debug output (`print()` outside
+   CLI modules, `console.log()` in `device/`) mechanically.
+4. **Protect `main` and release paths.** Block direct commits on `main`/`master`
+   (allow detached `HEAD` for CI) and block unintended edits to `pyproject.toml`
+   and `.github/workflows/tests.yml` without `--allow-release`. Merging stays
+   human-approved.
+5. **Hold a quantitative non-regression floor.** Run a fast smoke check on
+   `demo_line()` (0 findings, expected note counts) and validate
+   `bench/baseline.json` (skipping cleanly with `[skip]` when absent).
+6. **Single source of truth for checks and task specs.** One verifier script
+   (`scripts/verify_branch.py`) and one task template documented in
+   `docs/guardrails-and-tasks.md`.
