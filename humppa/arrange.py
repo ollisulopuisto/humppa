@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import random
 
-from . import collisions, drummap, feel, harmony, instruments, physics, positions
+from . import collisions, drummap, feel, harmony, instruments, physics, positions, slides
 from . import decisions as decisionsmod
 from . import explore as exploremod
 from . import fretboard as fb
@@ -198,7 +198,7 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      swing: float = 0.0, humanise: float = 0.12,
                      drum_map=None, metre: tuple[int, int] | None = None,
                      scale=None, feel_sections: bool = False, loops: bool = False,
-                     explore: str | None = None
+                     explore: str | None = None, bass_slides: bool = False
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
     plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale,
@@ -305,6 +305,9 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     # same way the band path and the file path apply it
     part.notes = feel.offset(part.notes, chosen_style.microtiming)
     part.notes = trim_to_piece(part.notes, plan.bars * plan.bar_len)
+    if bass_slides and role == "bass" and instrument.board is not None:
+        # an overlap on purpose, so after every pass that would trim it
+        part.notes = slides.add(part.notes, instrument.board, bpm)
     return plan, part, problems, findings, chosen_style
 
 

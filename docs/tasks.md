@@ -28,7 +28,10 @@ and adversarial negative tests, and ends with `python3 scripts/verify_branch.py`
 - **Do not touch:** `main`, `pyproject.toml`, `.github/workflows/tests.yml`, `humppa/band.py`, `humppa/parts/*`, `ROADMAP.md`, `TODO.md`, dependencies
 - **Verify:** `python3 scripts/verify_branch.py`
 
-## 2. Opt-in bass slides (Phase 2)
+## 2. Opt-in bass slides (Phase 2) — done
+
+> Built as `humppa/slides.py` and applied last, not inside `bass_part`: the
+> feel pass trims every overlap on a string, so a slide written there is never heard.
 
 - **Goal:** Add an opt-in `slides: bool = False` option to `bass_part` that extends a bass note slightly into the next note on the same string (different fret) so `techniques.annotate` emits `"slide"`.
 - **Branch:** `feat/bass-slides` off `origin/main`

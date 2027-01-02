@@ -147,6 +147,9 @@ def main(argv: list[str] | None = None) -> int:
                              "loud one tight and a quiet one loose")
     parser.add_argument("--humanise", type=float, default=0.12,
                         help="0 to 1: timing drift and velocity curve")
+    parser.add_argument("--slides", action="store_true",
+                        help="let the bass slide into some of its notes; the two notes "
+                             "overlap, for a synth that plays legato")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--explore", choices=["mild", "adventurous", "wild"], default=None,
                         help="harmonic exploration level: mild adds modal mixture, "
@@ -231,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             mode=song_scale.mode if song_scale else None,
             metre=(numerator, denominator), scale=song_scale,
             feel_sections=args.feel == "sections", loops=True,
-            explore=args.explore)
+            explore=args.explore, bass_slides=args.slides)
         if reading.note():
             plan.log(reading.note())
 
@@ -341,7 +344,7 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
         seed=args.seed, swing=args.swing, humanise=args.humanise,
         metre=(numerator, denominator), scale=song_scale,
         feel_sections=args.feel == "sections", take=take_idx, loops=True,
-        explore=args.explore)
+        explore=args.explore, bass_slides=args.slides)
     have_tracks = len(song["tracks"])
     would_create = []
     if targets[0] > source.index and targets[-1] >= have_tracks:

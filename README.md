@@ -312,10 +312,20 @@ A message is either `{"type": "cc", "cc": 65, "value": 127}`, held for as long
 as the note sounds, or `{"type": "note", "pitch": 24, "length": 0.1}` for a key
 switch. `hold` overrides how long a CC stays on.
 
-The arranger does not write slides yet: it shortens a note rather than letting
-it run into the next one, so on the demo `modo-bass-2` sends nothing. The
-mapping is here so that writing a slide becomes a change to the arranger, not
-to every profile.
+The bass does not slide unless you ask, with `--slides` on the file command or
+on `live`:
+
+```
+python3 -m humppa --demo --slides --controls modo-bass-2 --out band.mid
+```
+
+A slide is two notes overlapping on one string, and that is all a synth in a
+legato or mono mode needs to hear one; the control profile adds the CC for a
+plugin that wants it. `humppa/slides.py` writes one only where a finger could
+carry the note: both notes fretted, touching, up to five frets apart, nothing
+else ringing, and at most one every eight beats. The bass is checked as separate
+notes first, because two notes on one string is otherwise a mistake. `live`
+writes the overlap but sends no CC.
 
 ## Styles
 
@@ -475,6 +485,7 @@ humppa/          the package: one module per idea
   voicing.py       voice leading
   positions.py     phrase-level fingering and hand positions
   feel.py          humanise and swing
+  slides.py        where the bass slides from one note into the next
   meter.py         metres other than 4/4
   collisions.py    the "not competing" checks
   smf.py           the MIDI writer
@@ -525,7 +536,7 @@ the piano roll and checks the picture, and without it those checks skip.
 No dependencies and no setup: the tests put the repository root on the path
 themselves. They are, in groups:
 
-- **The instrument and the hand** — `test_hand`, `test_physics`, `test_validate`, `test_range`, `test_playability`, `test_techniques`, `test_profile_validation`, `test_controls`: strings, frets, fingers, shifts, and what each instrument can and cannot do.
+- **The instrument and the hand** — `test_hand`, `test_physics`, `test_validate`, `test_range`, `test_playability`, `test_techniques`, `test_slides`, `test_profile_validation`, `test_controls`: strings, frets, fingers, shifts, and what each instrument can and cannot do.
 - **Harmony and key** — `test_harmony_density`, `test_scale`, `test_keys_stabs`, `test_rock_organ`, `test_turnaround`: key detection, chords per bar, root motion by fourth or fifth.
 - **The sung line and what answers it** — `test_counter`, `test_taste`, `test_feel`, `test_section_feel`: counter-lines, humanise, swing, and section energy.
 - **Arrangement, space and collisions** — `test_arrange`, `test_band`, `test_space`, `test_voicing_positions`, `test_section_contrast`, `test_more_strings`, `test_string_section`, `test_groove`, `test_drums`, `test_drums_parity`, `test_drummap`: the writers, the shared frequency space, voice leading, pocket, and drum maps.

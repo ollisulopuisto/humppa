@@ -15,7 +15,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from . import arrange, collisions, division, drummap, feel
+from . import arrange, collisions, division, drummap, feel, slides
 from . import counter as countermod
 from . import fretboard as fb
 from . import parts as partsmod
@@ -109,7 +109,8 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  take: int = 0, loops: bool = False,
                  plan: Plan | None = None,
                  instrument_overrides: dict[str, str] | None = None,
-                 explore: str | None = None) -> Band:
+                 explore: str | None = None,
+                 bass_slides: bool = False) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network.
 
     `take` counts from zero and goes round: each one casts the band in other styles.
@@ -117,6 +118,8 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
 
     `plan`, when given, is used instead of building one from the line: song mode
     builds one plan from many sections, and every part is written against it.
+
+    `bass_slides` joins some of the bass's neighbouring notes after everything else.
     """
     cast = TAKES[take % len(TAKES)]
     # a line, whatever the caller handed over: a clip's raw notes overlap, and a
@@ -249,4 +252,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                 item.part.notes = feel.humanise(item.part.notes, amount=humanise,
                                                 swing=swing, seed=seed,
                                                 bar_len=plan.bar_len)
+    if bass_slides and bass_inst.board is not None:
+        # an overlap on purpose, so after every pass that would trim it
+        bass.notes = slides.add(bass.notes, bass_inst.board, bpm)
     return band

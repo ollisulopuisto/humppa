@@ -15,6 +15,7 @@ from . import (
     physics,
     pocket,
     render,
+    slides,
     smf,
     techniques,
 )
@@ -328,6 +329,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demo", action="store_true", help="use the built-in A minor line")
     parser.add_argument("--out", default="band.mid", help="where to write the arrangement")
     parser.add_argument("--plan-md", default=None, help="write the plan sheet here")
+    parser.add_argument("--slides", action="store_true",
+                        help="let the bass slide into some of its notes; the two notes "
+                             "overlap, for a synth that plays legato or a control "
+                             "profile such as modo-bass-2")
     parser.add_argument("--controls", default="none",
                         help="which control profile the bass goes through: a "
                              "shipped name, or a path to a profile of your own")
@@ -407,6 +412,11 @@ def main(argv: list[str] | None = None) -> int:
                                      INSTRUMENTS["electric-guitar"], plan.bpm))
     keys_problems = physics.check(part_objects["keys"].notes, INSTRUMENTS["piano"], plan.bpm)
     findings = collisions.check(plan, bundle)
+    if args.slides:
+        # an overlap on purpose, so after the checks that refuse one
+        part_objects["bass"].notes = slides.add(part_objects["bass"].notes, fb.BASS,
+                                                plan.bpm)
+        bundle["bass"] = part_objects["bass"].notes
 
     # the arrangement is in the metre it was written in, and so is the file
     out = smf.MidiFile(ppq=midi.ppq, tempo=plan.bpm, signature=midi.signature)
