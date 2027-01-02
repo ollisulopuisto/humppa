@@ -81,7 +81,7 @@ Each is small, throwaway, and ends with a yes or a no in `docs/spikes/`.
 
 Before any new musical feature, so there is something to judge it with.
 
-- [ ] Twenty lines we may redistribute: slow, fast, 3/4, 7/8, major, minor,
+- [x] Twenty lines we may redistribute: slow, fast, 3/4, 7/8, major, minor,
       modal, sparse, busy, a bassline, a riff.
 - [ ] `bench/listen.py`: render every line with two versions, shuffled, with a
       page that plays A and B and records the choice.
