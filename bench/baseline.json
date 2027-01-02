@@ -4,28 +4,28 @@
       "repetition": 0.4286,
       "syncopation": 0.4153,
       "density_contour": 0.2526,
-      "register_contour": 6.8163,
+      "register_contour": 6.8319,
       "distinct_fills": 2
     },
     "fast-reel": {
       "repetition": 0.4828,
-      "syncopation": 0.4373,
-      "density_contour": 0.2708,
-      "register_contour": 7.8572,
+      "syncopation": 0.4068,
+      "density_contour": 0.237,
+      "register_contour": 6.5582,
       "distinct_fills": 2
     },
     "waltz-verse": {
       "repetition": 0.3448,
       "syncopation": 0.2169,
       "density_contour": 0.1494,
-      "register_contour": 1.7172,
+      "register_contour": 1.8076,
       "distinct_fills": 2
     },
     "seven-eight-dance": {
       "repetition": 0.3448,
-      "syncopation": 0.5018,
-      "density_contour": 0.1864,
-      "register_contour": 1.5916,
+      "syncopation": 0.4961,
+      "density_contour": 0.1883,
+      "register_contour": 2.0987,
       "distinct_fills": 2
     },
     "minor-lament": {
@@ -39,21 +39,21 @@
       "repetition": 0.4828,
       "syncopation": 0.4243,
       "density_contour": 0.3001,
-      "register_contour": 6.6805,
+      "register_contour": 6.6146,
       "distinct_fills": 2
     },
     "dorian-walk": {
-      "repetition": 0.4828,
-      "syncopation": 0.4572,
-      "density_contour": 0.3097,
-      "register_contour": 7.8995,
+      "repetition": 0.4333,
+      "syncopation": 0.4304,
+      "density_contour": 0.288,
+      "register_contour": 6.8672,
       "distinct_fills": 2
     },
     "mixolydian-drive": {
-      "repetition": 0.4,
-      "syncopation": 0.3984,
-      "density_contour": 0.2873,
-      "register_contour": 6.1326,
+      "repetition": 0.3333,
+      "syncopation": 0.3766,
+      "density_contour": 0.2684,
+      "register_contour": 5.2463,
       "distinct_fills": 2
     },
     "phrygian-dusk": {
@@ -74,7 +74,7 @@
       "repetition": 0.5,
       "syncopation": 0.4089,
       "density_contour": 0.3097,
-      "register_contour": 5.9706,
+      "register_contour": 5.9519,
       "distinct_fills": 2
     },
     "busy-patter": {
@@ -88,7 +88,7 @@
       "repetition": 0.4828,
       "syncopation": 0.4277,
       "density_contour": 0.3472,
-      "register_contour": 6.8231,
+      "register_contour": 6.9261,
       "distinct_fills": 2
     },
     "bass-ballad": {
@@ -109,7 +109,7 @@
       "repetition": 0.4483,
       "syncopation": 0.4498,
       "density_contour": 0.3039,
-      "register_contour": 7.485,
+      "register_contour": 7.4894,
       "distinct_fills": 2
     },
     "fast-minor-chase": {
@@ -120,24 +120,24 @@
       "distinct_fills": 2
     },
     "slow-seven": {
-      "repetition": 0.2667,
-      "syncopation": 0.5089,
-      "density_contour": 0.1628,
-      "register_contour": 1.3531,
+      "repetition": 0.3,
+      "syncopation": 0.5125,
+      "density_contour": 0.1519,
+      "register_contour": 0.9615,
       "distinct_fills": 2
     },
     "waltz-fast": {
-      "repetition": 0.2667,
-      "syncopation": 0.2055,
-      "density_contour": 0.1981,
-      "register_contour": 1.7071,
+      "repetition": 0.3,
+      "syncopation": 0.2232,
+      "density_contour": 0.182,
+      "register_contour": 1.3253,
       "distinct_fills": 2
     },
     "sparse-modal": {
       "repetition": 0.3448,
       "syncopation": 0.368,
       "density_contour": 0.363,
-      "register_contour": 7.9606,
+      "register_contour": 7.917,
       "distinct_fills": 2
     }
   }
