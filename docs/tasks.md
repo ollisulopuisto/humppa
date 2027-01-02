@@ -66,7 +66,11 @@ and adversarial negative tests, and ends with `python3 scripts/verify_branch.py`
 - **Do not touch:** `main`, `pyproject.toml`, `.github/workflows/tests.yml`, `humppa/arrange.py`, `humppa/band.py`, dependencies
 - **Verify:** `python3 scripts/verify_branch.py`
 
-## 5. Multi-seed band ranker: write many, keep one (Phase 2)
+## 5. Multi-seed band ranker: write many, keep one (Phase 2) — done, over takes
+
+> Built as `humppa/rank.py` over the eight takes. Seeds are not worth ranking:
+> twenty of them gave the same notes on 18 of the 20 bench lines. More candidates
+> need writers that vary more, which changes the music and needs a listening test.
 
 - **Goal:** Add `humppa/rank.py` with deterministic `best_band(line, ..., seeds=range(1, 11))` that arranges candidate bands, scores each transparently (clashes, physics problems, squareness), and returns the winner plus ranked score breakdown.
 - **Branch:** `feat/rank-candidates` off `origin/main`

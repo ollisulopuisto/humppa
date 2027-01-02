@@ -80,6 +80,9 @@ class BandPart:
     instrument: Instrument | None
     part: partsmod.Part
     style: object | None = None
+    # what the players of a section said about their own voices; None for a part
+    # with one player, which can be checked as it stands
+    problems: list[str] | None = None
 
 
 @dataclass
@@ -207,9 +210,9 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         style = style_for(inst.slug, cast.styles[role])
         plan.decide("style", f"the {role}", style.name, style.note)
         if role == "strings" and inst.slug == "strings" and style.texture != "choir":
-            part, _problems = arrange._string_section(
+            part, problems = arrange._string_section(
                 plan, space, style, bpm, band_key="strings")
-            band.parts[role] = BandPart(role, inst, part, style)
+            band.parts[role] = BandPart(role, inst, part, style, problems)
             continue
         if role == "percussion":
             part = partsmod.perc_part(plan, space, style, rng)

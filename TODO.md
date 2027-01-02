@@ -88,8 +88,14 @@ Before any new musical feature, so there is something to judge it with.
 - [x] Squareness numbers per render: repetition, syncopation, density and
       register contour, distinct fills.
 - [x] Record a baseline from `main`.
-- [ ] First things to try against it: stops and unison hits, hook quoting, fifty
-      candidates and keep the best, bass slides.
+- [ ] First things to try against it: stops and unison hits, hook quoting, bass
+      slides.
+- [x] Write many and keep the best: `humppa takes` scores all eight takes.
+- [ ] Fifty candidates need writers that vary: today the seed moves only the bass,
+      and only on 2 of the 20 bench lines.
+- [ ] The string section writes notes its own players cannot reach: over the bench,
+      50 hand positions off the board and 6 jumps that are too fast. The band used
+      to drop those reports; `humppa takes` now counts them.
 
 ## Docs
 
