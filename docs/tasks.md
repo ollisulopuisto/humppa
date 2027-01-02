@@ -40,7 +40,7 @@ and adversarial negative tests, and ends with `python3 scripts/verify_branch.py`
 - **Do not touch:** `main`, `pyproject.toml`, `.github/workflows/tests.yml`, `humppa/techniques.py`, `humppa/feel.py`, `demo/band.mid`, dependencies
 - **Verify:** `python3 scripts/verify_branch.py`
 
-## 3. Arrangement moves: stops and bass-only drops (Phase 2)
+## 3. Arrangement moves: stops and bass-only drops (Phase 2) — done
 
 - **Goal:** Add pure helper functions `stop_bar` (silence all parts after a beat inside a bar) and `solo_role` (drop every other role for a bar) to apply arrangement moves without touching writers.
 - **Branch:** `feat/arrangement-moves` off `origin/main`

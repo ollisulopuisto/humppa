@@ -487,6 +487,7 @@ humppa/          the package: one module per idea
   llm.py           the optional local model, off by default
   arrange.py       one line in, one part out
   band.py          one line in, the whole band out
+  moves.py         stops, and bars where one player is left alone
   song.py          many sections, one band through all of them
   song_cli.py      the song command
   explore.py       wider chord pools: borrowed, mediants, substitutions
@@ -528,7 +529,7 @@ themselves. They are, in groups:
 - **The instrument and the hand** — `test_hand`, `test_physics`, `test_validate`, `test_range`, `test_playability`, `test_techniques`, `test_profile_validation`, `test_controls`: strings, frets, fingers, shifts, and what each instrument can and cannot do.
 - **Harmony and key** — `test_harmony_density`, `test_scale`, `test_keys_stabs`, `test_rock_organ`, `test_turnaround`: key detection, chords per bar, root motion by fourth or fifth.
 - **The sung line and what answers it** — `test_counter`, `test_taste`, `test_feel`, `test_section_feel`: counter-lines, humanise, swing, and section energy.
-- **Arrangement, space and collisions** — `test_arrange`, `test_band`, `test_space`, `test_voicing_positions`, `test_section_contrast`, `test_more_strings`, `test_string_section`, `test_groove`, `test_drums`, `test_drums_parity`, `test_drummap`: the writers, the shared frequency space, voice leading, pocket, and drum maps.
+- **Arrangement, space and collisions** — `test_arrange`, `test_band`, `test_space`, `test_voicing_positions`, `test_section_contrast`, `test_more_strings`, `test_string_section`, `test_groove`, `test_drums`, `test_drums_parity`, `test_drummap`, `test_moves`: the writers, the shared frequency space, voice leading, pocket, drum maps, and stops.
 - **MIDI files in and out** — `test_midi`, `test_midi_reader`, `test_midi_writer`, `test_render`, `test_division`, `test_round_trips`: the SMF writer, the piano roll and the tab.
 - **The commands** — `test_cli_args`, `test_demo`, `test_demo_line`, `test_default_target`, `test_song`, `test_takes`, `test_takes_files`, `test_slots`: file-in/files-out, the demo line, the song command, every take, slots and takes.
 - **Live, OSC and the device** — `test_live`, `test_osc_replies`, `test_panel`, `test_device`, `test_device_engine`, `test_device_wiring`, `test_everything_device`: the OSC client against the fake AbletonOSC, and the device's Node script end to end.
