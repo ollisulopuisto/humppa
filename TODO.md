@@ -93,7 +93,7 @@ Before any new musical feature, so there is something to judge it with.
 
 ## Docs
 
-- [ ] The README's test table covers only part of `tests/`. Complete it or
+- [x] The README's test table covers only part of `tests/`. Complete it or
       replace it with a description of the groups.
 - [ ] One example per kind of song, with the command that makes it.
 

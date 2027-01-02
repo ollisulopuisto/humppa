@@ -522,21 +522,18 @@ The suite needs nothing beyond Python; with matplotlib installed it also draws
 the piano roll and checks the picture, and without it those checks skip.
 
 No dependencies and no setup: the tests put the repository root on the path
-themselves. They are:
+themselves. They are, in groups:
 
-| file | what it holds |
-| --- | --- |
-| `test_hand.py` | the hand model: fingers, strings, positions, shifts |
-| `test_physics.py` | what each instrument will and will not do |
-| `test_arrange.py` | all five roles, end to end, against the demo line |
-| `test_voicing_positions.py` | voice leading and phrase-level position planning |
-| `test_space.py` | the shared frequency space, its index and its cache |
-| `test_feel.py` | humanise and swing |
-| `test_midi.py` | the MIDI writer round trip |
-| `test_live.py` | the OSC layer against a fake AbletonOSC |
-| `test_llm.py` | the optional local model, including when it is not there |
-| `test_band.py` | the whole band in one go: the same notes as the file command, and what happens when a slot is taken |
-| `test_device.py` | the device's Node script end to end against the same fake |
+- **The instrument and the hand** — `test_hand`, `test_physics`, `test_validate`, `test_range`, `test_playability`, `test_techniques`, `test_profile_validation`, `test_controls`: strings, frets, fingers, shifts, and what each instrument can and cannot do.
+- **Harmony and key** — `test_harmony_density`, `test_scale`, `test_keys_stabs`, `test_rock_organ`, `test_turnaround`: key detection, chords per bar, root motion by fourth or fifth.
+- **The sung line and what answers it** — `test_counter`, `test_taste`, `test_feel`, `test_section_feel`: counter-lines, humanise, swing, and section energy.
+- **Arrangement, space and collisions** — `test_arrange`, `test_band`, `test_space`, `test_voicing_positions`, `test_section_contrast`, `test_more_strings`, `test_string_section`, `test_groove`, `test_drums`, `test_drums_parity`, `test_drummap`: the writers, the shared frequency space, voice leading, pocket, and drum maps.
+- **MIDI files in and out** — `test_midi`, `test_midi_reader`, `test_midi_writer`, `test_render`, `test_division`, `test_round_trips`: the SMF writer, the piano roll and the tab.
+- **The commands** — `test_cli_args`, `test_demo`, `test_demo_line`, `test_default_target`, `test_song`, `test_takes`, `test_takes_files`, `test_slots`: file-in/files-out, the demo line, the song command, every take, slots and takes.
+- **Live, OSC and the device** — `test_live`, `test_osc_replies`, `test_panel`, `test_device`, `test_device_engine`, `test_device_wiring`, `test_everything_device`: the OSC client against the fake AbletonOSC, and the device's Node script end to end.
+- **Metre, form and sections** — `test_meter_from_file`, `test_metre_patterns`, `test_form`: metres other than 4/4, and sections cut from the line.
+- **Exploration and decisions** — `test_explore`, `test_decisions`, `test_queen_voices`: wider chord pools, and every decision with its reason.
+- **The suite and the bench** — `test_docs`, `test_llm`, `test_timing`, `test_bench_lines`, `test_listen`, `test_squareness`: the docs stay true, the optional local model, render timing, and the listening bench lines and page.
 
 `tests/fake_live.py` is a small AbletonOSC that reproduces the behaviour that
 matters: an occupied clip slot is refused rather than layered over. The device
