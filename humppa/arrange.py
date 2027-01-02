@@ -6,6 +6,7 @@ import random
 
 from . import collisions, drummap, feel, harmony, instruments, physics, positions
 from . import decisions as decisionsmod
+from . import explore as exploremod
 from . import fretboard as fb
 from . import parts as partsmod
 from . import section as sectionmod
@@ -36,8 +37,9 @@ LOUD = 0.7        # the energy a section has to reach to carry a second chord
 
 def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
               tonic: int | None = None, mode: str | None = None,
-              metre: tuple[int, int] | None = None, scale=None) -> Plan:
-    signature = (bpm, bar_len, bars, tonic, mode, metre, scale,
+              metre: tuple[int, int] | None = None, scale=None,
+              explore: str | None = None) -> Plan:
+    signature = (bpm, bar_len, bars, tonic, mode, metre, scale, explore,
                  _line_signature(line))
     cached = _PLAN_CACHE.get(signature)
     if cached is None:
@@ -47,8 +49,9 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
             tonic, mode = scale.root, scale.mode
         elif tonic is None or mode is None:
             tonic, mode, confidence = harmony.detect_key(_raw(line))
+        pool = exploremod.pool_for(tonic, mode, explore) if explore else None
         candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len,
-                                      scale=scale)
+                                      scale=scale, pool=pool)
         chords = [candidates[bar][0][0] for bar in range(bars)]
         _PLAN_CACHE.clear()
         _PLAN_CACHE[signature] = (tonic, mode, chords, candidates, confidence)
@@ -173,10 +176,12 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                      seed: int = 7, style: str | None = None,
                      swing: float = 0.0, humanise: float = 0.12,
                      drum_map=None, metre: tuple[int, int] | None = None,
-                     scale=None, feel_sections: bool = False, loops: bool = False
+                     scale=None, feel_sections: bool = False, loops: bool = False,
+                     explore: str | None = None
                      ) -> tuple[Plan, partsmod.Part, list[str], list, object]:
     """Build the plan and the requested part. Rules only, no model."""
-    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
+    plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale,
+                     explore=explore)
     plan.loops = loops
     key = BAND_KEY.get(role, "keys")
     plan.bands[key] = (instrument.lo, instrument.hi)

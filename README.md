@@ -114,13 +114,17 @@ takes the next free one, and a scene is added when the track is full.
 
 **A second press is a second take.** With `--next-slot`, which the device always
 uses, each new slot plays the line another way and the clip is named after it. A
-band goes round four takes, `straight`, `strut`, `laid back` and `full tilt`; a
-single part goes through its instrument's own styles unless `--style` names one.
+band goes round eight takes, `straight`, `strut`, `laid back`, `full tilt`,
+`with strings`, `full band`, `ballad` and `radiohead`; a single part goes through
+its instrument's own styles unless `--style` names one.
 Set the first slot below the takes you have to start again from the first, or
 ask for one with `--take`.
 
-To hear the four side by side without Live, `python3 -m humppa takes --in
+To hear them side by side without Live, `python3 -m humppa takes --in
 line.mid` (or `--demo`) writes one MIDI file each into `takes/`.
+
+The last four takes add strings, and `full band` a shaker. Those extra parts are
+in the files `takes` writes; `live` writes only the bass, guitar, keys and drums.
 
 Clips loop, so a part written into Live turns round: the bass approaches the
 first chord again and the kit fills into the top, in a loop of four bars or
@@ -162,6 +166,20 @@ python3 -m humppa --in my-line.mid --out band.mid --print-tab
 
 Five tracks in one MIDI file, GM programs set, a chord marker on every bar.
 `--demo` uses a built-in 16-bar A minor line so it runs with no input.
+
+`--explore mild|adventurous|wild` widens the chords it may choose from, and
+`--radiohead` adds chords that float rather than land.
+
+A whole song, section by section, each with its own take:
+
+```
+python3 -m humppa song --demo --out song.mid
+python3 -m humppa song --in my-line.mid --section-bars 8 --out song.mid
+```
+
+The demo changes key and instruments between sections. Your own line is cut into
+equal sections, and is written at 96 bpm in 4/4 whatever the file says. The song
+file holds the four core parts, not the strings or percussion a take may add.
 
 ## Who decides what
 
@@ -433,10 +451,12 @@ measured, what changed and what was tried and reverted.
 
 ## Limits
 
-Rock first, 4/4, one chord per bar, sections in four-bar blocks. No swing, no
-audio, no melody writing, one part at a time. Rules stay in key, in range, inside
-the instrument's physics and out of each other's way; they are weak at surprise,
-phrasing and genre feel, so expect competent and a bit square.
+Rock first. Mostly one chord per bar, with a second one in loud sections. Other
+metres work, but the patterns were written for 4/4. No audio. Rules stay in key
+unless asked to explore, in range, inside the instrument's physics and out of
+each other's way; they are weak at surprise, phrasing and genre feel, so expect
+competent and a bit square. `ROADMAP.md` is the plan for that, and `TODO.md` is
+what comes next, known bugs included.
 
 ## Layout
 
@@ -445,7 +465,7 @@ humppa/          the package: one module per idea
   fretboard.py     notes, strings, frets, the hand, validate()
   harmony.py       key detection, chords, harmonisation of the line
   plan.py          key, sections, register bands, who owns which beats
-  parts.py         one writer per role
+  parts/           one writer per role
   counter.py       the line that answers a bassline
   physics.py       what the instrument will and will not do
   instruments.py   the ten instruments, as data
@@ -466,6 +486,11 @@ humppa/          the package: one module per idea
   llm.py           the optional local model, off by default
   arrange.py       one line in, one part out
   band.py          one line in, the whole band out
+  song.py          many sections, one band through all of them
+  song_cli.py      the song command
+  explore.py       wider chord pools: borrowed, mediants, substitutions
+  form.py          phrases, repeats, intros and endings read from the line
+  decisions.py     what was decided, and why
 device/            the Max for Live device
   band.js          the panel: menus, status line, writing into Live
   make_device.py   builds the .amxd from the .maxpat

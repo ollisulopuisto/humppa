@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from . import arrange, band, collisions, harmony
+from . import explore as exploremod
 from .arrange import _raw
 from .fretboard import Note as FBNote
 from .harmony import Chord
@@ -88,7 +89,7 @@ def _offset_notes(notes: list[FBNote], offset: float) -> list[FBNote]:
     return [replace(note, start=note.start + offset) for note in notes]
 
 
-def arrange_song(song: Song) -> band.Band:
+def arrange_song(song: Song, explore: str | None = None) -> band.Band:
     """Arrange a whole song: one band, many sections, transitions between them.
 
     Each section is arranged independently with its own take, so the verse can
@@ -126,6 +127,15 @@ def arrange_song(song: Song) -> band.Band:
             section.key_change if section.key_change else (home_tonic, home_mode))
         pool = harmony.radiohead_pool(section_tonic, section_mode) \
             if section.radiohead else None
+        if explore:
+            explored = exploremod.pool_for(section_tonic, section_mode, explore)
+            if pool is None:
+                pool = explored
+            else:
+                pool_names = {c.name() for c in pool}
+                for chord in explored:
+                    if chord.name() not in pool_names:
+                        pool.append(chord)
         candidates = harmony.harmonise(raw, section_tonic, section_mode,
                                        section.bars, song.bar_len, pool=pool)
         section_chords = [candidates[bar][0][0] for bar in range(section.bars)]

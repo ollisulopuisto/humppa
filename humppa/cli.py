@@ -20,10 +20,11 @@ from . import (
 )
 from . import counter as countermod
 from . import decisions as decisionsmod
+from . import explore as exploremod
 from . import fretboard as fb
 from . import parts as partsmod
 from .arrange import _avoid, add_second_chords
-from .harmony import PC_NAMES, Chord
+from .harmony import PC_NAMES, Chord, radiohead_pool
 from .instruments import INSTRUMENTS
 from .llm import Model
 from .plan import Plan, build_sections
@@ -152,7 +153,19 @@ def arrange(midi: smf.MidiFile, args) -> tuple[Plan, dict, dict, list]:
                         "the guitar drives, the keys hold texture",
                         section.driver_why)
 
-    candidates = harmony.harmonise(line, tonic, mode, bars, bar_len)
+    pool = None
+    if getattr(args, "explore", None):
+        pool = exploremod.pool_for(tonic, mode, args.explore)
+    if getattr(args, "radiohead", False):
+        radio = radiohead_pool(tonic, mode)
+        if pool is None:
+            pool = radio
+        else:
+            pool_names = {c.name() for c in pool}
+            for chord in radio:
+                if chord.name() not in pool_names:
+                    pool.append(chord)
+    candidates = harmony.harmonise(line, tonic, mode, bars, bar_len, pool=pool)
     rng = random.Random(args.seed)
     for bar in range(bars):
         options = candidates[bar]
@@ -329,6 +342,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--print-tab", action="store_true", help="print the bass tab")
     parser.add_argument("--tempo", type=float, default=None)
     parser.add_argument("--key", default=None, help="force a key, e.g. Am")
+    parser.add_argument("--explore", choices=["mild", "adventurous", "wild"],
+                        default=None, help="harmonic exploration level: mild "
+                        "adds modal mixture, adventurous adds chromatic "
+                        "mediants and the Neapolitan, wild adds augmented "
+                        "sixths, tritone substitutions and secondary dominants")
+    parser.add_argument("--radiohead", action="store_true", default=False,
+                        help="harmonise with Radiohead's non-functional colour "
+                        "chords: chromatic mediants, suspended dominants, "
+                        "added extensions — chords that float rather than land")
     # off by default: probing for a local model made the documented demo
     # command write "model unreachable" into the plan sheet on a machine that
     # never asked for a model, so the shipped plan could not be reproduced

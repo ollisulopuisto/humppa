@@ -106,7 +106,8 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
                  scale=None, feel_sections: bool = False,
                  take: int = 0, loops: bool = False,
                  plan: Plan | None = None,
-                 instrument_overrides: dict[str, str] | None = None) -> Band:
+                 instrument_overrides: dict[str, str] | None = None,
+                 explore: str | None = None) -> Band:
     """Write the whole band around `line`. Rules only, no model, no network.
 
     `take` counts from zero and goes round: each one casts the band in other styles.
@@ -121,7 +122,8 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     # one the file command reads
     line = arrange.melody_of(line)
     if plan is None:
-        plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale)
+        plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale,
+                         explore=explore)
     plan.loops = loops
     rng = random.Random(seed)
     space = Space()

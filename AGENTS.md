@@ -5,6 +5,9 @@
 One played line in, a band around it out. Rules only: no model in the arranging
 path, no network, no dependencies outside the Python standard library.
 
+`ROADMAP.md` is where it is going; `TODO.md` is what to do next, known bugs
+included.
+
 ## Before you change anything
 
 ```
