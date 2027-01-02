@@ -22,6 +22,30 @@ TIGHT = 0.7
 LOOSE = 0.5
 
 
+def _clamp_same_string(notes: list[Note]) -> list[Note]:
+    """Trim any jittered note so it cannot overlap the next note on the same string."""
+    if not notes or not any(n.string >= 0 for n in notes):
+        return notes
+    ordered = sorted(notes, key=lambda n: (n.start, n.pitch))
+    last_on_string: dict[int, int] = {}
+    for idx, note in enumerate(ordered):
+        if note.string < 0:
+            continue
+        prev_idx = last_on_string.get(note.string)
+        if prev_idx is not None:
+            prev = ordered[prev_idx]
+            if note.start > prev.start + 1e-6 and prev.start + prev.dur > note.start - 1e-4:
+                ordered[prev_idx] = Note(
+                    pitch=prev.pitch, start=prev.start,
+                    dur=max(0.05, note.start - prev.start - 1e-4),
+                    string=prev.string, fret=prev.fret, finger=prev.finger,
+                    position=prev.position, velocity=prev.velocity,
+                    role=prev.role, source=prev.source,
+                )
+        last_on_string[note.string] = idx
+    return ordered
+
+
 def offset(notes: list[Note], beats: float) -> list[Note]:
     """Move a whole part a little earlier or later, and change nothing else.
 
@@ -36,11 +60,13 @@ def offset(notes: list[Note], beats: float) -> list[Note]:
         raise ValueError(f"an offset of {beats:g} beats is not a pocket: this moves a "
                          f"whole part, and the most a pocket is worth is "
                          f"{MAX_OFFSET:g} of a beat")
-    return [Note(pitch=note.pitch, start=max(0.0, note.start + beats), dur=note.dur,
-                 string=note.string, fret=note.fret, finger=note.finger,
-                 position=note.position, velocity=note.velocity,
-                 role=note.role, source=note.source)
-            for note in notes]
+    return _clamp_same_string([
+        Note(pitch=note.pitch, start=max(0.0, note.start + beats), dur=note.dur,
+             string=note.string, fret=note.fret, finger=note.finger,
+             position=note.position, velocity=note.velocity,
+             role=note.role, source=note.source)
+        for note in notes
+    ])
 
 
 def by_section(notes: list[Note], plan, amount: float = 0.12, swing: float = 0.0,
@@ -72,7 +98,7 @@ def by_section(notes: list[Note], plan, amount: float = 0.12, swing: float = 0.0
             factor, swung = 1.0, swing
         out.extend(humanise(by_bar[bar], amount=amount * factor, swing=swung,
                             seed=seed + bar, bar_len=plan.bar_len))
-    return sorted(out, key=lambda note: (note.start, note.pitch))
+    return _clamp_same_string(out)
 
 
 def humanise(notes: list[Note], amount: float = 0.15, swing: float = 0.0,
@@ -113,4 +139,4 @@ def humanise(notes: list[Note], amount: float = 0.15, swing: float = 0.0,
                                 finger=note.finger, position=note.position,
                                 velocity=note.velocity, role=note.role,
                                 source=note.source))
-    return sorted(out, key=lambda n: (n.start, n.pitch))
+    return _clamp_same_string(out)

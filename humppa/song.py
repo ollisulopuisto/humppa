@@ -234,6 +234,13 @@ def arrange_song(song: Song, explore: str | None = None) -> band.Band:
         combined.parts[role] = band.BandPart(role, inst, part, style)
 
     # Cross-section collisions: check the whole stitched band at once.
+    for sb in section_bands:
+        for key, (lo, hi) in sb.plan.bands.items():
+            if key in plan.bands:
+                cur_lo, cur_hi = plan.bands[key]
+                plan.bands[key] = (min(cur_lo, lo), max(cur_hi, hi))
+            else:
+                plan.bands[key] = (lo, hi)
     role_to_instrument = {"bass": "bass", "rhythm": "guitar", "harmony": "keys",
                           "drums": "drums", "strings": "strings", "brass": "brass",
                           "percussion": "percussion", "lead": "line"}

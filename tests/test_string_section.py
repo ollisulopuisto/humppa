@@ -172,3 +172,17 @@ class Arranged(unittest.TestCase):
                         "more than one player per voice at an onset")
         self.assertTrue(any(len(pitches) == 3 for pitches in starts.values()),
                         "the section never sounds as three players")
+
+    def test_waltz_pad_and_swell_have_zero_fingerboard_problems(self):
+        waltz = [fb.Note(pitch=64 + (i % 4) * 2, start=float(i), dur=0.75, velocity=96)
+                 for i in range(24)]
+        for st in ("pad", "swell"):
+            _plan, _part, probs, _finds, _style = arrange.arrange_for_role(
+                waltz, 96.0, 3.0, 8, "harmony", INSTRUMENTS["strings"], style=st)
+            self.assertEqual(probs, [], f"waltz strings:{st}: {probs[:3]}")
+
+    def test_swell_spans_a_wide_velocity_range(self):
+        voices = section.write(self.plan, Space(), styles.style_for("strings", "pad"),
+                               self.line)
+        vels = [n.velocity for n in voices["viola"]]
+        self.assertGreaterEqual(max(vels) - min(vels), 30, f"narrow swell: {vels}")

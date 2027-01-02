@@ -42,6 +42,7 @@ class Take:
     name: str
     styles: dict[str, str]
     note: str
+    radiohead: bool = False
 
 
 # The styles are cast together because they collide together. Every combination
@@ -68,7 +69,8 @@ TAKES = (
           "space: held chords, slow bass, strings on the off-beats, drums that barely move"),
     Take("radiohead", {"bass": "sparse", "rhythm": "heavy", "harmony": "sparse",
                        "strings": "offbeat", "drums": "halftime"},
-          "textural: sparse bass, heavy guitar, held chord, strings off-beats, halftime kit"),
+          "textural: sparse bass, heavy guitar, held chord, strings off-beats, halftime kit",
+          radiohead=True),
 )
 
 
@@ -123,7 +125,7 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     line = arrange.melody_of(line)
     if plan is None:
         plan = make_plan(line, bpm, bar_len, bars, tonic, mode, metre, scale,
-                         explore=explore)
+                         explore=explore, radiohead=cast.radiohead)
     plan.loops = loops
     rng = random.Random(seed)
     space = Space()
@@ -204,6 +206,11 @@ def arrange_band(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         inst = inst_for(role, DEFAULT_INSTRUMENT[role])
         style = style_for(inst.slug, cast.styles[role])
         plan.decide("style", f"the {role}", style.name, style.note)
+        if role == "strings" and inst.slug == "strings" and style.texture != "choir":
+            part, _problems = arrange._string_section(
+                plan, space, style, bpm, band_key="strings")
+            band.parts[role] = BandPart(role, inst, part, style)
+            continue
         if role == "percussion":
             part = partsmod.perc_part(plan, space, style, rng)
         else:
