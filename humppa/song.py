@@ -199,15 +199,17 @@ def arrange_song(song: Song, explore: str | None = None) -> band.Band:
 
         section_line = [replace(note, start=note.start) for note in section.line]
 
+        section_tonic = (section.key_change[0] if section.key_change
+                         else home_tonic)
+        section_mode = (section.key_change[1] if section.key_change
+                        else home_mode)
         section_band = band.arrange_band(
             section_line,
             song.bpm,
             song.bar_len,
             section.bars,
-            tonic=section_tonic if (section_tonic := (
-                section.key_change[0] if section.key_change else home_tonic)) else None,
-            mode=section_mode if (section_mode := (
-                section.key_change[1] if section.key_change else home_mode)) else None,
+            tonic=section_tonic,
+            mode=section_mode,
             plan=sliced_plan,
             loops=False,
             take=section.take,

@@ -1,11 +1,19 @@
 """Exploration pools: each level widens the chord vocabulary, an unknown
 level falls back to the diatonic pool, and no exploration changes nothing."""
+import contextlib
+import importlib.util
+import io
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from humppa import arrange, band, cli
+from humppa import fretboard as fb
 from humppa.explore import (
     LEVELS,
     augmented_sixth_pool,
@@ -17,6 +25,8 @@ from humppa.explore import (
     tritone_sub_pool,
 )
 from humppa.harmony import chord_pool
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TONIC = 0   # C
 MODE = "major"
@@ -102,6 +112,110 @@ class ExplorePoolTest(unittest.TestCase):
         )
         # every level exists in LEVELS
         self.assertEqual(set(LEVELS), {"mild", "adventurous", "wild"})
+
+
+class ScoringTest(unittest.TestCase):
+    """The exploration level changes the scoring, not only the candidate pool."""
+
+    def test_level_changes_the_picked_chords(self):
+        # G# then E in C major: the chromatic mediant E major fits the line,
+        # but only the higher level's bonus lets it beat the borrowed Fm.
+        line = [fb.Note(68, 0, 2, 100), fb.Note(64, 2, 2, 100)]
+        mild = arrange.make_plan(line, 96.0, 4.0, 2, tonic=0, mode="major",
+                                 explore="mild")
+        adventurous = arrange.make_plan(line, 96.0, 4.0, 2, tonic=0, mode="major",
+                                        explore="adventurous")
+        self.assertEqual([c.name() for c in mild.chords], ["Fm", "Fm"])
+        self.assertEqual([c.name() for c in adventurous.chords], ["E", "E"])
+
+    def test_demo_line_gives_different_chords_at_each_level(self):
+        line = arrange.melody_of([
+            fb.Note(pitch=n.pitch, start=n.start, dur=n.dur, velocity=n.velocity)
+            for n in cli.demo_line().tracks[0].notes])
+        got = {}
+        for level in (None, "mild", "adventurous", "wild"):
+            got[level] = [c.name() for c in
+                          band.arrange_band(line, 96.0, 4.0, 16, humanise=0.0,
+                                            explore=level).plan.chords]
+        self.assertNotEqual(got["mild"], got["adventurous"])
+        self.assertNotEqual(got["adventurous"], got["wild"])
+
+
+class DeviceMenuTest(unittest.TestCase):
+    def test_the_explore_menu_and_the_script_agree(self):
+        """The menu sends the index, so the panel list and band.js must match."""
+        with open(os.path.join(ROOT, "device", "band.js")) as handle:
+            source = handle.read()
+        listed = source.split("const EXPLORES = [", 1)[1].split("];", 1)[0]
+        js = [item.strip().strip("'\"") for item in listed.replace("\n", " ").split(",")]
+        js = [item for item in js if item]
+        spec = importlib.util.spec_from_file_location(
+            "make_device", os.path.join(ROOT, "device", "make_device.py"))
+        make_device = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(make_device)
+        menu = None
+        for box in make_device.patcher()["patcher"]["boxes"]:
+            if box["box"]["id"] == "obj-explore":
+                menu = [item for item in box["box"]["items"] if item != ","]
+        self.assertIsNotNone(menu, "the panel has no explore menu")
+        self.assertEqual(js, menu, "the explore menu and band.js disagree")
+        self.assertEqual(menu[0], "off", "the menu starts with off")
+
+
+class CommandLineTest(unittest.TestCase):
+    def test_song_takes_explore_and_changes_the_output(self):
+        from humppa import song_cli
+        with tempfile.TemporaryDirectory() as folder:
+            paths = {}
+            for level in (None, "mild", "adventurous"):
+                path = os.path.join(folder, f"{level}.mid")
+                argv = ["--demo", "--out", path]
+                if level:
+                    argv += ["--explore", level]
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    code = song_cli.main(argv)
+                self.assertEqual(code, 0, said.getvalue())
+                paths[level] = path
+            contents = []
+            for path in paths.values():
+                with open(path, "rb") as handle:
+                    contents.append(handle.read())
+            self.assertEqual(len(set(contents)), 3,
+                             "song --explore did not change the arrangement")
+
+    def test_live_takes_explore_in_both_paths(self):
+        from fake_live import FakeLive, free_udp_port
+
+        from humppa import live_cli
+        send, reply = free_udp_port(), free_udp_port()
+        live = FakeLive(send)
+        self.addCleanup(live.stop)
+        line = [fb.Note(68, 0.0, 2.0, 100), fb.Note(64, 2.0, 2.0, 100)]
+        live.add_track("Voice", {0: {"name": "tune", "length": 8.0,
+                                     "notes": [(n.pitch, n.start, n.dur, n.velocity)
+                                               for n in line]}})
+        for name in ("A", "B", "C", "D"):
+            live.add_track(name)
+
+        def press(*extra):
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                code = live_cli.main(["--from-track", "1", "--to-track", "2",
+                                      "--next-slot", "--send-port", str(send),
+                                      "--reply-port", str(reply), "--json",
+                                      *extra])
+            self.assertEqual(code, 0, said.getvalue())
+            return json.loads(said.getvalue().strip().splitlines()[-1])
+
+        mild = press("--role", "band", "--explore", "mild")
+        adventurous = press("--role", "band", "--explore", "adventurous")
+        self.assertEqual(mild["chords"], ["Fm", "Fm"])
+        self.assertEqual(adventurous["chords"], ["E", "E"])
+        # the single-role path takes the flag too
+        single = press("--role", "harmony", "--to-track", "2",
+                       "--explore", "adventurous")
+        self.assertEqual(single["chords"], ["E", "E"])
 
 
 if __name__ == "__main__":

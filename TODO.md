@@ -42,7 +42,7 @@ suite and the linter.
       level change the scoring, not only the pool.
 - [x] `augmented_sixth_pool` adds the same chord three times. Give Italian,
       French and German their own voicings, or call it one chord.
-- [ ] `--explore` exists on the file command and in `arrange_song`. Add it to
+- [x] `--explore` exists on the file command and in `arrange_song`. Add it to
       `song` and `live`, then to the device menu.
 - [ ] One helper for merging pools; `cli.py`, `song.py` and `explore.py` each have
       their own copy.

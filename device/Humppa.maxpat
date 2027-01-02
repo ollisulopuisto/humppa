@@ -78,14 +78,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						40.0,
+						28.0,
 						90.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						30.0,
+						20.0,
 						74.0,
 						16.0
 					],
@@ -105,14 +105,14 @@
 					],
 					"patching_rect": [
 						100.0,
-						38.0,
+						26.0,
 						160.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						28.0,
+						18.0,
 						200.0,
 						20.0
 					],
@@ -131,14 +131,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						66.0,
+						50.0,
 						60.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						56.0,
+						42.0,
 						74.0,
 						16.0
 					],
@@ -158,14 +158,14 @@
 					],
 					"patching_rect": [
 						100.0,
-						64.0,
+						48.0,
 						160.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						54.0,
+						40.0,
 						200.0,
 						20.0
 					],
@@ -194,14 +194,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						92.0,
+						72.0,
 						60.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						82.0,
+						64.0,
 						74.0,
 						16.0
 					],
@@ -221,14 +221,14 @@
 					],
 					"patching_rect": [
 						100.0,
-						90.0,
+						70.0,
 						160.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						80.0,
+						62.0,
 						200.0,
 						20.0
 					],
@@ -267,14 +267,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						10.0,
-						118.0,
+						94.0,
 						60.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						108.0,
+						86.0,
 						74.0,
 						16.0
 					],
@@ -294,14 +294,14 @@
 					],
 					"patching_rect": [
 						100.0,
-						116.0,
+						92.0,
 						160.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						106.0,
+						84.0,
 						200.0,
 						20.0
 					],
@@ -871,14 +871,14 @@
 					"outlettype": [],
 					"patching_rect": [
 						440.0,
-						140.0,
+						116.0,
 						40.0,
 						16.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						8.0,
-						134.0,
+						110.0,
 						74.0,
 						16.0
 					],
@@ -898,14 +898,14 @@
 					],
 					"patching_rect": [
 						486.0,
-						138.0,
+						114.0,
 						160.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						86.0,
-						132.0,
+						108.0,
 						200.0,
 						20.0
 					],
@@ -926,11 +926,86 @@
 					"outlettype": [],
 					"patching_rect": [
 						656.0,
-						138.0,
+						114.0,
 						90.0,
 						18.0
 					],
 					"text": "prepend feel"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-explore-label",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						440.0,
+						140.0,
+						46.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8.0,
+						132.0,
+						74.0,
+						16.0
+					],
+					"text": "explore"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-explore",
+					"maxclass": "umenu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"int",
+						"",
+						""
+					],
+					"patching_rect": [
+						486.0,
+						138.0,
+						160.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						86.0,
+						130.0,
+						200.0,
+						20.0
+					],
+					"parameter_enable": 0,
+					"items": [
+						"off",
+						",",
+						"mild",
+						",",
+						"adventurous",
+						",",
+						"wild"
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pre-explore",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						656.0,
+						138.0,
+						90.0,
+						18.0
+					],
+					"text": "prepend explore"
 				}
 			},
 			{
@@ -1898,6 +1973,30 @@
 				"patchline": {
 					"source": [
 						"obj-pre-feel",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-explore",
+						0
+					],
+					"destination": [
+						"obj-pre-explore",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pre-explore",
 						0
 					],
 					"destination": [

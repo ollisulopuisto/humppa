@@ -26,6 +26,9 @@ const STYLES = ['auto', 'heavy', 'sparse', 'stabs', 'strummed', 'picked',
 // one tight and a quiet one loose. The menu sends the index, so this is the
 // menu's list in the menu's order.
 const FEELS = ['flat', 'sections'];
+// Harmonic exploration levels: off is the plain pool, the rest widen it and
+// change the scoring. The menu sends the index, so this is the menu's list.
+const EXPLORES = ['off', 'mild', 'adventurous', 'wild'];
 // Live is launched from the Dock and has no shell PATH, so python3 often is not
 // on it. Try the field first, then the usual places, then remember what worked.
 const CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
@@ -39,6 +42,7 @@ const settings = {
     instrument: '',
     style: '',
     feel: 'flat',
+    explore: '',
     target: 2,
     slot: 1,
     launch: false,
@@ -147,6 +151,7 @@ function write() {
         if (settings.style) args.push('--style', settings.style);
     }
     if (settings.feel) args.push('--feel', settings.feel);
+    if (settings.explore) args.push('--explore', settings.explore);
     if (settings.launch) args.push('--fire');
     say(`writing ${settings.role} ...`);
     run(args, (data) => say(panel.outcome(data)));
@@ -195,6 +200,10 @@ function styleName(value) {
 }
 maxAPI.addHandler('style', (v) => { settings.style = styleName(v); });
 maxAPI.addHandler('feel', (v) => { settings.feel = cli.pick(v, FEELS, 'flat'); });
+maxAPI.addHandler('explore', (v) => {
+    const name = cli.pick(v, EXPLORES, 'off');
+    settings.explore = name === 'off' ? '' : name;
+});
 maxAPI.addHandler('folder', (v) => { settings.folder = cli.unquote(v); });
 maxAPI.addHandler('python', (v) => {
     settings.python = cli.unquote(v);

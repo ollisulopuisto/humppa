@@ -126,6 +126,18 @@ class ArrangeSongTest(unittest.TestCase):
         rhythm = arranged.parts["rhythm"]
         self.assertEqual(rhythm.instrument.slug, "acoustic-guitar")
 
+    def test_a_song_in_c_is_labelled_c_not_a(self):
+        """C is pitch class 0, so a falsy test would mistake it for missing."""
+        line = [fb.Note(pitch=pitch, start=float(bar * 4 + beat), dur=1.0,
+                        velocity=100)
+                for bar in range(2)
+                for beat, pitch in enumerate((60, 64, 67, 72))]
+        my_song = song.Song(sections=[
+            song.Section(line=line, bars=2, name="verse", take=0)])
+        arranged = song.arrange_song(my_song)
+        self.assertEqual(arranged.plan.tonic, 0)
+        self.assertEqual(arranged.plan.mode, "major")
+
 
 if __name__ == "__main__":
     unittest.main()

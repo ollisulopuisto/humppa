@@ -32,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="bars per section (default 4)")
     parser.add_argument("--take", type=int, default=None,
                         help="use this take for every section (1-8), overriding per-section takes")
+    parser.add_argument("--explore", choices=["mild", "adventurous", "wild"], default=None,
+                        help="harmonic exploration level: mild adds modal mixture, "
+                             "adventurous adds chromatic mediants and the Neapolitan, "
+                             "wild adds augmented sixths, tritone substitutions and "
+                             "secondary dominants")
     args = parser.parse_args(argv)
 
     bpm = 96.0
@@ -54,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="verse",
                 line=_section_line(line_notes, 0, 4, bar_len),
                 bars=4,
-                take=2,          # laid back: sparse, roomy
+                take=2,          # laid back: sparse, roomy (take 3)
                 energy=0.45,
                 fill=True,
                 # home key: A minor, no modulation
@@ -63,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="chorus",
                 line=_section_line(line_notes, 4, 8, bar_len),
                 bars=4,
-                take=4,          # full tilt: everybody in, busy kit
+                take=3,          # full tilt: everybody in, busy kit (take 4)
                 energy=0.85,
                 fill=True,
                 key_change=(0, "major"),      # modulate to C major
@@ -73,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="bridge",
                 line=_section_line(line_notes, 8, 12, bar_len),
                 bars=4,
-                take=8,          # radiohead: textural, floating
+                take=7,          # radiohead: textural, floating (take 8)
                 energy=0.60,
                 fill=True,
                 key_change=(5, "major"),      # modulate to F major
@@ -83,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
                 name="chorus",
                 line=_section_line(line_notes, 12, 16, bar_len),
                 bars=4,
-                take=6,          # full band: strings and shaker on top
+                take=5,          # full band: strings and shaker on top (take 6)
                 energy=0.85,
                 fill=False,
                 # back home: A minor, no modulation
@@ -122,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             ))
 
     my_song = song.Song(sections=sections, bpm=bpm, bar_len=bar_len)
-    arranged = song.arrange_song(my_song)
+    arranged = song.arrange_song(my_song, explore=args.explore)
 
     # One track per part, in band order.
     tracks = [smf.Track(name="Line", channel=3,
@@ -140,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     for section in sections:
         key = f" -> {section.key_change[0]},{section.key_change[1]}" if section.key_change else ""
         insts = f" ({section.instruments})" if section.instruments else ""
-        print(f"  {section.name:8} take {section.take}: "
+        print(f"  {section.name:8} take {section.take + 1}: "
               f"{band.TAKES[section.take].name}{key}{insts}")
     for role in band.BAND:
         item = arranged.parts.get(role)

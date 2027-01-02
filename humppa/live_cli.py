@@ -148,6 +148,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--humanise", type=float, default=0.12,
                         help="0 to 1: timing drift and velocity curve")
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--explore", choices=["mild", "adventurous", "wild"], default=None,
+                        help="harmonic exploration level: mild adds modal mixture, "
+                             "adventurous adds chromatic mediants and the Neapolitan, "
+                             "wild adds augmented sixths, tritone substitutions and "
+                             "secondary dominants")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--send-port", type=int, default=11000)
     parser.add_argument("--reply-port", type=int, default=11001)
@@ -225,7 +230,8 @@ def main(argv: list[str] | None = None) -> int:
             tonic=song_scale.root if song_scale else None,
             mode=song_scale.mode if song_scale else None,
             metre=(numerator, denominator), scale=song_scale,
-            feel_sections=args.feel == "sections", loops=True)
+            feel_sections=args.feel == "sections", loops=True,
+            explore=args.explore)
         if reading.note():
             plan.log(reading.note())
 
@@ -334,7 +340,8 @@ def _write_band(args, live, song, source, clip, line, bars, bar_len, song_scale)
         mode=song_scale.mode if song_scale else None,
         seed=args.seed, swing=args.swing, humanise=args.humanise,
         metre=(numerator, denominator), scale=song_scale,
-        feel_sections=args.feel == "sections", take=take_idx, loops=True)
+        feel_sections=args.feel == "sections", take=take_idx, loops=True,
+        explore=args.explore)
     have_tracks = len(song["tracks"])
     would_create = []
     if targets[0] > source.index and targets[-1] >= have_tracks:
