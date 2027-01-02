@@ -192,14 +192,26 @@ def _keep_the_third(parts: dict, plan) -> dict:
         inside = [note for note in keys if start <= note.start < end]
         if not missing or not inside:
             continue
+        restored: list[fb.Note] = []
         for pc in missing:
-            top = max(inside, key=lambda note: note.pitch)
+            # the part is read again every time round: the tone restored a
+            # moment ago has already replaced one of these notes, and looking
+            # for a note that is no longer there is what stopped the pass
+            inside = [note for note in keys if start <= note.start < end]
+            # and a note this pass has just restored is not moved a second time:
+            # taking the root away to put the third back would leave the bar
+            # with the hole it started with, one tone along
+            movable = [note for note in inside
+                       if all(note is not done for done in restored)] or inside
+            top = max(movable, key=lambda note: note.pitch)
             held = {note.pitch for note in inside}
             choices = [p for p in range(lo, hi + 1) if p % 12 == pc and p not in held]
             if not choices:
                 continue
             pitch = min(choices, key=lambda p: abs(p - top.pitch))
-            keys[keys.index(top)] = replace(top, pitch=pitch)
+            replacement = replace(top, pitch=pitch)
+            keys[keys.index(top)] = replacement
+            restored.append(replacement)
             plan.decide("division", f"the keys, bar {bar + 1}",
                         f"keeps the {fb.pitch_name(pitch)}",
                         "the division left the chord without the tone that names "
