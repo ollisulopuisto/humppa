@@ -5,7 +5,8 @@
 const errors = (...names) => Object.fromEntries(names.map((name) => [name, 'error']));
 
 const globals = Object.fromEntries(
-    ['require', 'module', 'process', 'console', 'setTimeout'].map((name) => [name, 'readonly']));
+    ['require', 'module', 'process', 'console', 'setTimeout', 'clearTimeout', '__dirname']
+        .map((name) => [name, 'readonly']));
 
 export default [{
     files: ['device/**/*.js'],

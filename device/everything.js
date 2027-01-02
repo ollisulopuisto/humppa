@@ -7,8 +7,9 @@
 //   the ableton tools generate chords and drums, into the open set
 //   imagine-music     generates material with a model, to a file
 //
-// The device collects the choices, runs one command and reports what came back.
-// Nothing here arranges or generates anything itself.
+// Everything on the panel is a menu or toggle: no typing variables or paths.
+// Engine folders and python/uv binaries are resolved automatically (with
+// optional overrides in ~/.humppa/device.json).
 const maxAPI = require('max-api');
 const { execFile } = require('child_process');
 const fs = require('fs');
@@ -16,34 +17,54 @@ const path = require('path');
 const panel = require('./panel.js');
 const cli = require('./cli.js');
 
-// The menu in make_device.py sends the index of the item, so this is the menu's
-// list, in the menu's order.
+// The menu in make_device.py sends the index of the item, so every list below
+// is in the menu's exact order.
 const TOOLS = ['humppa: band', 'humppa: strings', 'humppa: organ',
     'ableton: chords', 'ableton: drums', 'ableton: harmonize',
     'ableton: reharmonize', 'imagine: generate'];
 
-// The fields each tool's command reads. The panel shows these and hides the
-// rest, and a value left behind in a hidden field cannot stop a press.
-const HUMPPA = ['source', 'target', 'slot', 'launch', 'humppa', 'python'];
-const CHORDS = ['target', 'slot', 'key', 'scale', 'progression', 'ableton', 'uv'];
+const KEYS = ['auto', 'C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SCALES = ['auto', 'major', 'minor', 'dorian', 'phrygian', 'lydian',
+    'mixolydian', 'locrian', 'harmonic_minor', 'melodic_minor',
+    'pentatonic_major', 'pentatonic_minor', 'blues'];
+const PROGRESSIONS = ['auto', 'I IV V vi', 'I V vi IV', 'ii V I', 'I vi IV V',
+    'i VI III VII', 'i iv v i', 'I IV I V', 'vi IV I V', 'i VII VI V'];
+const TIME_SIGNATURES = ['auto', '4/4', '3/4', '6/8', '5/4', '7/8', '2/4', '12/8'];
+const DRUM_STYLES = ['auto', 'rock', 'pop', 'jazz', 'funk', 'hip_hop', 'house',
+    'techno', 'dnb', 'metal', 'prog_metal_7_8', 'ballad', 'waltz', 'shuffle'];
+const CLIPS_PRESETS = ['auto', '1:1,2:1', '1:1,2:2', '1:1,3:1', '2:1,3:1'];
+
+// The visible controls each tool uses. The panel shows these and hides the
+// rest, and a value left behind in a hidden menu cannot stop a press.
+const HUMPPA = ['source', 'target', 'slot', 'launch'];
+const CHORDS = ['target', 'slot', 'key', 'scale', 'progression'];
 const USES = {
     'humppa: band': HUMPPA,
     'humppa: strings': HUMPPA,
     'humppa: organ': HUMPPA,
     'ableton: chords': CHORDS,
-    'ableton: drums': ['target', 'slot', 'time-signature', 'style', 'ableton', 'uv'],
-    'ableton: harmonize': ['source', 'target', 'slot', 'clips', 'ableton', 'uv'],
+    'ableton: drums': ['target', 'slot', 'time-signature', 'style'],
+    'ableton: harmonize': ['source', 'target', 'slot', 'clips'],
     'ableton: reharmonize': CHORDS,
-    'imagine: generate': ['imagine', 'uv'],
+    'imagine: generate': [],
 };
 const HIDEABLE = Array.from(new Set([].concat(...Object.values(USES))));
 
-// Live launches from the Dock with no shell PATH, so neither python3 nor uv is
-// on it. Each has a field, and these are the fallbacks.
-const PYTHON_CANDIDATES = ['/opt/homebrew/bin/python3', '/usr/local/bin/python3',
-    '/usr/bin/python3', 'python3'];
-const UV_CANDIDATES = ['/opt/homebrew/bin/uv', '/usr/local/bin/uv',
-    '~/.local/bin/uv', 'uv'];
+const DEFAULT_HUMPPA = '~/Music/Ableton/User Library/humppa';
+const HUMPPA_MARKER = path.join('humppa', '__main__.py');
+
+function defaultFolder(engine) {
+    const config = cli.readConfig();
+    if (config[engine]) return config[engine];
+    if (engine === 'humppa') {
+        const found = cli.findFolder('humppa', __dirname, HUMPPA_MARKER, [DEFAULT_HUMPPA]);
+        return found || DEFAULT_HUMPPA;
+    }
+    const marker = engine === 'ableton' ? 'ableton_ui.py' : 'imagine-music.py';
+    const userLib = `~/Music/Ableton/User Library/${engine === 'imagine' ? 'midi-thinker' : engine}`;
+    if (fs.existsSync(path.join(cli.expand(userLib), marker))) return userLib;
+    return '';
+}
 
 const settings = {
     tool: TOOLS[0],
@@ -57,11 +78,11 @@ const settings = {
     clips: '',
     timeSignature: '',
     style: '',
-    humppa: '~/Music/Ableton/User Library/humppa',
-    // the other two are your folders; nothing here guesses where your
-    // repositories live, and a press says which one is missing
-    ableton: '',
-    imagine: '',
+    humppa: defaultFolder('humppa'),
+    // the other two are external repos; auto-detected from ~/.humppa/device.json
+    // or User Library, never pointing at a personal checkout path by default
+    ableton: defaultFolder('ableton'),
+    imagine: defaultFolder('imagine'),
     python: 'python3',
     uv: 'uv',
 };
@@ -84,7 +105,9 @@ function refusal(tool, chosen) {
         }
     }
     const engine = engineOf(tool);
-    return String(chosen[engine] || '').trim() ? '' : `set the ${engine} folder first`;
+    return String(chosen[engine] || '').trim()
+        ? ''
+        : `no ${engine} folder found: link it in User Library or ~/.humppa/device.json`;
 }
 
 function humppaArgs(tool, chosen) {
@@ -109,9 +132,8 @@ function abletonArgs(tool, chosen) {
         given('--time-signature', chosen.timeSignature);
         given('--style', chosen.style);
     } else if (tool === 'ableton: harmonize') {
-        // the clips field is the pair the progression is inferred from, so
-        // the progression field is not read at all here: a chord string
-        // left over from the chords tool would mean something else
+        // the clips menu is the pair the progression is inferred from, so
+        // the progression menu is not read at all here
         given('--harmonize', chosen.clips || `${chosen.source}:1,${where}`);
     } else {
         given('--key', chosen.key);
@@ -160,7 +182,6 @@ function view(tool) {
     const engine = engineOf(tool);
     put(slot && engine === 'humppa', 'slot-first-label');
     put(slot && engine !== 'humppa', 'slot-label');
-    put(uses.indexOf('target') >= 0, 'target-name');
     for (const name of ['humppa', 'ableton', 'imagine']) put(name === engine, `group-${name}`);
     return boxes;
 }
@@ -173,8 +194,10 @@ function redraw() {
 
 function withBinary(kind, done) {
     const field = kind === 'python' ? settings.python : settings.uv;
-    const usual = kind === 'python' ? PYTHON_CANDIDATES : UV_CANDIDATES;
-    cli.resolveBinary(kind, field, [field, ...usual], done);
+    const candidates = kind === 'python'
+        ? cli.pythonCandidates(field)
+        : cli.uvCandidates(field);
+    cli.resolveBinary(kind, field, candidates, done);
 }
 
 function run(command, done) {
@@ -197,7 +220,7 @@ function run(command, done) {
     const kind = command.tool.indexOf('humppa') === 0 ? 'python' : 'uv';
     withBinary(kind, (binary) => {
         if (!binary) {
-            say(`no ${kind} found: set it in the field`);
+            say(`no ${kind} found: install ${kind} or set it in ~/.humppa/device.json`);
             finish();
             return;
         }
@@ -222,22 +245,32 @@ function write() {
     run(command);
 }
 
+function menuOrValue(v, list) {
+    if (typeof v === 'number' || /^\d+$/.test(String(v))) {
+        const picked = cli.pick(v, list, 'auto');
+        return picked === 'auto' ? '' : picked;
+    }
+    const text = cli.unquote(v);
+    return text === 'auto' ? '' : text;
+}
+
 maxAPI.addHandler('tool', (v) => {
     settings.tool = cli.pick(v, TOOLS, TOOLS[0]);
     ready();
 });
-maxAPI.addHandler('source', (v) => { settings.source = Number(v) || 1; });
-maxAPI.addHandler('target', (v) => {
-    settings.target = Number(v) || 1;
-    nameTarget();
+maxAPI.addHandler('source', (v) => { settings.source = cli.parseIndex(v, settings.source); });
+maxAPI.addHandler('target', (v) => { settings.target = cli.parseIndex(v, settings.target); });
+maxAPI.addHandler('slot', (v) => { settings.slot = cli.parseIndex(v, settings.slot); });
+maxAPI.addHandler('key', (v) => { settings.key = menuOrValue(v, KEYS); });
+maxAPI.addHandler('scale', (v) => { settings.scale = menuOrValue(v, SCALES); });
+maxAPI.addHandler('progression', (v) => { settings.progression = menuOrValue(v, PROGRESSIONS); });
+maxAPI.addHandler('clips', (v) => { settings.clips = menuOrValue(v, CLIPS_PRESETS); });
+maxAPI.addHandler('time-signature', (v) => {
+    settings.timeSignature = menuOrValue(v, TIME_SIGNATURES);
 });
-maxAPI.addHandler('slot', (v) => { settings.slot = Number(v) || 1; });
-maxAPI.addHandler('key', (v) => { settings.key = cli.unquote(v); });
-maxAPI.addHandler('scale', (v) => { settings.scale = cli.unquote(v); });
-maxAPI.addHandler('progression', (v) => { settings.progression = cli.unquote(v); });
-maxAPI.addHandler('clips', (v) => { settings.clips = cli.unquote(v); });
-maxAPI.addHandler('time-signature', (v) => { settings.timeSignature = cli.unquote(v); });
-maxAPI.addHandler('style', (v) => { settings.style = cli.unquote(v); });
+maxAPI.addHandler('style', (v) => { settings.style = menuOrValue(v, DRUM_STYLES); });
+// Retained for programmatic/test overrides; users configure via User Library or
+// ~/.humppa/device.json instead of typing paths in Live.
 maxAPI.addHandler('humppa', (v) => { settings.humppa = cli.unquote(v); });
 maxAPI.addHandler('ableton', (v) => { settings.ableton = cli.unquote(v); });
 maxAPI.addHandler('imagine', (v) => { settings.imagine = cli.unquote(v); });
@@ -251,6 +284,7 @@ maxAPI.addHandler('uv', (v) => {
 });
 maxAPI.addHandler('write', write);
 maxAPI.addHandler('launch', (v) => { settings.launch = Number(v) === 1; });
+
 // What to do next, said in the panel rather than in a manual: the first thing
 // that would stop a press, and when nothing would, what the press will do.
 function nextStep(tool) {
@@ -262,7 +296,7 @@ function nextStep(tool) {
         return 'WRITE writes one part into the target track and slot';
     }
     if (tool === 'ableton: harmonize') {
-        return 'set clips to the pair to infer from, like 1:1,2:2, then WRITE';
+        return 'pick clips (or auto for source:1 -> target:slot), then WRITE';
     }
     if (tool.indexOf('ableton') === 0) {
         return 'WRITE writes into the target track and slot, matching the set';
@@ -274,20 +308,37 @@ function advice(chosen) {
     const tool = String(chosen.tool);
     const needs = engineOf(tool);
     if (!String(chosen[needs] || '').trim()) {
-        return `set the ${needs} folder first: the install note says which one`;
+        return `no ${needs} folder found: link it in User Library or ~/.humppa/device.json`;
     }
     return nextStep(tool);
 }
 
+let startupTimer = null;
+
 function ready() {
+    if (startupTimer) {
+        clearTimeout(startupTimer);
+        startupTimer = null;
+    }
     redraw();
     say(`${settings.tool}: ${advice(settings)}`);
 }
 
 let tracks = [];
 
-function nameTarget() {
-    maxAPI.outlet('target-name', panel.targetName(tracks, settings.target));
+function populateTrackMenus(list) {
+    const items = list.map((t) => `${t.index + 1} ${t.name}`);
+    if (!items.length) return;
+    maxAPI.outlet('tracks', 'clear');
+    items.forEach((item) => maxAPI.outlet('tracks', 'append', item));
+    const srcIdx = Math.max(0, Math.min(settings.source - 1, items.length - 1));
+    maxAPI.outlet('tracks', 'set', srcIdx);
+
+    const targetItems = [...items, `${items.length + 1} (new track)`];
+    maxAPI.outlet('target-tracks', 'clear');
+    targetItems.forEach((item) => maxAPI.outlet('target-tracks', 'append', item));
+    const tgtIdx = Math.max(0, Math.min(settings.target - 1, targetItems.length - 1));
+    maxAPI.outlet('target-tracks', 'set', tgtIdx);
 }
 
 // Reading the set is humppa's job whichever tool is picked, so without the
@@ -295,7 +346,7 @@ function nameTarget() {
 function refresh() {
     ready();
     const cwd = cli.expand(settings.humppa);
-    if (!fs.existsSync(path.join(cwd, 'humppa', '__main__.py'))) return;
+    if (!fs.existsSync(path.join(cwd, HUMPPA_MARKER))) return;
     run({ tool: 'humppa: read', args: ['-m', 'humppa', 'live', '--list', '--json'], cwd },
         (error, text) => {
             let data;
@@ -309,21 +360,32 @@ function refresh() {
                 return;
             }
             tracks = data.tracks;
-            nameTarget();
+            populateTrackMenus(tracks);
             say(`read the set: ${tracks.length} tracks`);
         });
 }
 
 maxAPI.addHandler('refresh', refresh);
-// the patcher sends this when the set opens, the way the humppa device does
+// the patcher sends this when the set opens or Node finishes loading
 maxAPI.addHandler('load', ready);
 
-const startup = setTimeout(ready, 1500);
-if (startup.unref) startup.unref();
+startupTimer = setTimeout(ready, 1500);
+if (startupTimer.unref) startupTimer.unref();
 
-module.exports = { commandFor, advice, view, TOOLS,
+module.exports = {
+    commandFor,
+    advice,
+    view,
+    TOOLS,
+    KEYS,
+    SCALES,
+    PROGRESSIONS,
+    TIME_SIGNATURES,
+    DRUM_STYLES,
+    CLIPS_PRESETS,
     state: () => {
         const resolved = cli.state();
         return { settings, resolvedPython: resolved.python,
             resolvedUv: resolved.uv };
-    } };
+    },
+};

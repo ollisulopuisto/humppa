@@ -32,17 +32,18 @@ cp -R /tmp/humppa-everything/*/. ~/Music/Ableton/"User Library"/humppa/
 ls ~/Music/Ableton/"User Library"/humppa/humppa/__main__.py
 ```
 
-## 2. The devices and their Node scripts, side by side
+## 2. The devices (self-contained `.amxd` bundles)
 
-Each device looks for its script by name in the User Library, which it puts on
-Max's search path. It also searches `humppa/device` there, so with the step
-above you can drag the device straight from that folder. To have it in the root
-of the User Library instead, copy the files so they sit together:
+Each `.amxd` bundles its Node scripts directly inside the container
+(`band.js`, `panel.js` and `cli.js` in `Humppa.amxd`; `everything.js`,
+`panel.js` and `cli.js` in `HumppaEverything.amxd`), so Live unpacks them
+alongside the patcher with no separate `.js` files to keep next to it. Copy the
+devices into the User Library, or drag them straight from `humppa/device`:
 
 ```zsh
 cd ~/Music/Ableton/"User Library"/humppa/device
-cp Humppa.amxd HumppaEverything.amxd band.js everything.js panel.js ~/Music/Ableton/"User Library"/
-ls ~/Music/Ableton/"User Library"/Humppa*.amxd ~/Music/Ableton/"User Library"/*.js
+cp Humppa.amxd HumppaEverything.amxd ~/Music/Ableton/"User Library"/
+ls ~/Music/Ableton/"User Library"/Humppa*.amxd
 ```
 
 ## 3. A Python humppa can run
@@ -52,7 +53,11 @@ uv python install 3.12
 uv python find 3.12
 ```
 
-That prints an absolute path. Both devices take it in their `python` field.
+That prints an absolute path. The devices automatically search uv-managed
+Pythons under `~/.local/share/uv/python`, Homebrew, and system Pythons. To pin
+a specific Python, `uv`, or repository path without editing the device, create
+`~/.humppa/device.json` with any of the keys `humppa`, `ableton`, `imagine`,
+`python`, or `uv`.
 
 ## 4. The other two engines
 
@@ -107,18 +112,22 @@ read here.
 ## 7. The device
 
 **User Library → HumppaEverything**, dragged onto a MIDI track before the
-instrument. The fields:
+instrument. Every control is a dropdown menu or toggle (no typing fields):
 
-| field | what it is |
+| menu | what it is |
 | --- | --- |
 | `tool` | which engine and which of its jobs |
-| `source` | the track with your line (humppa, and the fallback for harmonize) |
-| `target`, `slot` | where the result goes, counted the way the Live window counts |
-| `key`, `scale`, `progression` | for the chord tools; `progression` takes Roman numerals (`I IV V vi`) or a preset name |
-| `clips` | for `ableton: harmonize`: the two clips the progression is inferred from, e.g. `1:1,2:2` |
-| `time-signature`, `style` | for the drums tool (`7/8`, `prog_metal_7_8`) |
-| `humppa`, `ableton`, `imagine` | the three folders from sections 1 and 4. `ableton` and `imagine` start empty and a press tells you which one is missing |
-| `python`, `uv` | the interpreters, run exactly as typed; Live has no shell PATH, so an absolute path is safest |
+| `source` | the track with your line (populated from Live on refresh) |
+| `target`, `slot` | where the result goes (populated from Live, with `(new track)` appended; slots 1–16) |
+| `key`, `scale`, `progression` | for the chord tools (`auto` lets the tool decide or match the set) |
+| `clips` | for `ableton: harmonize`: preset clip pairs like `1:1,2:2`, or `auto` for `source:1,target:slot` |
+| `time-signature`, `style` | for the drums tool (`7/8`, `prog_metal_7_8`, etc.) |
+
+Engine folders and `python`/`uv` binaries are resolved automatically from
+`~/Music/Ableton/User Library/{humppa,ableton,midi-thinker}`, uv/Homebrew/system
+locations, or optional overrides in `~/.humppa/device.json`. `ableton` and
+`imagine` never default to personal checkout paths, and a press tells you if a
+folder is missing.
 
 WRITE runs the chosen tool and puts the last lines of its answer in the status
 line. A press that cannot run says why instead of guessing: a missing folder, or

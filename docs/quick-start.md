@@ -52,9 +52,11 @@ line goes in with `--in my-line.mid`.
 ## When something does not work
 
 - **The status line is stuck or says nothing useful.** Press **refresh**. If it
-  says there is no `humppa/` in the folder, the package is not unzipped where
-  the device looks; if it says no python3, put an absolute path in the python
-  field (Live has no shell PATH, and macOS's `/usr/bin/python3` is too old).
+  says there is no `humppa/` in the folder, unzip or link the package at
+  `~/Music/Ableton/User Library/humppa` (or override paths in
+  `~/.humppa/device.json`). If it says no Python 3.10+, install one (e.g.
+  `uv python install 3.12`); the device searches uv-managed, Homebrew and
+  system Pythons automatically since Live has no shell PATH.
 - **The device comes up empty or Live refuses it.** Make an empty Max MIDI
   Effect, open its editor, **File → Open** the matching `.maxpat` from
   `device/`, and save it as a device.

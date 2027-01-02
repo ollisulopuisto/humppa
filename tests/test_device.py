@@ -51,6 +51,10 @@ class Device(unittest.TestCase):
         self.assertEqual(listed, items,
                          "the menu and the script disagree about the styles")
         self.assertEqual(listed[0], "auto", "the menu starts with auto")
+        from humppa import styles as stylesmod
+        known = {st.slug for slist in stylesmod.STYLES.values() for st in slist}
+        self.assertTrue(known <= set(items),
+                        f"device style menu missing: {sorted(known - set(items))}")
 
     def test_opening_the_device_probes_and_reads_the_set(self):
         """On open the panel refreshes; it must not decide there is no python first."""
@@ -93,6 +97,11 @@ class Device(unittest.TestCase):
         self.assertTrue(any("notes" in s and "track 2" in s for s in statuses), statuses)
         self.assertTrue(any(item[0] == "tracks" for item in outlet if item),
                         "no menu items sent")
+        self.assertTrue(any(item[0] == "target-tracks" for item in outlet if item),
+                        "no target menu items sent")
+        self.assertTrue(any(item[0] == "target-tracks" and "(new track)" in str(item)
+                            for item in outlet if item),
+                        "target menu missing (new track) option")
         self.assertTrue(any("Voice" in str(item) for item in outlet), "track names not sent")
         self.assertTrue(wait_for_notes(self.live, 1, 0, at_least=9),
                         "nothing landed in Live")
