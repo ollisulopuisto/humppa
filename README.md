@@ -522,6 +522,19 @@ python3 -m unittest discover -s tests
 The suite needs nothing beyond Python; with matplotlib installed it also draws
 the piano roll and checks the picture, and without it those checks skip.
 
+More than half of that time is `test_device`, which drives the device's own
+script over AbletonOSC's real ports, 11000 and 11001. While you work, run
+everything else, and that one on its own before you push:
+
+```
+python3 -m unittest $(ls tests/test_*.py | grep -v test_device.py)
+python3 -m unittest tests/test_device.py
+```
+
+`test_device` skips itself when something already holds port 11000, such as a
+running Live or a second copy of the test, so check that it says `OK` without
+`skipped`. The other tests that talk to a fake Live pick free ports.
+
 No dependencies and no setup: the tests put the repository root on the path
 themselves. They are, in groups:
 

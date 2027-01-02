@@ -99,5 +99,5 @@ Before any new musical feature, so there is something to judge it with.
 
 ## Housekeeping
 
-- [ ] The suite's time is nearly all in the files that use AbletonOSC's fixed
-      ports. The rest finishes in seconds. Document running them apart.
+- [x] More than half of the suite's time is `test_device`, the one file that uses
+      AbletonOSC's fixed ports. Document running it apart.

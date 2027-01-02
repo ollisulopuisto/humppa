@@ -126,7 +126,7 @@ and adversarial negative tests, and ends with `python3 scripts/verify_branch.py`
 - **Do not touch:** `main`, `pyproject.toml`, `.github/workflows/tests.yml`, `humppa/song_cli.py`, `humppa/band.py`, dependencies
 - **Verify:** `python3 scripts/verify_branch.py`
 
-## 10. Document running fast vs fixed-port AbletonOSC tests (`TODO.md` housekeeping)
+## 10. Document running fast vs fixed-port AbletonOSC tests (`TODO.md` housekeeping) — done
 
 - **Goal:** Document in `README.md` how to run the fast pure-Python test subset separately from the tests that bind AbletonOSC's fixed UDP ports `11000`/`11001`.
 - **Branch:** `docs/fast-test-split` off `origin/main`
