@@ -42,6 +42,8 @@ jobs:
       # the device's scripts, pinned for the same reason as ruff
       - name: lint the device
         run: npx --yes eslint@10.17.0 device
+      - name: guardrails hygiene
+        run: python scripts/verify_branch.py --quick --all --allow-main --allow-release
 
   test:
     runs-on: ubuntu-latest
