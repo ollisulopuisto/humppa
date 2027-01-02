@@ -62,3 +62,125 @@ They put the repository root on the path themselves, so there is nothing to
 install. `tests/fake_live.py` is a small AbletonOSC to test against; the device
 test uses the real ports 11000/11001 and skips itself if something is already
 listening there (for example a running Live).
+
+## Development principles
+
+### Architecture
+- One source of truth per piece of data. Everything else is a projection of it.
+  Never require the same data to be maintained in two places.
+- Use APIs, CLIs or MCP for integrations. Do not automate a browser when an
+  interface exists.
+
+### Scope
+- Build for the main use case first. Name what is out of the MVP and leave it
+  out.
+- Plan before implementing when the work involves architecture. Write decisions
+  down, including rejected options.
+- Do not build tooling that frontier models or existing products will soon make
+  redundant.
+- Prefer small things that launch fast and can be thrown away over platforms.
+- No ballast: every feature must serve the actual workflow.
+
+### Security and privacy
+- Keep secrets in macOS Keychain or environment variables. Never in the repo,
+  logs or output.
+
+### Determinism and AI
+- Do not use an LLM where an algorithm can do the job. Optimisation and
+  calculation must be deterministic; a random seed is opt-in only.
+- Use LLMs for recognition, extraction and drafting. Run them as batch jobs on
+  local models when quality allows.
+- Check sources and figures produced by a model before they ship.
+
+### Data integrity
+- Mark rounded or incomplete values as such. Do not combine metrics that are not
+  comparable.
+
+### Interfaces and workflow
+- Optimise for the iteration loop: adjust, export, inspect, adjust again.
+- Expose tuning values as settings instead of hard-coding them.
+- Output editable, native formats that go back into the user's tool, not only a
+  finished render.
+- Prefer CLI tools and scheduled jobs (cron, launchd) for operations, scripts
+  and helpers. This does not limit the product: some apps are GUI apps.
+
+### Language and stack
+- Use memory-safe languages.
+- Choose languages, frameworks and structure that an LLM can read easily:
+  explicit code, conventional layout, little hidden magic.
+- Prefer what is easy to validate by machine: types, schemas, linters, fast
+  tests.
+
+### Dependencies
+- Add development dependencies freely.
+- Runtime dependencies stay zero outside the Python standard library (with
+  `matplotlib` optional for `--png` and Node for Max shipped with Live). Any
+  exception must be justified in the pull request.
+
+### Testing and review
+- Test everything. A change without tests is not done.
+- Deliver changes as pull requests by default. Bug fixes and critical security
+  fixes may be pushed directly to main when tests pass and a regression test is
+  included. Features, refactors and runtime dependencies always go through a PR.
+- Write code comments, docs and commit messages mostly in English.
+
+### Licences and third-party material
+- Check licences and terms of use before building on someone else's data or file
+  format.
+
+### Working with Olli
+- He is technically deep in networking, software and hardware. Skip the basics.
+- He is a one-person company with no backup. Choose boring, documented
+  solutions he can repair alone.
+- Do the work end to end. Do not hand him commands to copy and paste if you can
+  run them.
+- State problems and disagreement directly.
+
+### Commands
+No install or deploy step: the package uses the Python standard library only
+(`matplotlib` is optional for `--png`), and tests add the repo root to
+`sys.path`. CI (`.github/workflows/tests.yml`) runs lint, the test matrix on
+Python 3.10–3.12, and the device build.
+
+```
+python3 -m unittest discover -s tests   # full suite (566 tests, ~35s)
+ruff check .                            # Python lint (CI pins ruff==0.17.8)
+npx eslint@10.17.0 device               # Max for Live JS lint
+python3 device/make_device.py           # rebuild and verify Humppa*.maxpat/.amxd
+python3 bench/bench.py                  # timing benchmark
+```
+
+### Permissions
+**Go ahead without asking** when the action stays inside the repo and can be
+undone with git: edit, test, build, branch, commit, open a PR.
+
+**Ask first** when the action does any of these:
+- cannot be undone
+- reaches other people (email, publishing, releases)
+- costs money
+- changes production, DNS or a live database
+- writes outside the repo
+- changes the state of physical hardware
+- reads or changes secrets or signing keys
+
+"Boundaries in this repo" overrides this list. If a case is still unclear, ask
+once. Then add the answer there as a rule, so it is never asked again.
+
+### Boundaries in this repo
+- **Allowed**: edit files inside this repo; run `unittest` (including
+  `tests/fake_live.py` on loopback ports 11000/11001 when Live is not running),
+  `ruff`, `eslint`, `device/make_device.py`, `bench/bench.py`; write temporary
+  MIDI/PNG/tab outputs inside the repo or `/tmp`; branch, commit, and open PRs
+  on `origin`.
+- **Ask first**: connect to a running Ableton Live session over AbletonOSC
+  (`127.0.0.1:11000/11001` or a remote host); copy/install devices or scripts
+  into `~/Music/Ableton/User Library/`; modify user config in `~/.humppa/`
+  (`drummaps/`, `profiles/`); call a local LLM endpoint (`127.0.0.1:5801` or
+  `--endpoint`) or invoke external repos via `HumppaEverything` (`ableton`,
+  `imagine-music`); push directly to `main`, create tags/releases, or modify
+  `.github/workflows/tests.yml`.
+- **Never**: commit secrets, API keys, or personal Ableton sets/audio files;
+  overwrite occupied Live clip slots (`--overwrite`) without explicit
+  confirmation; claim `.amxd` devices have been verified in a real Live or Max
+  session; change musical output in a pure performance commit without proving
+  byte-identical MIDI.
