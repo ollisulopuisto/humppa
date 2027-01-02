@@ -60,6 +60,9 @@ def keys_part(plan: Plan, space: Space, instrument: Instrument, style: Style,
             notes = _registered(notes, plan.chord_at(t), instrument, khi,
                                 space, t, dur)
             notes = _take(space, notes, t, dur, (klo + khi) // 2, hi=khi)
+            sung = [p for name, p in space.sounding(t, dur) if name in ("line", "source")]
+            if sung:
+                notes = [p for p in notes if all(abs(p - q) > 2 for q in sung)]
             if not notes:
                 continue
             level = 84 if section.energy >= 0.7 else 70

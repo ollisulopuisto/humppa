@@ -43,9 +43,9 @@ LOUD = 0.7        # the energy a section has to reach to carry a second chord
 def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
               tonic: int | None = None, mode: str | None = None,
               metre: tuple[int, int] | None = None, scale=None,
-              explore: str | None = None) -> Plan:
+              explore: str | None = None, radiohead: bool = False) -> Plan:
     signature = (bpm, bar_len, bars, tonic, mode, metre, scale, explore,
-                 _line_signature(line))
+                 radiohead, _line_signature(line))
     cached = _PLAN_CACHE.get(signature)
     if cached is None:
         confidence = None
@@ -58,6 +58,8 @@ def make_plan(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
         explored = None
         if explore:
             pool, explored = exploremod._pool_for_level(tonic, mode, explore)
+        if radiohead and scale is None:
+            pool = harmony.merge_pools(pool or [], harmony.radiohead_pool(tonic, mode))
         candidates = harmony.harmonise(_raw(line), tonic, mode, bars, bar_len,
                                       scale=scale, pool=pool,
                                       explored=explored, explore_level=explore)
@@ -306,7 +308,31 @@ def arrange_for_role(line: list[fb.Note], bpm: float, bar_len: float, bars: int,
     return plan, part, problems, findings, chosen_style
 
 
-def _string_section(plan: Plan, space: Space, style, bpm: float):
+def _breath_for_shifts(notes: list[fb.Note], board, member, bpm: float) -> list[fb.Note]:
+    """Release a bowed note early enough for the hand to make the next shift."""
+    ordered = sorted(notes, key=lambda n: (n.start, n.string))
+    for i in range(len(ordered) - 1):
+        prev, nxt = ordered[i], ordered[i + 1]
+        if nxt.fret == 0 or nxt.start <= prev.start:
+            continue
+        shift = abs(nxt.position - prev.position)
+        if shift == 0:
+            continue
+        need_s = max(fb.MIN_SHIFT_GAP_S, shift / board.shift_rate) + 1e-3
+        need_beats = need_s * bpm / 60.0
+        allowed_dur = nxt.start - prev.start - need_beats
+        if prev.end > nxt.start - need_beats and allowed_dur >= member.min_dur:
+            ordered[i] = fb.Note(
+                pitch=prev.pitch, start=prev.start, dur=allowed_dur,
+                string=prev.string, fret=prev.fret, finger=prev.finger,
+                position=prev.position, velocity=prev.velocity,
+                role=prev.role, source=prev.source,
+            )
+    return ordered
+
+
+def _string_section(plan: Plan, space: Space, style, bpm: float,
+                    band_key: str = "keys"):
     """Write the three voices, place each on its own board, and check it there.
 
     Each voice goes through the same finishing a single part does, in order, and
@@ -316,8 +342,8 @@ def _string_section(plan: Plan, space: Space, style, bpm: float):
     # the section reaches the cello's C2 even though the pad it replaces does
     # not: the band the clash check uses is the section's own, not the
     # instrument's, so a melody-role pad is written exactly as it was before
-    plan.bands["keys"] = (sectionmod.MEMBERS["cello"].lo,
-                          sectionmod.MEMBERS["violin"].hi)
+    plan.bands[band_key] = (sectionmod.MEMBERS["cello"].lo,
+                            sectionmod.MEMBERS["violin"].hi)
     written = sectionmod.write(plan, space, style, _line_of(space))
     problems: list[str] = []
     merged: list[fb.Note] = []
@@ -328,6 +354,7 @@ def _string_section(plan: Plan, space: Space, style, bpm: float):
         notes = _avoid(notes, space, member, allow_move=False,
                        band=(member.lo, member.hi), plan=plan, part=name)
         notes = physics.apply(notes, member, bpm)
+        notes = _breath_for_shifts(notes, member.board, member, bpm)
         problems += physics.check(notes, member, bpm)
         problems += fb.validate(member.board, notes, bpm)
         space.add(name, notes)

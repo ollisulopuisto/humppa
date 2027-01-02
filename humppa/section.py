@@ -65,7 +65,10 @@ def voice(plan: Plan, space: Space, style: Style, name: str,
         for index, beat in enumerate(beats):
             start = bar_start + beat
             span = (beats[index + 1] if index + 1 < len(beats) else plan.bar_len) - beat
-            dur = max(member.min_dur, min(style.dur, span - member.min_gap))
+            # Leave enough bow-change/shift breathing room on tighter metres (e.g. 3/4)
+            # without shortening 4/4 pad (3.5) or swell (1.6) bows.
+            shift_gap = max(member.min_gap, min(0.35, span * 0.25))
+            dur = max(member.min_dur, min(style.dur, span - shift_gap))
             lo, hi = _window(name, below or {}, start, dur, member, sung)
             pitch = _pick(plan.chord_at(start), lo, hi, previous,
                           _prefers(name, index), space, start, dur)
@@ -129,6 +132,18 @@ def _pick(chord, lo: int, hi: int, previous: int | None, prefers: tuple[int, ...
     options = [p for p in range(lo, hi + 1) if p % 12 in chord.pcs]
     if not options:
         return None
+    sounding = space.sounding(start, dur)
+    if any(other == "bass" and p < 45 for other, p in sounding):
+        # Match collisions.py's mud rule: don't attack below A2 alongside bass.
+        above_mud = [p for p in options if p >= 45]
+        if above_mud:
+            options = above_mud
+    band_pitches = [p for other, p in sounding
+                    if other in ("line", "source", "bass", "guitar", "keys")]
+    if band_pitches:
+        options = [p for p in options if all(abs(p - q) > 2 for q in band_pitches)]
+    if not options:
+        return None
     free = [p for p in options if space.gaps([p], start, dur)[0] >= 1]
     options = free or options
 
@@ -146,10 +161,15 @@ def _level(plan: Plan, bar: int) -> float:
     section = plan.section_of(bar)
     index = plan.sections.index(section)
     peak = max(other.energy for other in plan.sections[index:])
+    floor = min(other.energy for other in plan.sections)
     if section.bars <= 1:
-        return section.energy
-    here = (bar - section.start_bar) / (section.bars - 1)
-    return section.energy + (peak - section.energy) * here
+        raw = section.energy
+    else:
+        here = (bar - section.start_bar) / (section.bars - 1)
+        raw = section.energy + (peak - section.energy) * here
+    if floor < LOUD and peak > floor:
+        return max(0.0, min(1.0, (raw - floor) / (peak - floor)))
+    return raw
 
 
 def _velocity(member: Instrument, plan: Plan, bar: int) -> int:

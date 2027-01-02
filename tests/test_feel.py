@@ -54,6 +54,15 @@ class Feel(unittest.TestCase):
         self.assertIs(feel.humanise(self.notes, amount=0, swing=0, strum=0, curve=0),
                       self.notes)
 
+    def test_humanise_and_offset_clamp_same_string_overlaps(self):
+        tight = [
+            Note(pitch=40, start=0.0, dur=1.0, string=0, fret=0, velocity=96),
+            Note(pitch=45, start=1.0, dur=1.0, string=0, fret=5, velocity=96),
+        ]
+        for out in (feel.humanise(tight, amount=1.0, seed=1),
+                    feel.offset(tight, 0.008)):
+            self.assertLessEqual(out[0].start + out[0].dur, out[1].start)
+
 
 if __name__ == "__main__":
     unittest.main()

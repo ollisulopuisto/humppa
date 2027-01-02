@@ -20,6 +20,22 @@ def _sung_here(line: list[Note], start: float, dur: float) -> int | None:
     return max(inside) if inside else None
 
 
+def _choir_spans(line: list[Note], bar_start: float, bar_len: float,
+                 loud: bool) -> list[tuple[float, float]]:
+    """Split a loud bar when the melody launches a fresh second-half phrase."""
+    if not loud:
+        return [(bar_start, bar_len)]
+    candidates = sorted(
+        n.start for n in line
+        if bar_start + bar_len * 0.375 <= n.start <= bar_start + bar_len - 1.0
+        and n.dur >= 0.75
+    )
+    if not candidates:
+        return [(bar_start, bar_len)]
+    split = candidates[0]
+    return [(bar_start, split - bar_start), (split, bar_start + bar_len - split)]
+
+
 def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
                  style: Style, rng: random.Random) -> Part:
     part = Part(instrument.name.title(), instrument.slug, channel=5,
@@ -30,11 +46,16 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
         section = plan.section_of(bar)
         chord = plan.chords[bar]
         bar_start = bar * plan.bar_len
-        beats = style.pattern if section.energy >= 0.7 else style.pattern[:1]
+        if style.texture == "choir":
+            events = _choir_spans(space.line(), bar_start, plan.bar_len,
+                                  section.energy >= 0.7)
+        else:
+            beats = style.pattern if section.energy >= 0.7 else style.pattern[:1]
+            events = [(bar_start + beat,
+                       plan.bar_len if beat == 0.0 else plan.bar_len / 2)
+                      for beat in beats]
 
-        for _index, beat in enumerate(beats):
-            t = bar_start + beat
-            span = plan.bar_len if beat == 0.0 else plan.bar_len / 2
+        for t, span in events:
             dur = max(instrument.min_dur, min(style.dur, span - gap))
             if dur + gap > span:
                 continue
@@ -70,7 +91,7 @@ def sustain_part(plan: Plan, space: Space, instrument: Instrument, role: str,
             # rubbing against it. This runs after _take, because _take can move
             # a note an octave and land it on top of the line.
             avoid_pitches = [pitch for name, pitch in space.sounding(t, dur)
-                             if name in ("line", "bass", "guitar", "keys")]
+                             if name in ("line", "source", "bass", "guitar", "keys")]
             if avoid_pitches:
                 notes = [p for p in notes
                          if all(abs(p - q) > 2 for q in avoid_pitches)]

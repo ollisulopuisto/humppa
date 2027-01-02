@@ -176,6 +176,28 @@ class ThePart(unittest.TestCase):
         _plan, _line, part = self.arrange("pad")
         self.assertTrue(part.notes, "the pad stopped playing")
 
+    def test_loud_choir_rearticulates_on_second_half_phrase_arrival(self):
+        line = []
+        for bar in range(8):
+            # Quiet first 4 bars, busy loud last 4 bars with fresh beat-2 phrase note
+            if bar < 4:
+                line.append(arrange.fb.Note(pitch=72, start=bar * 4.0, dur=4.0, velocity=70))
+            else:
+                base = bar * 4.0
+                line.extend(
+                    arrange.fb.Note(pitch=72 + (step % 2) * 2,
+                                    start=base + step * 0.5, dur=0.4, velocity=112)
+                    for step in range(4)
+                )
+                line.append(arrange.fb.Note(pitch=74, start=base + 2.0, dur=1.5, velocity=115))
+        plan, part, _probs, findings, _style = arrange.arrange_for_role(
+            line, 96.0, 4.0, 8, "harmony", instruments.INSTRUMENTS["strings"], style="queen")
+        loud_bar = next(b for b in range(4, 8) if plan.section_of(b).energy >= 0.7)
+        onsets = {round(n.start, 2) for n in part.notes
+                  if loud_bar * 4.0 - 0.05 <= n.start < (loud_bar + 1) * 4.0 - 0.05}
+        self.assertGreaterEqual(len(onsets), 2, f"bar {loud_bar + 1}: onsets={sorted(onsets)}")
+        self.assertEqual(findings, [])
+
 
 if __name__ == "__main__":
     unittest.main()

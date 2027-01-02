@@ -50,6 +50,28 @@ class Casts(unittest.TestCase):
     def test_after_the_last_take_they_come_round_again(self):
         self.assertEqual(self.arrange(len(band.TAKES)).take, band.TAKES[0])
 
+    def test_radiohead_take_uses_radiohead_chord_pool(self):
+        plain = [c.name() for c in self.arrange(0).plan.chords]
+        rh_idx = next(i for i, t in enumerate(band.TAKES) if t.name == "radiohead")
+        rh = [c.name() for c in self.arrange(rh_idx).plan.chords]
+        self.assertNotEqual(rh, plain, "radiohead take did not widen the chord pool")
+
+    def test_band_takes_use_the_bowed_string_section(self):
+        ws_idx = next(i for i, t in enumerate(band.TAKES) if t.name == "with strings")
+        got = self.arrange(ws_idx)
+        strings_notes = got.notes("strings")
+        self.assertTrue(strings_notes)
+        self.assertTrue(all(n.role == "section" and n.string >= 0 for n in strings_notes))
+
+    def test_default_humanise_has_no_same_string_overlaps_on_bass_or_guitar(self):
+        for take in range(len(band.TAKES)):
+            got = band.arrange_band(demo(), 96.0, 4.0, 16, take=take)
+            for role, board in (("bass", fb.BASS), ("rhythm", fb.GUITAR)):
+                overlaps = [p for p in fb.validate(board, got.notes(role), 96.0)
+                            if "two notes on the" in p]
+                self.assertEqual(overlaps, [],
+                                 f"{got.take.name} {role}: {overlaps[:3]}")
+
 
 class Presses(unittest.TestCase):
     def setUp(self):
